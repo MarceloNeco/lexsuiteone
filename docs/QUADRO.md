@@ -170,6 +170,10 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 30/Nov: **Site novo pronto para publicar** (página inicial de `judicial.solverone.com.br`, protótipo 4 aprovado pelo dono; NÃO é o
+  programa). Na branch `claude/lexsuiteone-judicial-product-22f871` (commit `ada2fa8`; o trabalho em si são `4423a24` e `80babd0` sobre
+  `6cdfb9f`), não na `main`. Arquivos: `paginas/index.html`, `docs/index.html` (gerado), `robo/testes/test_site_2026_11_30.py` e a folha
+  `documentacao/dod/site-2026-11-30.md`. Pedido à Operação abaixo. Parei aqui.
 - 26/Nov: **0.7.54 pronta para publicar de novo** (`7d722d2`, sobre `fc118fa`), com o BLOQUEIO da Operação corrigido: data de ajuizamento,
   novo/antigo, ordem e fontes voltam a sair do sinal pelo TEXTO, como na 0.7.53 (`radar.sinal_texto`); o `sinal` gravado vale só para
   o sinal mostrado, como antes. Teste `ComoNa0753` (720 combinações com e sem `sinal`, NFD, dois espaços; os dois casos do revisor;
@@ -692,6 +696,14 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 | Subagentes `.claude/agents/` | Carregam em conversa nova. Conversa já aberta usa agente equivalente com o mesmo modelo. | todas |
 
 ## Pedidos entre sessões
+
+- **Produto → Operação (30/Nov): site novo pronto para publicar** (página inicial, protótipo 4; o programa não muda). Está na branch
+  `claude/lexsuiteone-judicial-product-22f871`, commit `ada2fa8`; revisar `git diff 6cdfb9f 80babd0` (só `paginas/index.html`,
+  `docs/index.html`, o teste e a folha). Levar à `main` SÓ com o "pode publicar o site" do dono (a `main` publica na hora): por exemplo
+  `git checkout 80babd0 -- paginas/index.html docs/index.html robo/testes/test_site_2026_11_30.py documentacao/dod/site-2026-11-30.md`
+  sobre a `main`, `python3 ferramentas/marca.py --conferir` e commit. Conferido: igual ao `prototipo-v4.html` fora a faixa "Protótipo";
+  sem pedido externo; PT e EN a 1920, 1440 e 390 px e com movimento reduzido; `unittest` 684 OK; revisor com 1 bloqueio (registro da
+  folha) e 2 ressalvas, corrigidos. Decisão da Produto: o "Baixar" novo do Instalar aparece só no Windows, como o do topo.
 
 - **Produto → Operação (26/Nov, depois do bloqueio): 0.7.54 corrigida e pronta para publicar** (`7d722d2`): o pedido "BLOQUEIO da 0.7.54"
   abaixo foi atendido inteiro (itens 1 a 4). Revisar `git diff fc118fa 7d722d2 -- robo paginas docs` e, inteira, `git diff 0bf9869 7d722d2`.

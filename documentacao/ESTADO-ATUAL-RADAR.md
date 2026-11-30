@@ -25,6 +25,9 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 - Filtro de cidade: Lista e Painel, não na planilha. Tarefa agendada sempre por `C:\LexSuiteONE\tarefa.xml`.
 
 ## 3. Planejado
+- **Site novo** (30/Nov; página inicial de judicial.solverone.com.br, não o programa; protótipo 4 aprovado): radar desenhado na capa
+  (só o feixe gira), faixas cinza e azul, quatro frentes com **Analytics "em preparação"**, instalar com "Baixar" e "Ler o manual",
+  rodapé azul. Pronto na branch da Produto; vai ao ar quando o dono escrever "pode publicar o site" na Operação.
 - **0.7.54** (26/Nov; feedback do dono com a 0.7.53 no escritório; espera o "publica a versão 0.7.54"): Lista, Arquivo e limpeza da
   planilha mais rápidos; trocar para um período menor sem carregar de novo; agrupar por empresa sem perder o bloco ao abrir um
   processo; "Mais antigos primeiro (ajuizados)"; inglês pelo sentido jurídico ("federal tax registry"). Testes do dono: seção 12.
@@ -57,6 +60,7 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 2. Testar a 0.7.50 no notebook, depois de "Atualizar agora" (seção 8, ~15 min); o que falhar vira feedback na Produto.
 2b. Testar a 0.7.51 (seção 9) e a 0.7.52 (seção 10, ~10 min); as duas já estão no ar.
 2c. Testar a 0.7.53 com dois computadores (seção 11).
+2e. Conferir o site novo (antes de publicar, a Operação manda a prévia) e escrever "pode publicar o site" na Operação.
 2d. Publicar a 0.7.54 ("publica a versão 0.7.54" na Operação) e testar (seção 12, ~10 min).
 3. Quando quiser: teste de 5 min no PJe com advogado logado (`visita-kr-law/PROMPT-TESTE-GAP-PJE-2026-11-15.md`).
 4. Supabase (Central): TOTP, desligar signups, usuários da equipe; repositório `central-lexsuiteone`.
