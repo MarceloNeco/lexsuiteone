@@ -12,3 +12,14 @@ acende); Têmis vendada, balança e martelo em traço fino de latão, quase tran
 imagem troca com o passo); passos de instalação com uma linha que se desenha uma vez; uma única coreografia de entrada; curvas
 fortes (`cubic-bezier(0.23, 1, 0.32, 1)`); botões que respondem ao toque; quem pede menos movimento vê tudo parado.
 Só PT por enquanto. Se aprovado, a Produto leva para `paginas/index.html` (PT e EN) com a Definition of done.
+
+## Protótipo 2 (30/Nov/2026, depois da análise do dono)
+
+- `prototipo-v2.html` (gerado por `montar_v2.py` a partir da página publicada `docs/index.html`; nada do site muda).
+- Mantém a página de hoje (capa, textos, carrossel, cores exatas) e aplica só o que o dono pediu:
+  - capa: o radar fica no mesmo lugar e tamanho da imagem de hoje (canto superior direito, com a transição para o dourado),
+    redesenhado em vetor para só o feixe girar; traços retos assimétricos e pontos; o ponto acende quando o feixe passa;
+  - carrossel "Como funciona" igual, com uma aproximação suave da imagem a cada troca de passo;
+  - "Onde roda" numa faixa cinza; "Frentes" com a quarta, **Analytics** (em preparação); "Segurança e privacidade" numa
+    faixa azul com texto branco e marcadores dourados; "Instalar" com subtítulo, linha que se desenha e botão; rodapé azul.
+- Textos novos também em EN (Analytics, subtítulos). Quem pede menos movimento vê o radar parado.
