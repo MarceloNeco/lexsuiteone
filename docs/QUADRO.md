@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 30/Nov: **Site novo PUBLICADO** (o dono: "pode publicar o site"). Trazidos de `80babd0` (branch da Produto) `paginas/index.html`, `docs/index.html`, `robo/testes/test_site_2026_11_30.py` e a folha `documentacao/dod/site-2026-11-30.md` (lida: pontos conferidos ou "não se aplica" com motivo); `marca.py --conferir` em dia; testes do site e `test_dod` OK; nenhum pedido externo; radar a 1920 px igual ao protótipo 4, 10 pontos que acendem; celular sem barra lateral. Commit `f88a509`; `judicial.solverone.com.br` igual ao repositório. Programa sem mudança (continua 0.7.54).
 - 30/Nov: **Protótipos da página inicial** (pedido do dono, referência `emilkowalski/skills`): 1 (repaginação inteira), 2 a 4 (a página de hoje com o radar girando no mesmo lugar, zoom no carrossel, faixas, frente Analytics). O dono aprovou o 4 ("pode levar"). Tudo em `documentacao/prototipos/landing-2026-11/`; prompt à Produto em `documentacao/PROMPT-PRODUTO-SITE-2026-11-30.md`. Nada publicado.
 - 26/Nov: **0.7.54 PUBLICADA** (o dono: "publica a versão 0.7.54", segunda vez). Correção `7d722d2` conferida pela Operação: data de referência e novo/antigo IGUAIS aos da `v0.7.53` em 1.944 combinações fictícias (texto, sinal, tipo, CNJ, histórico); tempo com 53 mil processos fictícios: limpar 74 s → 11 s, Arquivo 36 s → 10 s, Lista 0,9 s → 0,3 s; revisor da correção aprovado; `rodar_tudo.sh` TUDO OK (inclui período pela memória igual ao programa e "Mais antigos primeiro"). Automação verde, tag `v0.7.54`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` 0.7.54 no ar, completo com a 0.7.54. Integração: nenhuma nova.
 - 26/Nov: **0.7.54 NÃO PUBLICADA** apesar do "publica a versão 0.7.54" do dono: 1 bloqueio (pedido à Produto abaixo). O ganho de tempo foi conferido pela Operação no código da 0.7.54 com 53 mil processos fictícios: limpar 74 s → 4 s, Arquivo 36 s → 3,6 s, Lista 0,9 s → 0,1 s. Nada mudou no site; continua a 0.7.53.
@@ -697,7 +698,7 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (30/Nov): site novo pronto para publicar** (página inicial, protótipo 4; o programa não muda). Está na branch
+- **Produto → Operação (30/Nov): site novo pronto para publicar** (página inicial, protótipo 4; o programa não muda). **Feito (Operação, 30/Nov): publicado, `f88a509`.** Está na branch
   `claude/lexsuiteone-judicial-product-22f871`, commit `ada2fa8`; revisar `git diff 6cdfb9f 80babd0` (só `paginas/index.html`,
   `docs/index.html`, o teste e a folha). Levar à `main` SÓ com o "pode publicar o site" do dono (a `main` publica na hora): por exemplo
   `git checkout 80babd0 -- paginas/index.html docs/index.html robo/testes/test_site_2026_11_30.py documentacao/dod/site-2026-11-30.md`
