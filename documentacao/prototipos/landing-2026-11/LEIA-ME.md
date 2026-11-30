@@ -23,3 +23,12 @@ Só PT por enquanto. Se aprovado, a Produto leva para `paginas/index.html` (PT e
   - "Onde roda" numa faixa cinza; "Frentes" com a quarta, **Analytics** (em preparação); "Segurança e privacidade" numa
     faixa azul com texto branco e marcadores dourados; "Instalar" com subtítulo, linha que se desenha e botão; rodapé azul.
 - Textos novos também em EN (Analytics, subtítulos). Quem pede menos movimento vê o radar parado.
+
+## Protótipo 3 (30/Nov/2026)
+
+- `prototipo-v3.html` (gerado por `montar_v3.py`): o protótipo 2 com os ajustes do dono:
+  - Analytics: "Jurisprudência predominante, padrões e estatísticas de decisões, prazos e valores por juízo, como insumo para
+    defesas mais assertivas." (EN: "Prevailing case law, patterns and statistics on rulings, timelines and amounts by court, as
+    input for more assertive defenses.");
+  - Trabalhista: "Novos processos nos 24 TRTs, com consultas automáticas no DJEN, DataJud e na base de CNPJ da Receita Federal.";
+  - Instalar: só "Baixar o RADAR JUDICIAL" e "Ler o manual" (sai o link "Arquivos do programa…", que repetia o download).
