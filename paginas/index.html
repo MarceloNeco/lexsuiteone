@@ -403,7 +403,7 @@ footer .rodape a { color: var(--latao); }
     <li><b data-t="i3t">Confira as Configurações</b><span data-t="i3">No menu ☰, Configurações mostra os seus Destaques e exclusões (por área), a pasta das planilhas, a Rotina de leitura, o espaço do computador e os termos. Não é preciso compartilhar nada com a SolverONE.</span></li>
     <li><b data-t="i4t">Use o atalho</b><span data-t="i4">Daí em diante, abra pelo atalho {{marca.nome}} na área de trabalho.</span></li>
   </ol>
-  <div class="acoes-instalar"><a class="botao" href="downloads/Instalar-LexSuiteONE.zip" data-t="baixar">Baixar o {{marca.nome}}</a><a href="manual.html" data-t="manual">Ler o manual</a></div>
+  <div class="acoes-instalar"><a class="botao" id="b-baixar-instalar" href="downloads/Instalar-LexSuiteONE.zip" data-t="baixar">Baixar o {{marca.nome}}</a><a href="manual.html" data-t="manual">Ler o manual</a></div>
 </section>
 </main>
 
@@ -488,7 +488,7 @@ footer .rodape a { color: var(--latao); }
     document.getElementById("baixar-opcoes").hidden = true;
     document.getElementById(mac ? "no-mac" : "so-computador").hidden = false;
     var req = document.querySelector(".requisito"); if (req) req.hidden = true;
-    var bi = document.querySelector(".acoes-instalar .botao"); if (bi) bi.hidden = true;  // no celular e no Mac, o download fica só pelo aviso do topo
+    var bi = document.getElementById("b-baixar-instalar"); if (bi) bi.hidden = true;  // no celular e no Mac, o download fica só pelo aviso do topo
     document.getElementById("cel-copiar").addEventListener("click", function () {
       var b = this, link = location.origin + "/";
       (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () {

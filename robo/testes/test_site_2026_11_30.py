@@ -58,7 +58,7 @@ class PaginaInicial(unittest.TestCase):
         self.assertIn("Uns minutos no computador com Windows; a primeira leitura começa em seguida.", s)
         self.assertNotIn('data-t="completo"', s)
         self.assertNotIn("Arquivos do programa", s)
-        self.assertIn('<div class="acoes-instalar"><a class="botao" href="downloads/Instalar-LexSuiteONE.zip" data-t="baixar">'
+        self.assertIn('<div class="acoes-instalar"><a class="botao" id="b-baixar-instalar" href="downloads/Instalar-LexSuiteONE.zip" data-t="baixar">'
                       'Baixar o RADAR JUDICIAL</a><a href="manual.html" data-t="manual">Ler o manual</a></div>', s)
         self.assertIn('<footer class="miolo"><svg class="traco martelo"', s)
         self.assertIn("body { overflow-x: clip; }", s)
@@ -67,6 +67,12 @@ class PaginaInicial(unittest.TestCase):
     def test_textos_novos_em_ingles(self):
         for k in ("f4:", "f4d:", "f4s:", "seg_sub:", "inst_sub:"):
             self.assertIn("    " + k if k == "f4:" else k, self.site)
+        self.assertIn('f4: "Analytics", f4d: "Prevailing case law, patterns and statistics on rulings, timelines and amounts by court, as '
+                      'input for more assertive defenses.", f4s: "in preparation",', self.site)
+        self.assertIn('seg_sub: "The firm\\u2019s data stays with the firm.", inst_sub: "A few minutes on a Windows computer; the first '
+                      'reading starts right after.",', self.site)
+        self.assertIn('<b data-t="f4">Analytics</b>', self.site)
+        self.assertIn('<p class="sub-h2" data-t="seg_sub">Os dados do escritório ficam com o escritório.</p>', self.site)
         self.assertIn('f4d: "Prevailing case law, patterns and statistics on rulings, timelines and amounts by court', self.site)
         self.assertIn("the federal tax registry\\u2019s CNPJ database", self.site)
         self.assertNotIn("Federal Revenue", self.site)
