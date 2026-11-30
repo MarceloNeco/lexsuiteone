@@ -1,0 +1,14 @@
+# Protótipo da página inicial (30/Nov/2026), não publicado
+
+Pedido do dono: repaginar `judicial.solverone.com.br` mantendo os tons (azul-noite, azul pastel, latão), com o radar girando e
+elementos jurídicos discretos ao fundo, na linha de design engineering de Emil Kowalski (repositório `emilkowalski/skills`).
+
+- `prototipo.html`: abra no navegador (arquivo único; fonte e imagens embutidas; nenhum pedido externo).
+- `modelo.html` + `montar.py`: o que se edita; `python3 montar.py` gera o `prototipo.html`.
+- `capa-computador.png`, `capa-celular.png`: como fica a capa.
+
+O que mudou em relação ao site de hoje: capa com o radar girando (o feixe passa pelos pontos e a linha correspondente da amostra
+acende); Têmis vendada, balança e martelo em traço fino de latão, quase transparentes; "Como funciona" acompanha a rolagem (a
+imagem troca com o passo); passos de instalação com uma linha que se desenha uma vez; uma única coreografia de entrada; curvas
+fortes (`cubic-bezier(0.23, 1, 0.32, 1)`); botões que respondem ao toque; quem pede menos movimento vê tudo parado.
+Só PT por enquanto. Se aprovado, a Produto leva para `paginas/index.html` (PT e EN) com a Definition of done.
