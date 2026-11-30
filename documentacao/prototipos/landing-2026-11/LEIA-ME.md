@@ -32,3 +32,9 @@ Só PT por enquanto. Se aprovado, a Produto leva para `paginas/index.html` (PT e
     input for more assertive defenses.");
   - Trabalhista: "Novos processos nos 24 TRTs, com consultas automáticas no DJEN, DataJud e na base de CNPJ da Receita Federal.";
   - Instalar: só "Baixar o RADAR JUDICIAL" e "Ler o manual" (sai o link "Arquivos do programa…", que repetia o download).
+
+## Protótipo 4 (30/Nov/2026)
+
+- `prototipo-v4.html` (gerado por `montar_v4.py`): o 3 com mais quatro pontos dentro do radar, sem simetria (um perto do centro,
+  dois no meio e um na borda de baixo, na parte que aparece na tela); todos piscam quando o feixe passa. `v4-radar.png`: o canto
+  numa tela de 1920 px.
