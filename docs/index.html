@@ -36,12 +36,11 @@ a { color: var(--latao-texto); text-decoration-thickness: 1px; text-underline-of
 .nome strong { font-weight: 800; letter-spacing: .01em; }
 .nome strong b { color: var(--latao); font-weight: 800; }
 
-/* Capa escura: a imagem (docs/img/capa.webp) traz o radar e a rede de pontos. O centro do radar na imagem é
-   (1468, 548) de 2000×1116; a imagem é posicionada para esse centro cair no canto superior direito do topo.
-   Por cima, azul-marinho sólido à esquerda (atrás do texto) que some para a direita. */
+/* Capa escura: o radar é desenhado em vetor (SVG) no mesmo lugar da antiga imagem docs/img/capa.webp (centro a 152 px da
+   direita e 170 px do topo; no celular, 40 e 90 px, em 55 %); só o feixe gira. As imagens antigas ficam em docs/img. */
 .capa { position: relative; overflow: hidden; isolation: isolate; background: var(--noite); color: #eef1f6; }
-.capa-fundo { position: absolute; z-index: -2; width: 2000px; height: 1116px; right: -380px; top: -378px;
-  background: url("img/capa.webp") no-repeat 0 0 / 100% 100%; pointer-events: none;
+.capa-fundo { position: absolute; z-index: -2; width: 1120px; height: 1120px; right: -408px; top: -390px;
+  pointer-events: none;
   -webkit-mask-image: linear-gradient(#000 55%, transparent 100%); mask-image: linear-gradient(#000 55%, transparent 100%); }
 .capa::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(90deg, var(--noite) 0%, var(--noite) 32%, rgba(16,32,56,.82) 44%, rgba(16,32,56,0) 72%); }
@@ -168,7 +167,7 @@ code { background: var(--latao-fundo); color: var(--latao-texto); padding: 1px 6
 @media (max-width: 960px) { .passos.quatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
   .capa-grade { grid-template-columns: 1fr; padding: 28px 0 40px; }
-  .capa-fundo { width: 1100px; height: 614px; right: -253px; top: -211px; background-image: url("img/capa-celular.webp"); }
+  .capa-fundo { right: -520px; top: -470px; transform: scale(.55); }
   .capa::before { background: linear-gradient(90deg, rgba(16,32,56,.93) 0%, rgba(16,32,56,.72) 62%, rgba(16,32,56,.35) 100%); }
   .passos.tres, .frentes, .seguranca, .onde { grid-template-columns: 1fr; }
   section { padding: 40px 0; }
@@ -188,11 +187,91 @@ code { background: var(--latao-fundo); color: var(--latao-texto); padding: 1px 6
   .amostra header, .amostra footer { padding: 10px 14px; }
   .topo nav a.manual-topo { display: none; }
 }
+
+/* ===== página inicial de 30/Nov/2026 (protótipo 4 aprovado pelo dono): radar em vetor, faixas, quatro frentes ===== */
+:root { --saida: cubic-bezier(0.23, 1, 0.32, 1); --meio: cubic-bezier(0.77, 0, 0.175, 1); --giro: 10s; }
+.capa-fundo { -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 80%); mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 80%); }
+/* a transição para o dourado no canto superior direito, como na imagem de hoje */
+.capa { background: radial-gradient(640px 460px at calc(100% + 40px) -60px, rgba(214,160,72,.42), rgba(212,160,80,.14) 42%, transparent 72%), var(--noite); }
+@media (max-width: 860px) { .capa { background: radial-gradient(360px 260px at calc(100% + 20px) -30px, rgba(214,160,72,.38), transparent 72%), var(--noite); } }
+.capa-fundo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.capa-fundo .rede line { stroke: rgba(212,171,106,.42); stroke-width: 1; }
+.capa-fundo .aneis circle { fill: none; stroke: rgba(226,198,146,.78); stroke-width: 1.9; }
+.capa-fundo .pontos-rede .p { fill: #f0d9a8; filter: drop-shadow(0 0 4px rgba(240,217,168,.9)); }
+/* o feixe: cunha que gira devagar (movimento constante = linear) */
+.feixe { position: absolute; left: 50%; top: 50%; width: 604px; height: 604px; margin: -302px 0 0 -302px; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(212,171,106,0) 0deg, rgba(212,171,106,0) 318deg, rgba(212,171,106,.07) 336deg, rgba(231,207,159,.30) 354deg, rgba(246,226,184,.66) 359deg, rgba(255,244,215,.95) 360deg);
+  animation: girar var(--giro) linear infinite; will-change: transform; }
+@keyframes girar { to { transform: rotate(1turn); } }
+/* lampejo: o ponto da rede acende quando o feixe passa por ele */
+.lampejos { position: absolute; inset: 0; }
+.lampejos i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff3d6 0 2px, rgba(240,217,168,.55) 3px, transparent 70%);
+  animation: lampejo var(--giro) linear infinite; }
+.lampejos i::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 1px solid rgba(240,217,168,.75); animation: inherit; animation-name: onda; }
+@keyframes lampejo { 0% { opacity: 1; transform: scale(1.6); } 8% { opacity: .9; transform: scale(1); } 40% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes onda { 0% { opacity: .9; transform: scale(.4); } 16% { opacity: 0; transform: scale(1.5); } 100% { opacity: 0; } }
+
+/* Como funciona: o carrossel continua; a imagem que entra chega com uma aproximação suave */
+.slide-img.com-imagem::after { content: ""; position: absolute; inset: 0; background: inherit; background-size: cover; background-position: center; }
+.slide[aria-hidden="false"] .slide-img.com-imagem::after { animation: aproximar 1300ms var(--saida) both; }
+@keyframes aproximar { from { transform: scale(1.09); filter: blur(5px); } to { transform: none; filter: none; } }
+
+/* faixas de largura inteira para setorizar a página (o corte lateral passa do <main> para o <body>) */
+body { overflow-x: clip; }
+.com-marca-dagua main { overflow-x: visible; }
+.com-marca-dagua section.dagua { overflow-x: clip; }
+.faixa { position: relative; box-shadow: 0 0 0 100vmax var(--faixa); clip-path: inset(0 -100vmax); background: var(--faixa); }
+section.faixa, section.faixa + section, section + section.faixa { border-top: 0; }
+.faixa-cinza { --faixa: var(--papel-2); }
+.faixa-cinza .onde > div:not(.nuvem) { background: var(--papel); }
+.faixa-noite { --faixa: var(--noite); color: #d6dbe6; overflow: clip; }
+.faixa-noite h2 { color: #fff; }
+.sub-h2 { margin: -4px 0 26px; color: var(--tinta-3); max-width: 60ch; }
+.faixa-noite .sub-h2 { color: #b8c3d4; }
+.faixa-noite .seguranca { list-style: none; padding: 0; color: #d3dbe7; gap: 18px 56px; position: relative; z-index: 1; }
+.faixa-noite .seguranca li { position: relative; padding-left: 32px; }
+.faixa-noite .seguranca li::before { content: ""; position: absolute; left: 0; top: .32em; width: 17px; height: 17px; border-radius: 50%;
+  border: 1px solid var(--latao); background: radial-gradient(circle, var(--latao) 0 3px, transparent 3.5px); }
+.faixa-noite .seguranca a { color: var(--latao); }
+.traco { position: absolute; pointer-events: none; color: var(--latao); }
+.traco path, .traco circle, .traco rect { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.balanca { right: -20px; top: 50%; width: 440px; transform: translateY(-50%); opacity: .08; }
+@media (max-width: 860px) { .balanca { width: 260px; right: -40px; top: 70%; } }
+
+/* frentes: quatro */
+.frentes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 960px) { .frentes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .frentes { grid-template-columns: 1fr; } }
+
+/* instalar: números ligados por uma linha que se desenha uma vez */
+.instalar .passos.quatro { position: relative; }
+.instalar .passos li::before { background: var(--papel); border: 1px solid var(--latao); position: relative; z-index: 1; }
+.instalar .passos.quatro::after { content: ""; position: absolute; left: 18px; right: 22%; top: 18px; height: 1px; background: var(--latao);
+  transform: scaleX(0); transform-origin: left; transition: transform 1100ms var(--meio); }
+.instalar .passos.quatro.visto::after { transform: scaleX(1); }
+@media (max-width: 960px) { .instalar .passos.quatro::after { display: none; } }
+.acoes-instalar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 4px 0 14px; }
+.botao:active, .botao-sec:active { transform: scale(.97); }
+.botao, .botao-sec { transition: transform 160ms var(--saida), background-color 200ms ease, border-color 200ms ease; }
+
+/* rodapé azul */
+footer.miolo { max-width: none; padding: 0; background: var(--noite); position: relative; overflow: hidden; }
+footer .rodape { max-width: 76rem; margin: 0 auto; padding: 40px 20px 48px; border-top: 0; color: #aab5c7; position: relative; z-index: 1; }
+footer .rodape a { color: var(--latao); }
+.martelo { right: 8%; top: -24px; height: 170px; opacity: .09; }
+
+@media (prefers-reduced-motion: reduce) {
+  .feixe { animation: none; transform: rotate(60deg); }
+  .lampejos i, .lampejos i::after { animation: none; opacity: 0; }
+  .slide[aria-hidden="false"] .slide-img.com-imagem::after { animation: none; }
+  .instalar .passos.quatro::after { transition: none; }
+}
 </style>
 </head>
 <body class="com-marca-dagua">
 <header class="capa">
-  <div class="capa-fundo" aria-hidden="true"></div>
+  <div class="capa-fundo" aria-hidden="true"><svg viewBox="-560 -560 1120 1120"><defs><radialGradient id="brilho" cx="70%" cy="30%" r="48%"><stop offset="0" stop-color="#e7c98e" stop-opacity=".42"/><stop offset=".45" stop-color="#d4ab6a" stop-opacity=".12"/><stop offset="1" stop-color="#d4ab6a" stop-opacity="0"/></radialGradient></defs><rect x="-560" y="-560" width="1120" height="1120" fill="url(#brilho)"/><g class="rede"><line x1="-110" y1="-413" x2="-145" y2="-119"/><line x1="-215" y1="-379" x2="209" y2="-234"/><line x1="60" y1="-291" x2="288" y2="-186"/><line x1="194" y1="-297" x2="378" y2="84"/><line x1="366" y1="-45" x2="234" y2="139"/><line x1="286" y1="28" x2="189" y2="330"/><line x1="282" y1="249" x2="-30" y2="302"/><line x1="69" y1="269" x2="-54" y2="360"/><line x1="-307" y1="94" x2="144" y2="348"/><line x1="-401" y1="21" x2="-146" y2="191"/><line x1="-457" y1="96" x2="-138" y2="211"/><line x1="-50" y1="-289" x2="-430" y2="163"/><line x1="166" y1="-244" x2="472" y2="-94"/><line x1="-368" y1="-58" x2="-69" y2="-224"/><line x1="48" y1="-420" x2="328" y2="250"/></g><g class="aneis"><circle r="92"/><circle r="127"/><circle r="162"/><circle r="197"/><circle r="232"/><circle r="267"/><circle r="302"/></g><g class="pontos-rede"><circle class="p" cx="-118" cy="-346" r="3.2"/><circle class="p" cx="112" cy="-267" r="3.2"/><circle class="p" cx="-137" cy="-186" r="3.2"/><circle class="p" cx="236" cy="-210" r="3.2"/><circle class="p" cx="336" cy="-3" r="3.2"/><circle class="p" cx="264" cy="97" r="3.2"/><circle class="p" cx="-384" cy="122" r="3.2"/><circle class="p" cx="-343" cy="60" r="3.2"/><circle class="p" cx="-204" cy="152" r="3.2"/><circle class="p" cx="-211" cy="185" r="3.2"/><circle class="p" cx="41" cy="290" r="3.2"/><circle class="p" cx="-26" cy="339" r="3.2"/><circle class="p" cx="211" cy="261" r="3.2"/><circle class="p" cx="402" cy="-128" r="3.2"/><circle class="p" cx="-300" cy="-96" r="3.2"/><circle class="p" cx="-58" cy="34" r="3.2"/><circle class="p" cx="-163" cy="-41" r="3.2"/><circle class="p" cx="77" cy="208" r="3.2"/><circle class="p" cx="-118" cy="270" r="3.2"/></g></svg><div class="feixe"></div><div class="lampejos"></div></div>
   <div class="miolo">
     <div class="topo">
       <a class="marca" href="./" aria-label="RADAR JUDICIAL, início"><img src="favicon.svg" alt=""><span class="nome"><span class="marca-leve">RADAR</span> <strong>JUDIC<b>IA</b>L</strong></span></a>
@@ -285,7 +364,7 @@ code { background: var(--latao-fundo); color: var(--latao-texto); padding: 1px 6
   <div class="pontos" id="c-pontos" role="group" data-t-aria="c_pontos" aria-label="Escolher o passo"></div>
 </section>
 
-<section>
+<section class="faixa faixa-cinza">
   <h2 data-t="onde">Onde roda</h2>
   <div class="onde">
     <div><b data-t="o1t">No computador do escritório</b><span data-t="o1">O RADAR lê o DJEN nos dias e horários escolhidos (de início, de segunda a sexta, às 20h e às 8h). Se o computador estiver desligado na hora, a leitura acontece quando ele ligar e recupera os dias que faltaram.</span><br><i data-t="o1s">como funciona hoje</i></div>
@@ -296,14 +375,16 @@ code { background: var(--latao-fundo); color: var(--latao-texto); padding: 1px 6
 <section>
   <h2 data-t="fr">Frentes</h2>
   <div class="frentes">
-    <div class="frente"><b data-t="f1">Trabalhista</b><span data-t="f1d">Novos processos nos 24 TRTs.</span><br><i class="pronta" data-t="f1s">disponível</i></div>
+    <div class="frente"><b data-t="f1">Trabalhista</b><span data-t="f1d">Novos processos nos 24 TRTs, com consultas automáticas no DJEN, DataJud e na base de CNPJ da Receita Federal.</span><br><i class="pronta" data-t="f1s">disponível</i></div>
     <div class="frente"><b data-t="f2">Tributário</b><span data-t="f2d">Execuções fiscais novas contra empresas, na Justiça Federal e nas varas estaduais.</span><br><i data-t="f2s">em preparação</i></div>
     <div class="frente"><b data-t="f3">Cível e empresarial</b><span data-t="f3d">Execuções, cobranças e pedidos de falência contra empresas.</span><br><i data-t="f3s">em preparação</i></div>
+    <div class="frente"><b data-t="f4">Analytics</b><span data-t="f4d">Jurisprudência predominante, padrões e estatísticas de decisões, prazos e valores por juízo, como insumo para defesas mais assertivas.</span><br><i data-t="f4s">em preparação</i></div>
   </div>
 </section>
 
-<section class="dagua">
+<section class="faixa faixa-noite"><svg class="traco balanca" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="58" r="10"/><path d="M200 68 L200 330"/><path d="M150 330 L250 330 L262 356 L138 356 Z"/><path d="M60 96 Q200 70 340 96"/><circle cx="60" cy="96" r="4"/><circle cx="340" cy="96" r="4"/><path d="M60 100 L22 210"/><path d="M60 100 L98 210"/><path d="M10 210 Q60 250 110 210 Z"/><path d="M340 100 L302 196"/><path d="M340 100 L378 196"/><path d="M290 196 Q340 236 390 196 Z"/></svg>
   <h2 data-t="seg">Segurança e privacidade</h2>
+  <p class="sub-h2" data-t="seg_sub">Os dados do escritório ficam com o escritório.</p>
   <ul class="seguranca">
     <li data-t="s1">Não pede nem guarda senha, certificado ou login de ninguém.</li>
     <li data-t="s2">Utiliza apenas fontes públicas: o DJEN, a base pública dos processos do CNJ (DataJud) e o cadastro da Receita Federal. Não contorna captcha.</li>
@@ -316,17 +397,18 @@ code { background: var(--latao-fundo); color: var(--latao-texto); padding: 1px 6
 
 <section class="instalar">
   <h2 data-t="inst">Instalar em quatro passos</h2>
+  <p class="sub-h2" data-t="inst_sub">Uns minutos no computador com Windows; a primeira leitura começa em seguida.</p>
   <ol class="passos quatro">
     <li><b data-t="i1t">Instale</b><span data-t="i1">Clique com o botão direito no arquivo baixado, escolha "Extrair tudo" e, na pasta extraída, dê dois cliques em <code>INSTALAR.bat</code>. Se o Windows pedir confirmação, clique em "Executar" (ou em "Mais informações" e "Executar assim mesmo"). Se o antivírus bloquear, <a href="antivirus.html">veja como liberar</a>.</span></li>
     <li><b data-t="i2t">Configure</b><span data-t="i2">A tela abre sozinha: informe o escritório, quem vai usar e a pasta da planilha. A primeira leitura começa em seguida.</span></li>
     <li><b data-t="i3t">Confira as Configurações</b><span data-t="i3">No menu ☰, Configurações mostra os seus Destaques e exclusões (por área), a pasta das planilhas, a Rotina de leitura, o espaço do computador e os termos. Não é preciso compartilhar nada com a SolverONE.</span></li>
     <li><b data-t="i4t">Use o atalho</b><span data-t="i4">Daí em diante, abra pelo atalho RADAR JUDICIAL na área de trabalho.</span></li>
   </ol>
-  <p class="links-instalar"><a href="manual.html" data-t="manual">Ler o manual</a><span data-t="completo"><a href="downloads/LexSuiteONE-RADAR.zip">Arquivos do programa, para instalação manual (técnicos)</a></span></p>
+  <div class="acoes-instalar"><a class="botao" id="b-baixar-instalar" href="downloads/Instalar-LexSuiteONE.zip" data-t="baixar">Baixar o RADAR JUDICIAL</a><a href="manual.html" data-t="manual">Ler o manual</a></div>
 </section>
 </main>
 
-<footer class="miolo"><div class="rodape">
+<footer class="miolo"><svg class="traco martelo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g transform="rotate(-40 30 26)"><rect x="17" y="17" width="26" height="12" rx="3"/><rect x="14" y="15" width="5" height="16" rx="2"/><rect x="41" y="15" width="5" height="16" rx="2"/><rect x="28" y="29" width="4.5" height="24" rx="2"/></g><rect x="31" y="47" width="22" height="6" rx="2"/></svg><div class="rodape">
   <span data-t="rod1">RADAR JUDICIAL é um produto da LexSuiteONE, da <a href="https://solverone.com.br">SolverONE</a>.</span>
   <span data-t="rod2">Dúvidas: <a href="mailto:judicial@solverone.com.br">judicial@solverone.com.br</a></span>
 </div></footer>
@@ -358,9 +440,11 @@ code { background: var(--latao-fundo); color: var(--latao-texto); padding: 1px 6
     p4t: "Follow-up and priority", p4: "Each lawsuit gets a status (new, seen, in contact, discarded). Filters by amount and by court help the firm decide where to focus.",
     c_ant: "Previous", c_prox: "Next", c_pausa: "Pause", c_tocar: "Play", como_aria: "How it works, in four steps", c_pontos: "Choose the step",
     fr: "Practice areas",
-    f1: "Labor", f1d: "New lawsuits in the 24 regional labor courts.", f1s: "available",
+    f1: "Labor", f1d: "New lawsuits in the 24 regional labor courts, with automatic lookups in the DJEN, DataJud and the federal tax registry\u2019s CNPJ database.", f1s: "available",
     f2: "Tax", f2d: "New tax enforcement actions against companies, in federal and state courts.", f2s: "in preparation",
     f3: "Civil and corporate", f3d: "Enforcement, collection and bankruptcy petitions against companies.", f3s: "in preparation",
+    f4: "Analytics", f4d: "Prevailing case law, patterns and statistics on rulings, timelines and amounts by court, as input for more assertive defenses.", f4s: "in preparation",
+    seg_sub: "The firm\u2019s data stays with the firm.", inst_sub: "A few minutes on a Windows computer; the first reading starts right after.",
     seg: "Security and privacy",
     s1: "It never asks for or stores anyone's password, certificate or login.",
     s2: "Public sources only: the DJEN, the CNJ public case base (DataJud) and the federal tax registry. It does not bypass captchas.",
@@ -374,7 +458,6 @@ code { background: var(--latao-fundo); color: var(--latao-texto); padding: 1px 6
     i3t: "Check Settings", i3: "In the ☰ menu, Settings shows your Highlights and exclusions (by area), the spreadsheets folder, the Reading routine, the computer's storage and the terms. Nothing needs to be shared with SolverONE.",
     i4t: "Use the shortcut", i4: "From then on, open it from the RADAR JUDICIAL shortcut on the desktop.",
     manual: "Read the manual",
-    completo: '<a href="downloads/LexSuiteONE-RADAR.zip">Program files, for manual installation (technical staff)</a>',
     rod1: 'RADAR JUDICIAL is a LexSuiteONE product by <a href="https://solverone.com.br">SolverONE</a>.',
     rod2: 'Questions: <a href="mailto:judicial@solverone.com.br">judicial@solverone.com.br</a>' };
   var PT = {};
@@ -406,7 +489,7 @@ code { background: var(--latao-fundo); color: var(--latao-texto); padding: 1px 6
     document.getElementById("baixar-opcoes").hidden = true;
     document.getElementById(mac ? "no-mac" : "so-computador").hidden = false;
     var req = document.querySelector(".requisito"); if (req) req.hidden = true;
-    var completo = document.querySelector('[data-t="completo"]'); if (completo) completo.hidden = true;
+    var bi = document.getElementById("b-baixar-instalar"); if (bi) bi.hidden = true;  // no celular e no Mac, o download fica só pelo aviso do topo
     document.getElementById("cel-copiar").addEventListener("click", function () {
       var b = this, link = location.origin + "/";
       (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () {
@@ -497,6 +580,24 @@ code { background: var(--latao-fundo); color: var(--latao-texto); padding: 1px 6
   })();
   var salvo = null; try { salvo = localStorage.getItem("judicial-idioma"); } catch (e) {}
   if (salvo === "en") aplicar("en");
+})();
+</script>
+
+<script>
+(function () {
+  var cx = 560, cy = 560, giro = 10, raio = 302, caixa = document.querySelector(".lampejos");
+  [].forEach.call(document.querySelectorAll(".capa-fundo .pontos-rede .p"), function (p) {
+    var x = +p.getAttribute("cx"), y = +p.getAttribute("cy"), d = Math.sqrt(x * x + y * y);
+    if (d > raio + 6) return;  // só os pontos dentro do radar acendem
+    var ang = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360, i = document.createElement("i");
+    i.style.left = (cx + x) / 11.2 + "%"; i.style.top = (cy + y) / 11.2 + "%";
+    i.style.animationDelay = (-(giro - ang / 360 * giro)).toFixed(2) + "s"; caixa.appendChild(i);
+  });
+  var g = document.querySelector(".instalar .passos.quatro");
+  if (g && "IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { g.classList.add("visto"); io.disconnect(); } }, { threshold: .4 });
+    io.observe(g);
+  } else if (g) g.classList.add("visto");
 })();
 </script>
 </body>
