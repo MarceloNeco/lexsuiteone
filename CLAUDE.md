@@ -173,3 +173,4 @@ nunca é delegada a subagente. Resultado de subagente é dado a conferir, não o
   eles; a **diretriz master** continua com a conversa de diretrizes (conta antiga).
 - **Toda IA da plataforma mede tokens e custo no porteiro `solverone-ia`** (decisão D-A17, 26/Nov/2026); nenhum app fala
   direto com provedor de IA.
+- **Conhecimento do app no `assistone.json` da raiz (contrato 1, `assist-one/docs/specs/pacote-assistone-v1.md`); Base de conhecimento no EaglePlanONE** (decisão do dono, 01/Dez/2026): o AssistONE não guarda conteúdo de app; a Definição de pronto, ponto 2, exige o `assistone.json` passando no validador do AssistONE (`assist-one/teste/pacote.js`); até o EaglePlanONE estar no ar, a Base continua em `solverone-dados/ajuda.json`. Detalhe na diretriz master, seção "AssistONE".
