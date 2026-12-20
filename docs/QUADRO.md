@@ -172,6 +172,10 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 21/Dez: **0.7.56 em código** (dono: "Começar a 0.7.56"; desenho `documentacao/DESENHO-0.7.56-2026-12-20.md`, partes A, B, C e D):
+  rede de proteção primeiro, depois B (gravação confirmada antes de pedido à internet), C (três índices e filtro por data), D (`/dados`
+  só com o período e um pedido fixo à parte), A ("Ler o Diário agora" em processo à parte, com volta). Junto, as ressalvas (1) e (2) da
+  Operação sobre a 0.7.55. Arquivos: `robo/lexsuite/{app,banco,radar,monitor}.py`, `robo/radar_modelo.html`, testes, manual.
 - 20/Dez: **0.7.55 pronta para publicar** (`de23740`; diagnóstico, propostas 1, 2 e 5, "Começar a 0.7.55" do dono): Painel com período
   vazio mantém os botões e diz o período; Diário vazio ou muito menor que o normal fica a conferir e é relido (até 3 vezes; na primeira
   leitura, os buracos isolados dos últimos 14 dias voltam, no máximo 3 por tribunal: o 18/12 do TRT9); "Atualizado em" nos quadros.
