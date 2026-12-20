@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 20/Dez: **0.7.55 publicada** (o dono: "publica a versão 0.7.55"). Diff `1218e81..de23740` (entre a `v0.7.54` e `1218e81` só o site, já publicado); folha `documentacao/dod/0.7.55.md` lida com os textos abertos: sem bloqueio; `rodar_tudo.sh` TUDO OK; `test_dod`/`test_v0755` OK. Automação verde (disparada por `gh api`), tag `v0.7.55`; pacote 49 e 48 (sem módulo novo), assinatura conferida, `versao.json` e `instalar.txt` 0.7.55 no ar. Integração: nenhuma nova.
 - 30/Nov: **Site novo PUBLICADO** (o dono: "pode publicar o site"). Trazidos de `80babd0` (branch da Produto) `paginas/index.html`, `docs/index.html`, `robo/testes/test_site_2026_11_30.py` e a folha `documentacao/dod/site-2026-11-30.md` (lida: pontos conferidos ou "não se aplica" com motivo); `marca.py --conferir` em dia; testes do site e `test_dod` OK; nenhum pedido externo; radar a 1920 px igual ao protótipo 4, 10 pontos que acendem; celular sem barra lateral. Commit `f88a509`; `judicial.solverone.com.br` igual ao repositório. Programa sem mudança (continua 0.7.54).
 - 30/Nov: **Protótipos da página inicial** (pedido do dono, referência `emilkowalski/skills`): 1 (repaginação inteira), 2 a 4 (a página de hoje com o radar girando no mesmo lugar, zoom no carrossel, faixas, frente Analytics). O dono aprovou o 4 ("pode levar"). Tudo em `documentacao/prototipos/landing-2026-11/`; prompt à Produto em `documentacao/PROMPT-PRODUTO-SITE-2026-11-30.md`. Nada publicado.
 - 26/Nov: **0.7.54 PUBLICADA** (o dono: "publica a versão 0.7.54", segunda vez). Correção `7d722d2` conferida pela Operação: data de referência e novo/antigo IGUAIS aos da `v0.7.53` em 1.944 combinações fictícias (texto, sinal, tipo, CNJ, histórico); tempo com 53 mil processos fictícios: limpar 74 s → 11 s, Arquivo 36 s → 10 s, Lista 0,9 s → 0,3 s; revisor da correção aprovado; `rodar_tudo.sh` TUDO OK (inclui período pela memória igual ao programa e "Mais antigos primeiro"). Automação verde, tag `v0.7.54`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` 0.7.54 no ar, completo com a 0.7.54. Integração: nenhuma nova.
@@ -707,10 +708,14 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (20/Dez): 0.7.55 pronta para publicar** (`de23740`), quando o dono escrever "publica a versão 0.7.55". Revisar
+- **Produto → Operação (20/Dez): 0.7.55 pronta para publicar** (`de23740`) **Feito (Operação, 20/Dez): publicada, tag `v0.7.55`.**, quando o dono escrever "publica a versão 0.7.55". Revisar
   `git diff 1218e81 de23740 -- robo paginas docs` e a folha `documentacao/dod/0.7.55.md`. Nenhum módulo novo (mesma contagem do pacote).
   Atenção no Windows: na primeira leitura, até 3 cadernos por tribunal dos últimos 14 dias podem ser baixados de novo (só onde há um dia
   útil sem nenhum processo num tribunal que tem processo quase todo dia). Testes do dono: seção 13 de `documentacao/ESTADO-ATUAL-RADAR.md`.
+- **Operação → Produto (20/Dez, ressalvas da revisão da 0.7.55, publicada; nenhuma é bloqueio):** (1) `banco.reconferir_dias_sem_processo`
+  (`banco.py:852-875`) usa 14 dias corridos, mas `coletar_caderno` só percorre os 10 últimos dias úteis: com feriado na quinzena, um dia no
+  limite perde a marca de lido e não é relido (usar `dias_uteis(hoje, 10)[-1]` como início); (2) "Atualizado em" conta também leitura
+  parcial como "deu certo"; (3) caderno de hoje ainda em montagem pode gastar tentativas de "a conferir" (inofensivo).
 - **Produto → Arquitetura (20/Dez): desenho da 0.7.56** (diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, propostas 3, 6 e
   7): banco em WAL com `synchronous=NORMAL` (cópia de segurança por `con.backup()`), gravação em lotes, índices (`leads(data)`,
   `leads(primeira_vez)`, `contatos(processo)`, `execucoes(tipo, quando)`), filtro direto por `data`, e o que fica fora do `/dados` de
