@@ -53,7 +53,7 @@ def situacao(banco):
     """{na_fila, lidos, sem_diario, erros, novas, desde, ate, pedido} para a tela."""
     r = dict(banco.con.execute("SELECT situacao, count(*) FROM historico GROUP BY situacao").fetchall())
     novas = banco.con.execute("SELECT coalesce(sum(novas), 0) FROM historico").fetchone()[0]
-    faixa = banco.con.execute("SELECT min(data), max(data) FROM historico WHERE situacao = 'lido'").fetchone()
+    faixa = banco.con.execute("SELECT min(data), max(data), max(quando) FROM historico WHERE situacao = 'lido'").fetchone()
     ped = banco.execucoes("historico_pedido", 1)
     meses = {}
     for mes, sit, n in banco.con.execute("SELECT substr(data, 1, 7), situacao, count(*) FROM historico GROUP BY 1, 2"):
@@ -63,7 +63,7 @@ def situacao(banco):
             m["feitos"] += n
     return {"na_fila": r.get("fila", 0) + r.get("lendo", 0), "lidos": r.get("lido", 0), "sem_diario": r.get("sem_diario", 0),
             "erros": r.get("erro", 0), "novas": int(novas or 0), "desde": faixa[0] or "", "ate": faixa[1] or "",
-            "pedido": ped[0] if ped else {},
+            "pedido": ped[0] if ped else {}, "atualizado_em": str(faixa[2] or "")[:19],  # 0.7.55: o último Diário antigo lido
             "meses": sorted(meses.values(), key=lambda m: m["mes"], reverse=True)}  # 0.7.33: andamento mês a mês, do mais novo
 
 

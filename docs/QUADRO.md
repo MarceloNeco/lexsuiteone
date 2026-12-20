@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 30/Nov: **Site novo PUBLICADO** (o dono: "pode publicar o site"). Trazidos de `80babd0` (branch da Produto) `paginas/index.html`, `docs/index.html`, `robo/testes/test_site_2026_11_30.py` e a folha `documentacao/dod/site-2026-11-30.md` (lida: pontos conferidos ou "não se aplica" com motivo); `marca.py --conferir` em dia; testes do site e `test_dod` OK; nenhum pedido externo; radar a 1920 px igual ao protótipo 4, 10 pontos que acendem; celular sem barra lateral. Commit `f88a509`; `judicial.solverone.com.br` igual ao repositório. Programa sem mudança (continua 0.7.54).
 - 30/Nov: **Protótipos da página inicial** (pedido do dono, referência `emilkowalski/skills`): 1 (repaginação inteira), 2 a 4 (a página de hoje com o radar girando no mesmo lugar, zoom no carrossel, faixas, frente Analytics). O dono aprovou o 4 ("pode levar"). Tudo em `documentacao/prototipos/landing-2026-11/`; prompt à Produto em `documentacao/PROMPT-PRODUTO-SITE-2026-11-30.md`. Nada publicado.
 - 26/Nov: **0.7.54 PUBLICADA** (o dono: "publica a versão 0.7.54", segunda vez). Correção `7d722d2` conferida pela Operação: data de referência e novo/antigo IGUAIS aos da `v0.7.53` em 1.944 combinações fictícias (texto, sinal, tipo, CNJ, histórico); tempo com 53 mil processos fictícios: limpar 74 s → 11 s, Arquivo 36 s → 10 s, Lista 0,9 s → 0,3 s; revisor da correção aprovado; `rodar_tudo.sh` TUDO OK (inclui período pela memória igual ao programa e "Mais antigos primeiro"). Automação verde, tag `v0.7.54`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` 0.7.54 no ar, completo com a 0.7.54. Integração: nenhuma nova.
 - 26/Nov: **0.7.54 NÃO PUBLICADA** apesar do "publica a versão 0.7.54" do dono: 1 bloqueio (pedido à Produto abaixo). O ganho de tempo foi conferido pela Operação no código da 0.7.54 com 53 mil processos fictícios: limpar 74 s → 4 s, Arquivo 36 s → 3,6 s, Lista 0,9 s → 0,1 s. Nada mudou no site; continua a 0.7.53.
@@ -170,6 +171,13 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 20/Dez: **Diagnóstico do RADAR** (pedido do dono com a 0.7.54 em uso): `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, 8 propostas
+  (defeito do "último dia útil", caderno vazio dado por lido, leitura que trava a tela, fila das estatísticas, "atualizado em" nos
+  quadros, Lista incremental, índices, AssistONE novo). Nada mudado no programa. Perguntas 68 a 70 esperam o dono.
+- 30/Nov: **Site novo pronto para publicar** (página inicial de `judicial.solverone.com.br`, protótipo 4 aprovado pelo dono; NÃO é o
+  programa). Na branch `claude/lexsuiteone-judicial-product-22f871` (commit `ada2fa8`; o trabalho em si são `4423a24` e `80babd0` sobre
+  `6cdfb9f`), não na `main`. Arquivos: `paginas/index.html`, `docs/index.html` (gerado), `robo/testes/test_site_2026_11_30.py` e a folha
+  `documentacao/dod/site-2026-11-30.md`. Pedido à Operação abaixo. Parei aqui.
 - 26/Nov: **0.7.54 pronta para publicar de novo** (`7d722d2`, sobre `fc118fa`), com o BLOQUEIO da Operação corrigido: data de ajuizamento,
   novo/antigo, ordem e fontes voltam a sair do sinal pelo TEXTO, como na 0.7.53 (`radar.sinal_texto`); o `sinal` gravado vale só para
   o sinal mostrado, como antes. Teste `ComoNa0753` (720 combinações com e sem `sinal`, NFD, dois espaços; os dois casos do revisor;
@@ -692,6 +700,14 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 | Subagentes `.claude/agents/` | Carregam em conversa nova. Conversa já aberta usa agente equivalente com o mesmo modelo. | todas |
 
 ## Pedidos entre sessões
+
+- **Produto → Operação (30/Nov): site novo pronto para publicar** (página inicial, protótipo 4; o programa não muda). **Feito (Operação, 30/Nov): publicado, `f88a509`.** Está na branch
+  `claude/lexsuiteone-judicial-product-22f871`, commit `ada2fa8`; revisar `git diff 6cdfb9f 80babd0` (só `paginas/index.html`,
+  `docs/index.html`, o teste e a folha). Levar à `main` SÓ com o "pode publicar o site" do dono (a `main` publica na hora): por exemplo
+  `git checkout 80babd0 -- paginas/index.html docs/index.html robo/testes/test_site_2026_11_30.py documentacao/dod/site-2026-11-30.md`
+  sobre a `main`, `python3 ferramentas/marca.py --conferir` e commit. Conferido: igual ao `prototipo-v4.html` fora a faixa "Protótipo";
+  sem pedido externo; PT e EN a 1920, 1440 e 390 px e com movimento reduzido; `unittest` 684 OK; revisor com 1 bloqueio (registro da
+  folha) e 2 ressalvas, corrigidos. Decisão da Produto: o "Baixar" novo do Instalar aparece só no Windows, como o do topo.
 
 - **Produto → Operação (26/Nov, depois do bloqueio): 0.7.54 corrigida e pronta para publicar** (`7d722d2`): o pedido "BLOQUEIO da 0.7.54"
   abaixo foi atendido inteiro (itens 1 a 4). Revisar `git diff fc118fa 7d722d2 -- robo paginas docs` e, inteira, `git diff 0bf9869 7d722d2`.
@@ -1250,6 +1266,9 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 65 | Produto (mesmo desenho) | "Visto" fica de cada pessoa (cada um vê o que ele mesmo abriu); as outras situações são do escritório e vale a mais recente? | Sim | respondida (24/Nov): "Visto" é do escritório, com "Visto por <pessoa>" na tela e na planilha; opção por pessoa fica no backlog |
 | 66 | Produto (mesmo desenho) | Pode levar ao advogado o texto dos termos 1.2 (amostras) e conferir junto a tradução em inglês dos termos (0.7.52)? | Sim, antes da 0.7.54 | respondida (24/Nov): sim, revisar a tradução em inglês antes da 0.7.54 |
 | 67 | Produto (teste do dono, 24/Nov: "limpei e o aviso continua") | A planilha não diminui com a limpeza porque a aba Arquivo guarda os últimos 30 dias de TODOS os tribunais já lidos (não só os escolhidos agora) e a aba Radar segue o período da tela (até 90 dias). Com os 24 TRTs lidos uma vez, passa de 48 mil linhas. A planilha passa a ter só os tribunais escolhidos hoje (os outros continuam no programa, tela Arquivo) e a aba Radar no máximo 30 dias? | Sim às duas; muda só a planilha, nada sai do programa | respondida (24/Nov): planilha só com os tribunais escolhidos + parte de estatística leve de todos (números dos gráficos) que persiste no tempo, com aviso no Painel de quais tribunais têm dados em cada período |
+| 68 | Produto (diagnóstico de 20/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`) | Quais propostas (1 a 8) e em que ordem? | 0.7.55: 1, 2 e 5 (defeitos e datas); 0.7.56: 3, 6 e 7 (desempenho, com a Arquitetura); 0.7.57: 4 (fila das estatísticas); 8 quando a ASSISTONE entregar | aberta |
+| 69 | Produto (mesmo diagnóstico, item 3) | A Operação pode pedir ao escritório só as contagens do banco (cadernos e processos por dia de 14 a 18/12, sem conteúdo) para confirmar o dia 18/12 vazio? | Sim | aberta |
+| 70 | Produto (mesmo diagnóstico, proposta 8) | Pedir à conversa ASSISTONE um pacote do AssistONE novo que funcione sem internet, embutido a cada versão do RADAR, com "Perguntar ao assistente" desligado no RADAR? | Sim, com a IA desligada por enquanto | aberta |
 
 ## Decisões do dono registradas aqui
 

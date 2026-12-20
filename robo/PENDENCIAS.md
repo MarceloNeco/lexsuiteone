@@ -167,7 +167,14 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Varredura pela área logada (PJe e Astrea) dos processos recentes sem contato ou valor no Diário, com o RADAR escolhendo os
   processos e montando os lotes: `documentacao/PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md` (Arquitetura, 15/Nov). Não entra na 0.7.48.
 
-## 0.7.54 (26/Nov; feedback do dono com a 0.7.53 no escritório) — pronta para publicar depois da revisão
+## 0.7.55 (20/Dez; diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, propostas 1, 2 e 5) — pronta para publicar depois da revisão
+
+- Feito: Painel com período vazio; caderno vazio ou incompleto a conferir (relido até 3 vezes) e, uma vez, os dias já dados por
+  lidos sem processo; "Atualizado em" nos quadros. Folha `documentacao/dod/0.7.55.md`.
+- Próximas: 0.7.56 (propostas 3, 6 e 7: leitura sem travar a tela, Lista incremental, índices; desenho da Arquitetura antes),
+  0.7.57 (proposta 4: estatísticas na sequência), AssistONE novo quando a ASSISTONE entregar o pacote (pergunta 70).
+
+## 0.7.54 (26/Nov; feedback do dono com a 0.7.53 no escritório) — publicada (tag v0.7.54)
 
 - Feito: desempenho (sinal uma vez por processo, limpeza com o Arquivo montado uma vez; 50 mil fictícios: Lista 15 dias ~0,6 s,
   Arquivo ~4 s, limpeza ~8 s nesta máquina, contra ~74 s antes na medição da Operação); período menor tirado da memória; agrupar

@@ -1,11 +1,12 @@
 # Estado atual do RADAR JUDICIAL (uma página; toda sessão lê antes de responder ao dono)
 
-Atualizado em 26/Nov/2026 pela Produto, com a 0.7.54 pronta para publicar depois da revisão (a 0.7.53, com a 0.7.52, está no ar) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
+Atualizado em 20/Dez/2026 pela Produto, com a 0.7.55 pronta para publicar depois da revisão (a 0.7.54 está no ar; site novo publicado em 01/Dez) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
 que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" sai DAQUI, não da memória da conversa.
 
 ## 1. No ar
-- Programa **0.7.53**, publicada em 24/Nov com a 0.7.52 (tag `v0.7.53`): vários computadores na mesma pasta ("Trazer do
-  escritório", "Visto por"), planilha só com os tribunais escolhidos e aba Estatística, amostras de formato; inglês completo.
+- Programa **0.7.54** (tag `v0.7.54`): Lista, Arquivo e limpeza mais rápidos, período menor sem carregar de novo, agrupar por
+  empresa estável, "Mais antigos primeiro (ajuizados)", inglês pelo sentido jurídico. Site novo (página inicial) publicado.
+- Antes: 0.7.53 (vários computadores na mesma pasta, "Visto por", planilha enxuta, aba Estatística) com a 0.7.52 (inglês completo).
 - Antes: 0.7.51 (datas do CNJ, jornada) e 0.7.50 (agrupamento recolhível, CNPJ provável, copiar contato, Rotina de limpeza).
   A 0.7.49 (15/Nov): Modo no alto, 3 filtros salvos de fábrica, Tribunal na 1ª linha, Agrupar por empresa. A 0.7.48 (consulta pública, limpeza automática, cidade, área logada) também está no ar; os instaladores
   corrigidos da 0.7.48 estão no site (`ba38b72`).
@@ -25,6 +26,11 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 - Filtro de cidade: Lista e Painel, não na planilha. Tarefa agendada sempre por `C:\LexSuiteONE\tarefa.xml`.
 
 ## 3. Planejado
+- **0.7.55** (20/Dez; diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, propostas 1, 2 e 5; espera o "publica a versão
+  0.7.55"): Painel com período vazio sem sumir com os botões; Diário vazio ou incompleto relido sozinho (o 18/12 do TRT9 volta);
+  "Atualizado em" nos quadros. Testes do dono: seção 13.
+- **Depois:** 0.7.56 (leitura sem travar a tela, Lista só com os dias que faltam, índices no banco; desenho da Arquitetura antes),
+  0.7.57 (Buscar estatísticas na sequência da leitura), AssistONE novo (pacote da conversa ASSISTONE; pergunta 70).
 - **0.7.54** (26/Nov; feedback do dono com a 0.7.53 no escritório; espera o "publica a versão 0.7.54"): Lista, Arquivo e limpeza da
   planilha mais rápidos; trocar para um período menor sem carregar de novo; agrupar por empresa sem perder o bloco ao abrir um
   processo; "Mais antigos primeiro (ajuizados)"; inglês pelo sentido jurídico ("federal tax registry"). Testes do dono: seção 12.
@@ -57,7 +63,8 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 2. Testar a 0.7.50 no notebook, depois de "Atualizar agora" (seção 8, ~15 min); o que falhar vira feedback na Produto.
 2b. Testar a 0.7.51 (seção 9) e a 0.7.52 (seção 10, ~10 min); as duas já estão no ar.
 2c. Testar a 0.7.53 com dois computadores (seção 11).
-2d. Publicar a 0.7.54 ("publica a versão 0.7.54" na Operação) e testar (seção 12, ~10 min).
+2d. Testar a 0.7.54 (seção 12, ~10 min).
+2e. Publicar a 0.7.55 ("publica a versão 0.7.55" na Operação) e testar (seção 13, ~5 min). Responder as perguntas 68 a 70 do quadro.
 3. Quando quiser: teste de 5 min no PJe com advogado logado (`visita-kr-law/PROMPT-TESTE-GAP-PJE-2026-11-15.md`).
 4. Supabase (Central): TOTP, desligar signups, usuários da equipe; repositório `central-lexsuiteone`.
 5. RootifyONE: "aplicado" (recursos por licença) e os prompts pendentes de lá.
@@ -151,3 +158,11 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
    abre, o bloco continua aberto e no mesmo lugar.
 4. Troque para EN e abra uma ficha: a fonte aparece como "TAX REGISTRY" e os textos dizem "federal tax registry (Receita Federal)".
 5. "Ordenar por" → "Mais antigos primeiro (ajuizados)": os ajuizados há mais tempo vêm primeiro; os sem data, no fim.
+
+## 13. Testes da 0.7.55 (depois de publicada; ~5 min; no Windows do escritório)
+1. Painel → "último dia útil": se não houver processo naquele dia, aparece "Nenhum processo com data no Diário do último dia útil
+   (…)" e os botões do período continuam ali; clique em "7 dias" e os números voltam.
+2. Ao lado de "Processos por dia", "Sazonalidade" e "Estatísticas" aparece "Atualizado em …" com a data e a hora da última leitura.
+3. Depois da primeira leitura na 0.7.55, o dia 18/12 do TRT9 deve aparecer em Processos por dia (o programa baixa de novo os dias
+   dados por lidos sem nenhum processo). Se o Diário vier vazio de novo, a faixa diz "O Diário TRT9 18/DEZ veio vazio ou incompleto e
+   será lido de novo na próxima leitura".

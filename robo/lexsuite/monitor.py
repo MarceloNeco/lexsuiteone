@@ -306,7 +306,10 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
         # mais dias (até 10 dias úteis) e o dia fica pendente, lido sozinho nas próximas leituras
         pendentes = set(getattr(banco, "cadernos_pendentes", lambda _s: set())(sigla))
         falhou, seguidas, erro_cnj = [], 0, None
-        n_consulta = 0
+        n_consulta, a_conferir = 0, []
+        if hasattr(banco, "reconferir_dias_sem_processo"):  # 0.7.55: uma vez, os dias já dados por lidos sem nenhum processo
+            for dia_ in banco.reconferir_dias_sem_processo(sigla, (hoje - dt.timedelta(days=14)).isoformat(), hoje.isoformat()):
+                pendentes.add(dia_)
         try:
             for d in candidatas:
                 if parar and parar():  # 0.7.15: "Interromper" pedido: para antes do próximo Diário (ponto seguro)
@@ -354,6 +357,18 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
                 lote = djen.baixar_caderno(sigla, d.isoformat(), diagnostico, aviso, meta=meta)
                 if lote is None:
                     continue
+                # 0.7.55 (diagnóstico de 20/Dez): caderno de dia útil vazio, ou muito menor que o normal do tribunal, não vira
+                # "lido" para sempre (caso do TRT9 em 18/12): fica a conferir e é baixado de novo nas próximas leituras, até 3 vezes
+                if hasattr(banco, "marcar_caderno_pendente") and hasattr(banco, "execucoes"):
+                    if caderno_suspeito(banco, sigla, d.isoformat(), len(lote)):
+                        banco.registrar("caderno_a_conferir", {"tribunal": sigla, "data": d.isoformat(), "publicacoes": len(lote), "versao": versao})
+                        banco.marcar_caderno_pendente(sigla, d.isoformat())
+                        a_conferir.append(d.isoformat())
+                        aviso(f"  Caderno {sigla} {config.data_curta(d, False)}: veio " + ("vazio" if not lote else f"com só {len(lote)} publicações")
+                              + "; fica a conferir e é lido de novo na próxima leitura")
+                        pubs += lote
+                        continue
+                    banco.registrar("caderno_lido", {"tribunal": sigla, "data": d.isoformat(), "publicacoes": len(lote)})
                 pubs += lote
                 if hasattr(banco, "guardar_varas"):  # 0.7.48: lista de varas para dividir a consulta pública quando o caderno cair
                     try:
@@ -414,6 +429,10 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
             (f"skipped today (only after 3 a.m.); read up to {ate_en}" if ate else "skipped today (only after 3 a.m.)") if causa == "ainda_nao_liberado_3h"
             else (f"read up to {ate_en}; the CNJ did not deliver " + ", ".join(config.data_curta(x, False, en=True) for x in sorted(falhou)) + " (read automatically next time)" if falhou
                   else (f"read up to {ate_en}" if ate else "no new Court Journal")))
+        if a_conferir:  # 0.7.55
+            dias_c = ", ".join(config.data_curta(x, False) for x in sorted(a_conferir))
+            fez += f"; {dias_c} a conferir (veio vazio ou incompleto; é lido de novo na próxima leitura)"
+            fez_en += "; " + ", ".join(config.data_curta(x, False, en=True) for x in sorted(a_conferir)) + " to be checked (empty or incomplete; read again next time)"
         if n_consulta:  # 0.7.48
             fez += f"; leu pela consulta pública ({n_consulta} comunicações; o caderno confere depois)"
             fez_en += f"; read through the public search ({n_consulta} notices; the Court Journal checks later)"
@@ -421,12 +440,33 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
             diagnosticar(erro_cnj) if (erro_cnj is not None and falhou) else ("", ""))
         tentativas.append({"tribunal": sigla, "dias_pedidos": ", ".join(sorted(set(pedidas))), "http": http, "causa": causa,
                            "origem_falha": org_, "tecnico": tec_, "consulta": n_consulta,
-                           "fez": fez, "fez_en": fez_en, "duracao": round(time.perf_counter() - inicio, 1), "ja_conferidos": ja_conferidos,
+                           "fez": fez, "fez_en": fez_en, "duracao": round(time.perf_counter() - inicio, 1), "ja_conferidos": ja_conferidos, "a_conferir": sorted(a_conferir),
                            "leu_ate": str(max(lidos_trib))[:10] if lidos_trib else "",  # revisão da 0.7.28: ISO; a tela mostra no idioma dela
                            "detalhe": f"{erro.__class__.__name__}: {erro}"[:300] if erro else ""})
     if primeiro_erro is not None and not lidos_consulta and all(t["causa"] not in ("ok", "ainda_nao_liberado_3h") for t in tentativas[-len(tribunais):]):
         raise primeiro_erro
     return pubs
+
+
+A_CONFERIR_VEZES = 3     # 0.7.55: quantas vezes um caderno suspeito é baixado de novo antes de valer como está
+A_CONFERIR_FRACAO = 0.2  # menos que 20 % da mediana dos últimos cadernos do tribunal é "muito menor que o normal"
+
+
+def caderno_suspeito(banco, sigla, data, n):
+    """0.7.55: o caderno veio vazio, ou com menos de 20 % da mediana dos últimos 10 cadernos do tribunal (com ao menos 5 de
+    referência)? Depois de 3 vezes "a conferir", vale como está (tribunal sem expediente, feriado local)."""
+    ja = [e for e in banco.execucoes("caderno_a_conferir", 500) if e.get("tribunal") == sigla and e.get("data") == data]
+    if len(ja) >= A_CONFERIR_VEZES:
+        return False
+    if n == 0:
+        return True
+    ref = [int(e.get("publicacoes") or 0) for e in banco.execucoes("caderno_lido", 300)  # os mais recentes primeiro
+           if e.get("tribunal") == sigla and e.get("data") != data and int(e.get("publicacoes") or 0) > 0][:10]
+    if len(ref) < 5:
+        return False
+    ref = sorted(ref)
+    mediana = ref[len(ref) // 2] if len(ref) % 2 else (ref[len(ref) // 2 - 1] + ref[len(ref) // 2]) / 2
+    return n < A_CONFERIR_FRACAO * mediana
 
 
 def filtrar_novas(pubs, alvos, banco, feriados_extras=()):
