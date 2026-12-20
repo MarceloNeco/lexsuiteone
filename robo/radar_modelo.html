@@ -6775,10 +6775,12 @@ window.LEXSUITE_RADAR = null;
                 { pt: "Passe o mouse para ver nome, processos, % e valor.", en: "Hover to see name, cases, % and value." },
                 { pt: "Clique num item para tirá-lo ou devolvê-lo: o gráfico e o filtro são a mesma escolha (o item aparece no filtro, com ✕).", en: "Click an item to take it out or bring it back: the chart and the filter are the same choice (the item shows in the filter, with ✕)." },
                 { pt: "“Ver na lista →” leva os processos para a Lista.", en: "“See in the list →” takes the cases to the List." },
-                { pt: "Barra de hoje e mês corrente tracejados: ainda podem entrar processos.", en: "Today’s bar and the current month are dashed: more cases may come in." }] },
+                { pt: "Barra de hoje e mês corrente tracejados: ainda podem entrar processos.", en: "Today’s bar and the current month are dashed: more cases may come in." },
+                { pt: "“Atualizado em” ao lado do título: a última leitura que deu certo.", en: "“Updated” next to the title: the last successful reading." }] },
               { t: { pt: "Filtros e período", en: "Filters and period" }, itens: [
                 { pt: "Filtros próprios, separados dos da Lista; cidade e vara em Mais filtros.", en: "Own filters, separate from the List; city and court unit under More filters." },
                 { pt: "“Último mês” deixa tudo rápido (só os últimos 30 dias).", en: "“Last month” keeps everything fast (last 30 days only)." },
+                { pt: "Período sem processo: o Painel avisa e os botões do período continuam ali.", en: "Period with no cases: the Dashboard says so and the period buttons stay there." },
                 { pt: "“Separar por” divide as barras por tribunal, situação, valor ou setor.", en: "“Split by” divides the bars by court, status, value or sector." }] },
               { t: { pt: "Meses anteriores e falhas", en: "Previous months and failures" }, itens: [
                 { pt: "Sazonalidade: Buscar estatísticas, Pausar e Continuar à noite.", en: "Seasonality: Fetch statistics, Pause and Continue tonight." },
@@ -6938,6 +6940,14 @@ window.LEXSUITE_RADAR = null;
     try { var ks_ = window.LEX_CHAVES_ANTES || []; return ks_.some(function (k_) { return k_.indexOf("lexsuite:") === 0 && k_.indexOf("lexsuite:novidades-") !== 0; }); } catch (e) { return false; }
   })();
   var NOVIDADES = {  // diretriz do dono (12/Nov): linguagem formal e curta, uma linha por mudança, sem detalhe de tela nem frase de efeito
+    "0.7.55": {  // diagnóstico de 20/Dez, propostas 1, 2 e 5
+      pt: ["Correção do Painel com período sem processos.",
+        "Releitura automática do Diário que chega vazio ou incompleto.",
+        "Inclusão da data da última atualização nos quadros do Painel."],
+      en: ["Fix to the Dashboard for periods with no cases.",
+        "Automatic re-reading of a Court Journal that arrives empty or incomplete.",
+        "Last update date on the Dashboard charts."]
+    },
     "0.7.54": {  // dono, 26/Nov: as quatro linhas pedidas
       pt: ["Melhoria de desempenho da Lista, do Arquivo e da limpeza da planilha.",
         "Correção do agrupamento por empresa ao abrir processos.",

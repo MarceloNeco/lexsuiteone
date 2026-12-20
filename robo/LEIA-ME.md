@@ -1,4 +1,4 @@
-# LexSuiteONE · RADAR JUDICIAL — robô v0.7.54 (frente trabalhista)
+# LexSuiteONE · RADAR JUDICIAL — robô v0.7.55 (frente trabalhista)
 
 Uma lista por dia: os processos novos contra empresas nos tribunais que você escolher (os 24 TRTs por padrão; também os
 TJs, os TRFs, STJ e TST), uma por linha, com a ficha da empresa e do processo. Tudo roda no seu computador, sem
@@ -63,6 +63,11 @@ são de cada pessoa, neste computador, por área (0.7.33): Configurações → D
 
 ## A tela
 
+- **0.7.55 (20/Dez, diagnóstico do dono, propostas 1, 2 e 5):** Painel com período sem processo diz o período e mantém os botões
+  (antes sumia com eles e dizia "nenhum guardado"); caderno de dia útil vazio, ou com menos de 20 % da mediana dos últimos cadernos
+  do tribunal, fica "a conferir" e é baixado de novo (até 3 vezes) em vez de virar lido para sempre; na primeira leitura da 0.7.55,
+  os dias dos últimos 14 dados por lidos sem nenhum processo voltam a ser baixados (caso do TRT9 em 18/12); "Atualizado em" nos
+  quadros do Painel.
 - **0.7.54 (26/Nov, feedback do dono com a 0.7.53 no escritório):** Lista, Arquivo e limpeza da planilha mais rápidos com dezenas de
   milhares de processos (o sinal pelo texto, com a mesma regra da 0.7.53, sai uma vez por processo e com a normalização feita em C; a limpeza monta o Arquivo uma vez só); trocar
   para um período menor filtra na tela o maior que já veio; agrupar por empresa guarda os processos anteriores ao abrir um processo
