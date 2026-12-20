@@ -669,7 +669,7 @@ class Tratador(BaseHTTPRequestHandler):
                            "dias_para_tras": _dias_para_tras(r),
                            "periodo_botao": r.get("periodo_botao") if r.get("periodo_botao") in radar.PERIODOS else "ultimo_util",
                            "periodo_rotina": r.get("periodo_rotina") if r.get("periodo_rotina") in radar.PERIODOS else "ultimo_util",
-                           "ultima_leitura_ok": _ultima_ok(s), "primeira_leitura": radar.primeira_leitura(banco),
+                           "ultima_leitura_ok": _ultima_ok(s), "ultima_leitura_em": _ultima_em(s), "primeira_leitura": radar.primeira_leitura(banco),
                            "teto_capital_gigante": _finito(r.get("teto_capital_gigante")),  # 0.7.27: Infinity/NaN não quebram o JSON
                            "pasta": comp.get("pasta", ""), "subpasta": comp.get("subpasta", "LexSuiteONE"), "pasta_base": base,
                            "pasta_ok": bool(base and os.path.isdir(base)),
@@ -1588,6 +1588,14 @@ def _ultima_ok(s):
     """0.7.51: dia da última leitura que deu certo, para a faixa escrever "lê de DD/MM até hoje" ("Desde a última leitura")."""
     try:
         return str((s.ultima_do_banco() or {}).get("quando") or "")[:10]
+    except Exception:  # noqa: BLE001 - só texto da tela
+        return ""
+
+
+def _ultima_em(s):
+    """0.7.55 (dono): data e hora da última leitura que deu certo, para o "Atualizado em" dos quadros do Painel."""
+    try:
+        return str((s.ultima_do_banco() or {}).get("quando") or "")[:19]
     except Exception:  # noqa: BLE001 - só texto da tela
         return ""
 

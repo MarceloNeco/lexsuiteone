@@ -849,6 +849,31 @@ class Banco:
         self.con.execute("DELETE FROM cadernos_pendentes WHERE tribunal = ? AND data = ?", (tribunal, data))
         self.con.commit()
 
+    def reconferir_dias_sem_processo(self, tribunal, desde, ate):
+        """0.7.55 (diagnóstico de 20/Dez): uma vez por tribunal, os cadernos dados por lidos nos últimos dias (dia útil) sem
+        NENHUM processo guardado daquele dia voltam a ser baixados (só a marca de lido sai; nenhum processo é apagado).
+        Caso real: TRT9, 18/12/2026. Só vale onde já há processos do tribunal (o banco do RADAR, não o do monitor de OAB)."""
+        from . import prazos
+        if any(e.get("tribunal") == tribunal for e in self.execucoes("reconferir_0755", 500)):
+            return []
+        trib = str(tribunal).upper()
+        if not self.con.execute("SELECT 1 FROM leads WHERE upper(tribunal) = ? LIMIT 1", (trib,)).fetchone():
+            return []
+        lidos = [(t, d) for t, d in self.con.execute("SELECT tribunal, data FROM cadernos WHERE upper(tribunal) = ? AND data >= ? AND data < ?", (trib, desde, ate))
+                 if prazos.dia_util(dt.date.fromisoformat(str(d)[:10]))]
+        com = {r[0] for r in self.con.execute("SELECT DISTINCT substr(data, 1, 10) FROM leads WHERE upper(tribunal) = ? AND data >= ?", (trib, desde))}
+        # revisão: só onde o tribunal tem processo novo em quase todos os dias (80 %, com ao menos 4 dias lidos): um buraco
+        # isolado é suspeito; tribunal pequeno, com dias sem processo novo, não é relido (no máximo 3 dias por tribunal)
+        dias_com = [d for _t, d in lidos if d[:10] in com]
+        vazios = [] if len(lidos) < 4 or len(dias_com) < 0.8 * len(lidos) else sorted((t, d) for t, d in lidos if d[:10] not in com)[-3:]
+        quando = dt.datetime.now().isoformat(timespec="seconds")
+        for t, d in vazios:
+            self.con.execute("DELETE FROM cadernos WHERE tribunal = ? AND data = ?", (t, d))
+            self.con.execute("INSERT OR IGNORE INTO cadernos_pendentes VALUES (?,?,?)", (tribunal, d, quando))
+        vazios = [d for _t, d in vazios]
+        self.registrar("reconferir_0755", {"tribunal": tribunal, "dias": vazios})  # registrar faz o commit
+        return vazios
+
     # 0.7.48 (desenho 1.3): varas de cada tribunal, montadas dos cadernos lidos, para dividir a consulta pública por vara
     def guardar_varas(self, tribunal, mapa):
         """`mapa` = {nome da vara: id do órgão} (djen.mapa_orgaos). Vara nova entra; a que já existe só renova a data."""

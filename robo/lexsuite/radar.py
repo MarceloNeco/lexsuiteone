@@ -342,6 +342,20 @@ def _montar_radar(cfg, banco, agora=None, exemplo=False, situacao=None, dias=Non
     }
 
 
+def texto_a_conferir(tentativas):
+    """0.7.55: frase da faixa para os cadernos que vieram vazios ou incompletos ("TRT9 18/12"), em PT e EN; ("", "") se nenhum."""
+    pares = [(t.get("tribunal") or "", d) for t in tentativas or [] for d in (t.get("a_conferir") or [])]
+    if not pares:
+        return "", ""
+    pt = ", ".join(f"{tr} {config.data_curta(d, False)}" for tr, d in pares)
+    en = ", ".join(f"{tr} {config.data_curta(d, False, en=True)}" for tr, d in pares)
+    um = len(pares) == 1
+    return ((f"O Diário {pt} veio vazio ou incompleto e será lido de novo na próxima leitura." if um
+             else f"Os Diários {pt} vieram vazios ou incompletos e serão lidos de novo na próxima leitura."),
+            (f"The Court Journal {en} came empty or incomplete and will be read again in the next reading." if um
+             else f"The Court Journals {en} came empty or incomplete and will be read again in the next reading."))
+
+
 def _antivirus(pasta_base):
     """0.7.47: o nome do antivírus deste computador (lido uma vez por dia pela tela), ou ""."""
     from . import computador
@@ -599,6 +613,13 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
         situacao["en"] = (f"Nothing new: the issues up to {ate_en} had already been read." if ate_en else "Nothing new: the Court Journals already published had been read.") + \
             " Today's Court Journal comes in the next reading, once released."
         situacao["nada_novo"] = True
+    pt_c, en_c = texto_a_conferir(tentativas)  # 0.7.55: caderno vazio ou incompleto, lido de novo na próxima leitura
+    if pt_c:  # revisão: com um Diário a conferir, a faixa não diz "os cadernos já tinham sido lidos"
+        if situacao.get("nada_novo"):
+            situacao["pt"], situacao["en"] = "Nenhum processo novo nesta leitura. " + pt_c, "No new cases in this reading. " + en_c
+        else:
+            situacao["pt"] = (situacao.get("pt") or "").rstrip() + " " + pt_c
+            situacao["en"] = (situacao.get("en") or "").rstrip() + " " + en_c
     from . import causas
     for t in tentativas:  # avisos que não são erro (Diário de hoje só às 3h) e tribunais que falharam
         if t["causa"] == "ok":

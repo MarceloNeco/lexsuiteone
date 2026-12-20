@@ -509,7 +509,7 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
   }
 
   // 13. 0.7.54 (dono, 26/Nov): agrupar por empresa, expandir, esperar os anteriores, clicar num processo de baixo: o bloco fica
-  // aberto e no mesmo lugar, sem buscar as empresas de novo; trocar para um período menor (os fictícios são de 02 a 06/Nov: 90 → 30
+  // aberto e no mesmo lugar, sem buscar as empresas de novo; trocar para um período menor (os fictícios andam com o dia de hoje, uma a duas semanas atrás: 90 → 30
   // dias) usa o que já está na memória
   {
     const p = await abrirPagina(b, () => { try { localStorage.setItem('lexsuite:visao', 'lista'); localStorage.removeItem('lexsuite:filtro-atual'); localStorage.setItem('lexsuite:ultimo-mes', '0'); localStorage.setItem('lexsuite:agrupar', JSON.stringify({ a: 'empresa', l: 'hibrido' })); } catch (e) {} });
@@ -563,6 +563,23 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
     await p2.evaluate(() => { const s = document.getElementById('ordem'); s.value = 'ajuizado'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await espera(300);
     await p2.evaluate(() => { const s = document.getElementById('periodo'); s.value = '90'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await espera(2500);  // volta aos 90 dias do servidor fictício (os roteiros seguintes contam com eles)
     await p2.close();
+  }
+
+  // 14. 0.7.55 (dono, 20/Dez): "último dia útil" sem processo não some com os botões do período; dá para voltar
+  {
+    const p = await abrirPagina(b, () => { try { localStorage.setItem('lexsuite:visao', 'painel'); localStorage.setItem('lexsuite:ultimo-mes', '0'); localStorage.removeItem('lexsuite:filtro-painel'); } catch (e) {} });
+    await espera(1200);
+    const clicar = async rot => p.evaluate(r => { const bt = [...document.querySelectorAll('.painel-periodo .pp-seg button')].find(x => x.textContent.trim().startsWith(r)); if (bt) bt.click(); return !!bt; }, rot);
+    confere(await clicar('último dia útil'), 'Painel: botão "último dia útil" existe');
+    await p.waitForFunction(() => /Nenhum processo com data no Diário do último dia útil/.test(document.getElementById('graficos').innerText), null, { timeout: 20000 }).catch(() => {});
+    const v = await p.evaluate(() => ({ txt: (document.querySelector('#graficos .vazio-lista') || {}).textContent || '', bts: document.querySelectorAll('.painel-periodo .pp-seg button').length }));
+    confere(/Nenhum processo com data no Diário do último dia útil \(\d{2}\/[A-Z]{3}/.test(v.txt) && !/guardado ainda/.test(v.txt), 'Painel vazio diz o período, não "nenhum guardado" (' + v.txt + ')');
+    confere(v.bts >= 7, 'Painel vazio: os botões do período continuam à vista (' + v.bts + ')');
+    await clicar('90 dias');
+    await p.waitForFunction(() => document.querySelectorAll('#graficos .kpis').length > 0, null, { timeout: 20000 }).catch(() => {});
+    confere(await p.evaluate(() => document.querySelectorAll('#graficos .kpis').length > 0), 'Painel: volta para 90 dias e os números aparecem de novo');
+    confere(p._erros.length === 0, '0.7.55: nenhum erro na página ' + p._erros.join(' | '));
+    await p.close();
   }
 
   await b.close();
