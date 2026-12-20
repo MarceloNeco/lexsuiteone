@@ -147,7 +147,7 @@ registro de tempo e tamanho do `/dados` é registro técnico sem conteúdo, cobe
 RootifyONE, ArchONE, EaglePlanONE: nada muda (sem integração nova; o item do roadmap "desempenho do RADAR" avança). Qualidade:
 testes da seção 5 e os números da seção 3.
 
-## 8. O que precisa do "pode" do dono
+## 8. O que precisava do "pode" do dono (dado em 20/Dez: "Pode, três versões"; os três itens aprovados)
 
 1. A ordem em três versões (0.7.56 sem mexer no modo de gravar; 0.7.57 WAL; 0.7.58 Lista leve), ou tudo na 0.7.56.
 2. O botão "Ler o Diário agora" passar a abrir um processo à parte (com a volta automática para o jeito de hoje).
