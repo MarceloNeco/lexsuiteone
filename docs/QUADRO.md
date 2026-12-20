@@ -171,6 +171,9 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 20/Dez: **Diagnóstico do RADAR** (pedido do dono com a 0.7.54 em uso): `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, 8 propostas
+  (defeito do "último dia útil", caderno vazio dado por lido, leitura que trava a tela, fila das estatísticas, "atualizado em" nos
+  quadros, Lista incremental, índices, AssistONE novo). Nada mudado no programa. Perguntas 68 a 70 esperam o dono.
 - 30/Nov: **Site novo pronto para publicar** (página inicial de `judicial.solverone.com.br`, protótipo 4 aprovado pelo dono; NÃO é o
   programa). Na branch `claude/lexsuiteone-judicial-product-22f871` (commit `ada2fa8`; o trabalho em si são `4423a24` e `80babd0` sobre
   `6cdfb9f`), não na `main`. Arquivos: `paginas/index.html`, `docs/index.html` (gerado), `robo/testes/test_site_2026_11_30.py` e a folha
@@ -1263,6 +1266,9 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 65 | Produto (mesmo desenho) | "Visto" fica de cada pessoa (cada um vê o que ele mesmo abriu); as outras situações são do escritório e vale a mais recente? | Sim | respondida (24/Nov): "Visto" é do escritório, com "Visto por <pessoa>" na tela e na planilha; opção por pessoa fica no backlog |
 | 66 | Produto (mesmo desenho) | Pode levar ao advogado o texto dos termos 1.2 (amostras) e conferir junto a tradução em inglês dos termos (0.7.52)? | Sim, antes da 0.7.54 | respondida (24/Nov): sim, revisar a tradução em inglês antes da 0.7.54 |
 | 67 | Produto (teste do dono, 24/Nov: "limpei e o aviso continua") | A planilha não diminui com a limpeza porque a aba Arquivo guarda os últimos 30 dias de TODOS os tribunais já lidos (não só os escolhidos agora) e a aba Radar segue o período da tela (até 90 dias). Com os 24 TRTs lidos uma vez, passa de 48 mil linhas. A planilha passa a ter só os tribunais escolhidos hoje (os outros continuam no programa, tela Arquivo) e a aba Radar no máximo 30 dias? | Sim às duas; muda só a planilha, nada sai do programa | respondida (24/Nov): planilha só com os tribunais escolhidos + parte de estatística leve de todos (números dos gráficos) que persiste no tempo, com aviso no Painel de quais tribunais têm dados em cada período |
+| 68 | Produto (diagnóstico de 20/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`) | Quais propostas (1 a 8) e em que ordem? | 0.7.55: 1, 2 e 5 (defeitos e datas); 0.7.56: 3, 6 e 7 (desempenho, com a Arquitetura); 0.7.57: 4 (fila das estatísticas); 8 quando a ASSISTONE entregar | aberta |
+| 69 | Produto (mesmo diagnóstico, item 3) | A Operação pode pedir ao escritório só as contagens do banco (cadernos e processos por dia de 14 a 18/12, sem conteúdo) para confirmar o dia 18/12 vazio? | Sim | aberta |
+| 70 | Produto (mesmo diagnóstico, proposta 8) | Pedir à conversa ASSISTONE um pacote do AssistONE novo que funcione sem internet, embutido a cada versão do RADAR, com "Perguntar ao assistente" desligado no RADAR? | Sim, com a IA desligada por enquanto | aberta |
 
 ## Decisões do dono registradas aqui
 
