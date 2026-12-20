@@ -859,13 +859,18 @@ class Banco:
         trib = str(tribunal).upper()
         if not self.con.execute("SELECT 1 FROM leads WHERE upper(tribunal) = ? LIMIT 1", (trib,)).fetchone():
             return []
-        lidos = [r[0] for r in self.con.execute("SELECT data FROM cadernos WHERE tribunal = ? AND data >= ? AND data < ?", (tribunal, desde, ate))]
+        lidos = [(t, d) for t, d in self.con.execute("SELECT tribunal, data FROM cadernos WHERE upper(tribunal) = ? AND data >= ? AND data < ?", (trib, desde, ate))
+                 if prazos.dia_util(dt.date.fromisoformat(str(d)[:10]))]
         com = {r[0] for r in self.con.execute("SELECT DISTINCT substr(data, 1, 10) FROM leads WHERE upper(tribunal) = ? AND data >= ?", (trib, desde))}
-        vazios = sorted(d for d in lidos if d not in com and prazos.dia_util(dt.date.fromisoformat(d[:10])))
+        # revisão: só onde o tribunal tem processo novo em quase todos os dias (80 %, com ao menos 4 dias lidos): um buraco
+        # isolado é suspeito; tribunal pequeno, com dias sem processo novo, não é relido (no máximo 3 dias por tribunal)
+        dias_com = [d for _t, d in lidos if d[:10] in com]
+        vazios = [] if len(lidos) < 4 or len(dias_com) < 0.8 * len(lidos) else sorted((t, d) for t, d in lidos if d[:10] not in com)[-3:]
         quando = dt.datetime.now().isoformat(timespec="seconds")
-        for d in vazios:
-            self.con.execute("DELETE FROM cadernos WHERE tribunal = ? AND data = ?", (tribunal, d))
+        for t, d in vazios:
+            self.con.execute("DELETE FROM cadernos WHERE tribunal = ? AND data = ?", (t, d))
             self.con.execute("INSERT OR IGNORE INTO cadernos_pendentes VALUES (?,?,?)", (tribunal, d, quando))
+        vazios = [d for _t, d in vazios]
         self.registrar("reconferir_0755", {"tribunal": tribunal, "dias": vazios})  # registrar faz o commit
         return vazios
 

@@ -34,7 +34,7 @@ if modo == "pronto":
     cfg = {"escritorio": "Escritório Fictício Advocacia", "conta": {"codigo": "LEX-AAAA-BBBB", "instalacao": "0123456789abcdef", "resposta": "ok", "ok": True, "ultima_ok": "2099-01-01"},
            "usuario": {"nome": "Ana Souza Lima", "email": "ana@example.com", "papel": "Advogado ou advogada"},
            "documento_escritorio": {"tipo": "cnpj", "numero": "12345678000195"}, "compartilhar": {"pasta": drive},
-           "radar": {"dias_na_pagina": 90}}  # 0.7.30: o período conta pela data do processo; os fictícios são de 02 a 06/NOV/2026
+           "radar": {"dias_na_pagina": 90}}  # 0.7.30: o período conta pela data do processo; 0.7.55: os fictícios andam com o dia de hoje
     with open(os.path.join(pasta, "config.json"), "w", encoding="utf-8") as f:
         json.dump(cfg, f)
 # FICTICIO_LEADS: lista fictícia para ver a tela
@@ -46,8 +46,13 @@ if modo == "pronto":
     setores = ["Indústria", "Saúde e farmácia", "Serviços e outros", "Varejo e e-commerce"]
     portes = ["MICRO EMPRESA", "EMPRESA DE PEQUENO PORTE", "DEMAIS"]
     hoje = dt.datetime.now()
+    # 0.7.55: as datas andam com o dia de hoje (antes, fixas em 02 a 06/NOV/2026, saíam do "Último mês" com o tempo):
+    # a sexta-feira de ao menos 7 dias atrás, a quinta e a segunda dessa semana; o último dia útil fica sem processo
+    _base = hoje.date() - dt.timedelta(days=7)
+    while _base.weekday() != 4:
+        _base -= dt.timedelta(days=1)
     for k in range(37):
-        dia = (dt.date(2026, 11, 6) - dt.timedelta(days=[0, 1, 4][k % 3])).isoformat()
+        dia = (_base - dt.timedelta(days=[0, 1, 4][k % 3])).isoformat()
         lead = {"processo": f"0000{k:03d}-11.2026.5.02.0001", "tribunal": "TRT2", "vara": f"{k % 7 + 1}ª Vara do Trabalho de {'São Paulo' if k % 2 else 'Barueri'}",
                 "empresas": [f"Empresa Fictícia {k} Ltda", f"Outra Fictícia {k} S.A."] if k % 3 == 0 else [f"Empresa Fictícia {k} Ltda"],
                 "data_publicacao": dia, "visto_em": hoje.isoformat(timespec="seconds"), "valor_causa": None if k % 4 == 0 else random.randint(5, 400) * 1000,
@@ -58,7 +63,7 @@ if modo == "pronto":
         b.guardar_lead(lead, hoje.date().isoformat())
     # 0.7.50: uma empresa que o Diário publica sem CNPJ (como os Correios no TRT9) e um processo antigo dela com CNPJ:
     # o agrupamento mostra o triângulo de aviso e o "CNPJ provável"
-    for k, (dia, cnpj) in enumerate((("2026-11-05", ""), ("2026-11-04", ""), ("2026-08-03", "44555666000177"))):
+    for k, (dia, cnpj) in enumerate((((_base - dt.timedelta(days=1)).isoformat(), ""), ((_base - dt.timedelta(days=2)).isoformat(), ""), ("2026-08-03", "44555666000177"))):
         b.guardar_lead({"processo": f"0009{k:03d}-11.2026.5.09.0001", "tribunal": "TRT9", "vara": "1ª Vara do Trabalho de Curitiba",
                         "empresas": ["Empresa Fictícia de Correios"], "data_publicacao": dia, "visto_em": hoje.isoformat(timespec="seconds"),
                         "valor_causa": None, "classe": "ATOrd", "rito": "Ordinário", "cnpjs": [cnpj] if cnpj else [],

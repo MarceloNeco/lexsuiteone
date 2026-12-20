@@ -509,7 +509,7 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
   }
 
   // 13. 0.7.54 (dono, 26/Nov): agrupar por empresa, expandir, esperar os anteriores, clicar num processo de baixo: o bloco fica
-  // aberto e no mesmo lugar, sem buscar as empresas de novo; trocar para um período menor (os fictícios são de 02 a 06/Nov: 90 → 30
+  // aberto e no mesmo lugar, sem buscar as empresas de novo; trocar para um período menor (os fictícios andam com o dia de hoje, uma a duas semanas atrás: 90 → 30
   // dias) usa o que já está na memória
   {
     const p = await abrirPagina(b, () => { try { localStorage.setItem('lexsuite:visao', 'lista'); localStorage.removeItem('lexsuite:filtro-atual'); localStorage.setItem('lexsuite:ultimo-mes', '0'); localStorage.setItem('lexsuite:agrupar', JSON.stringify({ a: 'empresa', l: 'hibrido' })); } catch (e) {} });
