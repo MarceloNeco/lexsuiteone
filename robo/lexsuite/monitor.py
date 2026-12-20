@@ -391,7 +391,7 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
                 n_consulta = len(pubs_c)
                 if pubs_c:
                     lidos_consulta.append(sigla)
-            if not lidos_trib and erro_cnj is not None and (falhou or seguidas):
+            if not lidos_trib and not a_conferir and erro_cnj is not None and (falhou or seguidas):  # 0.7.55: o dia a conferir foi entregue
                 raise erro_cnj  # nada lido e o CNJ com erro: falha do tribunal, como antes
         except rede.BloqueadoForaDoBrasil:
             raise
@@ -455,12 +455,12 @@ A_CONFERIR_FRACAO = 0.2  # menos que 20 % da mediana dos últimos cadernos do tr
 def caderno_suspeito(banco, sigla, data, n):
     """0.7.55: o caderno veio vazio, ou com menos de 20 % da mediana dos últimos 10 cadernos do tribunal (com ao menos 5 de
     referência)? Depois de 3 vezes "a conferir", vale como está (tribunal sem expediente, feriado local)."""
-    ja = [e for e in banco.execucoes("caderno_a_conferir", 500) if e.get("tribunal") == sigla and e.get("data") == data]
+    ja = [e for e in banco.execucoes("caderno_a_conferir", 3000) if e.get("tribunal") == sigla and e.get("data") == data]
     if len(ja) >= A_CONFERIR_VEZES:
         return False
     if n == 0:
         return True
-    ref = [int(e.get("publicacoes") or 0) for e in banco.execucoes("caderno_lido", 300)  # os mais recentes primeiro
+    ref = [int(e.get("publicacoes") or 0) for e in banco.execucoes("caderno_lido", 3000)  # os mais recentes primeiro
            if e.get("tribunal") == sigla and e.get("data") != data and int(e.get("publicacoes") or 0) > 0][:10]
     if len(ref) < 5:
         return False

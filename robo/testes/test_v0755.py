@@ -109,6 +109,53 @@ class CadernoVazioFicaAConferir(unittest.TestCase):
         self.assertEqual(radar.texto_a_conferir([{"tribunal": "TRT9"}]), ("", ""))
 
 
+class ReconferirDiasSemProcesso(unittest.TestCase):
+    """Revisão: na primeira leitura da 0.7.55, só um buraco isolado (dia útil sem nenhum processo num tribunal que tem processo
+    novo em quase todos os dias) volta a ser baixado; tribunal pequeno não; uma vez só; maiúscula e minúscula tanto faz."""
+    DIAS = ["2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
+
+    def _banco(self, com_processo, trib_caderno="TRT9"):
+        b = bd.Banco(os.path.join(tempfile.mkdtemp(), "t.db"))
+        for d in self.DIAS:
+            b.guardar_caderno(trib_caderno, d, "1")
+        for k, d in enumerate(com_processo):
+            b.con.execute("INSERT INTO leads (processo, primeira_vez, tribunal, vara, dados, status, frente, data, porte, faixa_valor) "
+                          "VALUES (?,?,?,?,?,?,?,?,?,?)", (f"{k:07d}-11.2026.5.09.0001", d, "trt9", "", "{}", "novo", "trabalhista", d, "", ""))
+        b.con.commit()
+        return b
+
+    def test_buraco_isolado_volta_uma_vez(self):
+        b = self._banco(self.DIAS[:-1])
+        self.assertEqual(b.reconferir_dias_sem_processo("TRT9", "2026-12-07", "2026-12-21"), [DIA])
+        self.assertIsNone(b.versao_caderno("TRT9", DIA))
+        self.assertIn(DIA, b.cadernos_pendentes("TRT9"))
+        self.assertEqual(b.versao_caderno("TRT9", "2026-12-17"), "1")
+        self.assertEqual(b.reconferir_dias_sem_processo("TRT9", "2026-12-07", "2026-12-21"), [], "uma vez só")
+
+    def test_tribunal_pequeno_nao_e_relido(self):
+        b = self._banco(["2026-12-10", "2026-12-15", "2026-12-17"])
+        self.assertEqual(b.reconferir_dias_sem_processo("TRT9", "2026-12-07", "2026-12-21"), [])
+        self.assertEqual(b.versao_caderno("TRT9", DIA), "1")
+
+    def test_maiuscula_e_minuscula(self):
+        b = self._banco(self.DIAS[:-1], trib_caderno="trt9")
+        self.assertEqual(b.reconferir_dias_sem_processo("TRT9", "2026-12-07", "2026-12-21"), [DIA])
+        self.assertIsNone(b.versao_caderno("trt9", DIA))
+
+    def test_dia_a_conferir_com_erro_5xx_em_outro_dia_nao_derruba(self):
+        from lexsuite import rede
+        b = bd.Banco(os.path.join(tempfile.mkdtemp(), "t.db"))
+        def meta(sigla, data, aviso=print, motivos=None, **_kw):
+            if data == "2026-12-17":
+                raise rede.ErroHTTP(503, "https://comunicaapi.pje.jus.br/api/v1/caderno/TRT9/2026-12-17/D", "{}")
+            return {"versao": "1", "url": "x"} if data <= DIA else None
+        tent = []
+        with mock.patch.object(monitor.djen, "meta_caderno", side_effect=meta), \
+             mock.patch.object(monitor.djen, "baixar_caderno", return_value=[]):
+            monitor.coletar_caderno(["TRT9"], 2, b, aviso=lambda *_: None, hoje=HOJE, tentativas=tent)
+        self.assertIn(DIA, tent[-1]["a_conferir"])  # não levanta o 503; os dias vazios ficam a conferir
+
+
 class Tela0755(unittest.TestCase):
     def setUp(self):
         with open(os.path.join(_ROBO_, "radar_modelo.html"), encoding="utf-8") as f:
