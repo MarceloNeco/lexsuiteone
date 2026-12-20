@@ -652,6 +652,7 @@ button.chip.ocupado::after { border-color: var(--tinta) transparent var(--tinta)
 .ge-busc { color: var(--erro); font-style: italic; font-size: .86rem; display: inline-flex; align-items: center; gap: 6px; }
 .gira-fino { display: inline-block; width: 12px; height: 12px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gira-fino .9s linear infinite; }
 @keyframes gira-fino { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .gira-fino { animation: none; border-right-color: currentColor; opacity: .5; } } .etq-anterior { display: inline-block; margin: 6px 0 0 14px; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--tinta-3); }
+.atualizado-em { margin-left: 10px; font-size: .78rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--tinta-3); white-space: nowrap; }  /* 0.7.55 */
 #agrupar:not(:disabled), #alcance { font-weight: 600; } #ordem:disabled, #ordem2:disabled { opacity: .5; }
 
 .salvos-painel { gap: 2px; } .salvo-item { all: unset; box-sizing: border-box; display: grid; gap: 2px; padding: 7px 10px; border-radius: 8px; cursor: pointer; width: 100%; }
@@ -2308,7 +2309,7 @@ window.LEXSUITE_RADAR = null;
       csv_dica: "Arquivo simples com a lista desta tela, para importar em outros sistemas (ex.: Astrea). A planilha completa está na pasta das planilhas.", licenca: "Licença",
       h1: "Novos processos contra empresas",
       resumo1: "{n} processo {p} em {t}. {v} com valor acima de {min}; {s} ainda sem valor.", resumo: "{n} processos {p} em {t}. {v} com valor acima de {min}; {s} ainda sem valor.", p1: "com data no Diário do último dia útil até hoje", pn: "com data no Diário dos últimos {d} dias", t1: "{a}", tn: "{k} tribunais ({a})", tk: "{k} tribunais",
-      vazio: "Nenhum processo com esses filtros.", vazio_app: "Nenhum processo guardado ainda. Clique em Ler o Diário agora.", vazio_arq: "Nenhum processo novo nos tribunais acompanhados.",
+      vazio: "Nenhum processo com esses filtros.", vazio_app: "Nenhum processo guardado ainda. Clique em Ler o Diário agora.", vazio_per_1: "Nenhum processo com data no Diário do último dia útil ({d}). Escolha outro período.", vazio_per_n: "Nenhum processo com data no Diário nos últimos {n} dias. Escolha outro período.", atualizado_em: "Atualizado em {q}", vazio_arq: "Nenhum processo novo nos tribunais acompanhados.",
       b_trib: "Alterar configuração", periodo: "Publicado no Diário", config: "Configurações", excluidas_resumo: " {x} escondidas pelas suas exclusões.",
       f_exc_mostrar: "Mostrar excluídas ({n})", f_exc_ocultar: "Ocultar excluídas", excluida: "Excluída",
       dica_tj: "Tribunais estaduais publicam diários muito maiores (o TJSP sozinho pode passar de 1 GB por dia) e a regra de \"processo novo\" ainda não foi calibrada neles.",
@@ -2405,7 +2406,7 @@ window.LEXSUITE_RADAR = null;
       csv_dica: "A plain file with the list on this screen, to import into other systems (e.g. Astrea). The full spreadsheet is in the spreadsheet folder.", licenca: "Licence",
       h1: "New cases against companies",
       resumo1: "{n} case {p} in {t}. {v} above {min}; {s} still without an amount.", resumo: "{n} cases {p} in {t}. {v} above {min}; {s} still without an amount.", p1: "dated in the Court Journal from the last working day to today", pn: "dated in the Court Journal in the last {d} days", t1: "{a}", tn: "{k} courts ({a})", tk: "{k} courts",
-      vazio: "No cases with these filters.", vazio_app: "No cases saved yet. Click Read the Court Journal now.", vazio_arq: "No new cases in the courts followed.",
+      vazio: "No cases with these filters.", vazio_app: "No cases saved yet. Click Read the Court Journal now.", vazio_per_1: "No cases with a Court Journal date on the last working day ({d}). Choose another period.", vazio_per_n: "No cases with a Court Journal date in the last {n} days. Choose another period.", atualizado_em: "Updated {q}", vazio_arq: "No new cases in the courts followed.",
       b_trib: "Change settings", periodo: "Published in the Court Journal", config: "Settings", excluidas_resumo: " {x} hidden by your exclusions.",
       f_exc_mostrar: "Show excluded ({n})", f_exc_ocultar: "Hide excluded", excluida: "Excluded",
       dica_tj: "State courts publish much larger Court Journals (TJSP alone can exceed 1 GB a day) and the \"new case\" rule is not calibrated for them yet.",
@@ -5844,7 +5845,7 @@ window.LEXSUITE_RADAR = null;
     var dias = contar(itens, function (i) { var d = diaDe(i); return d ? [d, d] : null; }).sort(function (a, b) { return a.k.localeCompare(b.k); });
     var porMes = dias.length > 31;
     if (porMes) dias = contar(itens, function (i) { var d = diaDe(i); return d ? [d.slice(0, 7), d.slice(0, 7)] : null; }).sort(function (a, b) { return a.k.localeCompare(b.k); });
-    var g = el("div", "graf largo"), cabG = el("div", "graf-cab"), h3_ = el("h3", null, t(porMes ? "g_mes" : "g_dia")); h3_.appendChild(document.createTextNode(" ")); h3_.appendChild(ajuda(function () { return emBlocos(t("g_dia_ajuda")); })); cabG.appendChild(h3_); g.appendChild(cabG);
+    var g = el("div", "graf largo"), cabG = el("div", "graf-cab"), h3_ = el("h3", null, t(porMes ? "g_mes" : "g_dia")); h3_.appendChild(document.createTextNode(" ")); h3_.appendChild(ajuda(function () { return emBlocos(t("g_dia_ajuda")); })); h3_.appendChild(atualizadoEm(ultimaLeituraEm())); cabG.appendChild(h3_); g.appendChild(cabG);
     // quem marcou a caixa de separar por tribunal na 0.7.30 continua assim
     var dim = lerSeparar("lexsuite:graf-separar", lerSeparar("lexsuite:graf-por-trib", "0") === "1" ? "trib" : "nada"); if (["nada", "trib", "sit", "faixa", "setor"].indexOf(dim) < 0) dim = "nada";
     cabG.appendChild(seletorSeparar("lexsuite:graf-separar", ["nada", "trib", "sit", "faixa", "setor"], dim));
@@ -5871,7 +5872,7 @@ window.LEXSUITE_RADAR = null;
     var tribSel = lista_(F.trib), ok_ = function (tr) { return !tribSel.length || tribSel.indexOf(tr) >= 0; };
     var datas = Object.keys(tot).sort(), porMes = datas.length > 31, grupos = {}, porTrib = {}, trs = {};
     datas.forEach(function (d0) { var k0 = porMes ? d0.slice(0, 7) : d0; Object.keys(tot[d0]).forEach(function (tr) { if (!ok_(tr)) return; var n_ = tot[d0][tr] || 0; grupos[k0] = (grupos[k0] || 0) + n_; porTrib[k0] = porTrib[k0] || {}; porTrib[k0][tr] = (porTrib[k0][tr] || 0) + n_; trs[tr] = (trs[tr] || 0) + n_; }); });
-    var g = el("div", "graf largo"), cabG = el("div", "graf-cab"), h3_ = el("h3", null, t(porMes ? "g_mes" : "g_dia")); h3_.appendChild(document.createTextNode(" ")); h3_.appendChild(ajuda(function () { return emBlocos(t("g_dia_ajuda")); })); cabG.appendChild(h3_); g.appendChild(cabG);
+    var g = el("div", "graf largo"), cabG = el("div", "graf-cab"), h3_ = el("h3", null, t(porMes ? "g_mes" : "g_dia")); h3_.appendChild(document.createTextNode(" ")); h3_.appendChild(ajuda(function () { return emBlocos(t("g_dia_ajuda")); })); h3_.appendChild(atualizadoEm(ultimaLeituraEm())); cabG.appendChild(h3_); g.appendChild(cabG);
     var dim = lerSeparar("lexsuite:graf-separar", "nada") === "trib" ? "trib" : "nada";
     cabG.appendChild(seletorSeparar("lexsuite:graf-separar", ["nada", "trib"], dim));
     var partes = dim === "trib" ? Object.keys(trs).sort(function (a, b) { return Number(a.replace(/\D/g, "")) - Number(b.replace(/\D/g, "")); }).map(function (x) { return { k: x, r: x }; }) : [], cores = coresPartes(partes);
@@ -5939,7 +5940,8 @@ window.LEXSUITE_RADAR = null;
   var histPct = null;  // 0.7.33: andamento da busca de estatísticas, para o aviso do "Ler o Diário agora"
   function grafSazonal() {
     var h = (D && D.historico) || {}, g = el("div", "graf largo"), cab = el("div", "saz-cab");
-    cab.appendChild(el("h3", null, t("saz_t"))); cab.appendChild(ajuda(function () { return emBlocos(t("saz_ajuda", { c: marcaCurto() })); })); g.appendChild(cab);
+    cab.appendChild(el("h3", null, t("saz_t"))); cab.appendChild(ajuda(function () { return emBlocos(t("saz_ajuda", { c: marcaCurto() })); }));
+    var sazEm_ = [String((h && h.atualizado_em) || ""), String(ultimaLeituraEm())].sort().pop(); cab.appendChild(atualizadoEm(sazEm_)); g.appendChild(cab);  // 0.7.55
     var meses = h.por_mes || [];
     if (meses.length) {
       var max = Math.max.apply(null, meses.map(function (m) { return m.novas; }).concat([1])), pico = meses.reduce(function (a, m) { return m.novas > a.novas ? m : a; }, meses[0]);
@@ -6038,6 +6040,19 @@ window.LEXSUITE_RADAR = null;
     else if (MODO === "app") fetch("/estatisticas", { headers: cabecalhosApp() }).then(function (r) { return r.json(); }).then(function (e) { if (e && e.rodando && e.rodando.rodando && g.isConnected) acompanhar(); }).catch(function () {});
     return g;
   }
+  /* 0.7.55 (diagnóstico de 20/Dez, item 1): período sem processo não é "nenhum guardado": diz o período e deixa escolher outro */
+  function vazioDoPeriodo() {
+    var tem_ = MODO === "app" && visao !== "arquivo" && ((D && D.espaco && D.espaco.acoes) || (D && D.totais_dia && Object.keys(D.totais_dia).length));
+    if (!tem_) return MODO === "app" ? t("vazio_app") : t("vazio_arq");
+    var d_ = Number((D && D.dias) || periodo || 1);
+    return d_ <= 1 ? t("vazio_per_1", { d: dataCurta(String((D && D.desde) || "")) }) : t("vazio_per_n", { n: num(d_) });
+  }
+  /* 0.7.55 (dono): "Atualizado em" ao lado do título dos quadros do Painel (a última leitura que deu certo) */
+  function atualizadoEm(iso) {
+    if (!iso || MODO !== "app") return document.createTextNode("");
+    return el("span", "atualizado-em", t("atualizado_em", { q: dataHora(iso) }));
+  }
+  function ultimaLeituraEm() { return (APP && APP.config && APP.config.ultima_leitura_em) || ""; }
   function cabPainel(itens) {  // 0.7.30 (dono): de quando são estes números, e o período num lugar só, no mesmo estilo
     var c = el("div", "painel-periodo"), tx = el("div", "pp-texto"), ds = itens.map(diaDe).filter(Boolean).sort();
     tx.appendChild(el("b", null, (itens.length === 1 ? t("pp_t1") : t("pp_t", { n: num(itens.length) }))));
@@ -6090,7 +6105,7 @@ window.LEXSUITE_RADAR = null;
       else fx_.appendChild(ac_);
       alvo.appendChild(fx_); mostrarCnj();
     }
-    if (!itens.length) { alvo.appendChild(el("div", "vazio-lista", (D.itens || []).length ? t("g_vazio") : (MODO === "app" ? t("vazio_app") : t("vazio_arq")))); return; }
+    if (!itens.length) { alvo.appendChild(cabPainel(itens)); alvo.appendChild(el("div", "vazio-lista", (D.itens || []).length ? t("g_vazio") : vazioDoPeriodo())); return; }  // 0.7.55 (dono): os botões do período continuam à vista
     var min = minimo(), comCnpj = itens.filter(function (i) { return i.empresa && i.empresa.cnpj; }).length;
     var comV = itens.filter(function (i) { return valorDe(i).v != null; }), soma = comV.reduce(function (a, i) { return a + valorDe(i).v; }, 0);
     var acima = comV.filter(acimaDe).length;
@@ -6108,7 +6123,7 @@ window.LEXSUITE_RADAR = null;
     alvo.appendChild(grafDias(itens));
     if (MODO === "app") alvo.appendChild(grafSazonal());
     // 0.7.39 (dono): título da seção dos 8 cartões, com (?) que explica o riscar, o "Outros" e o "Limpar filtros"
-    var secE = el("div", "graf-sec"), hE = el("h3", null, t("g_estat")); hE.appendChild(document.createTextNode(" ")); hE.appendChild(ajuda(function () { return emBlocos(t("g_estat_ajuda")); }));
+    var secE = el("div", "graf-sec"), hE = el("h3", null, t("g_estat")); hE.appendChild(document.createTextNode(" ")); hE.appendChild(ajuda(function () { return emBlocos(t("g_estat_ajuda")); })); hE.appendChild(atualizadoEm(ultimaLeituraEm()));
     secE.appendChild(hE); secE.appendChild(escolhaGraf()); alvo.appendChild(secE);
     var grade = el("div", "grade-graf");
     // 0.7.32 (dono): cada gráfico conta sem o filtro dele mesmo, para mostrar apagado (e não esconder) o que foi desligado
@@ -6191,7 +6206,7 @@ window.LEXSUITE_RADAR = null;
     var alvo = $("lista"); alvo.textContent = "";
     desenharLidosDesde();
     var itens = visiveis(), total = itens.length;
-    if (!total) { alvo.appendChild(el("div", "vazio-lista", (D.itens || []).length ? t("vazio") : (MODO === "app" ? t("vazio_app") : t("vazio_arq")))); $("mais").hidden = true; return; }
+    if (!total) { alvo.appendChild(el("div", "vazio-lista", (D.itens || []).length ? t("vazio") : vazioDoPeriodo())); $("mais").hidden = true; return; }
     if (agrupar === "empresa") { desenharGrupos(alvo, itens); return; }
     var grupo = null;
     itens.slice(0, limite).forEach(function (i) {

@@ -849,6 +849,26 @@ class Banco:
         self.con.execute("DELETE FROM cadernos_pendentes WHERE tribunal = ? AND data = ?", (tribunal, data))
         self.con.commit()
 
+    def reconferir_dias_sem_processo(self, tribunal, desde, ate):
+        """0.7.55 (diagnóstico de 20/Dez): uma vez por tribunal, os cadernos dados por lidos nos últimos dias (dia útil) sem
+        NENHUM processo guardado daquele dia voltam a ser baixados (só a marca de lido sai; nenhum processo é apagado).
+        Caso real: TRT9, 18/12/2026. Só vale onde já há processos do tribunal (o banco do RADAR, não o do monitor de OAB)."""
+        from . import prazos
+        if any(e.get("tribunal") == tribunal for e in self.execucoes("reconferir_0755", 500)):
+            return []
+        trib = str(tribunal).upper()
+        if not self.con.execute("SELECT 1 FROM leads WHERE upper(tribunal) = ? LIMIT 1", (trib,)).fetchone():
+            return []
+        lidos = [r[0] for r in self.con.execute("SELECT data FROM cadernos WHERE tribunal = ? AND data >= ? AND data < ?", (tribunal, desde, ate))]
+        com = {r[0] for r in self.con.execute("SELECT DISTINCT substr(data, 1, 10) FROM leads WHERE upper(tribunal) = ? AND data >= ?", (trib, desde))}
+        vazios = sorted(d for d in lidos if d not in com and prazos.dia_util(dt.date.fromisoformat(d[:10])))
+        quando = dt.datetime.now().isoformat(timespec="seconds")
+        for d in vazios:
+            self.con.execute("DELETE FROM cadernos WHERE tribunal = ? AND data = ?", (tribunal, d))
+            self.con.execute("INSERT OR IGNORE INTO cadernos_pendentes VALUES (?,?,?)", (tribunal, d, quando))
+        self.registrar("reconferir_0755", {"tribunal": tribunal, "dias": vazios})  # registrar faz o commit
+        return vazios
+
     # 0.7.48 (desenho 1.3): varas de cada tribunal, montadas dos cadernos lidos, para dividir a consulta pública por vara
     def guardar_varas(self, tribunal, mapa):
         """`mapa` = {nome da vara: id do órgão} (djen.mapa_orgaos). Vara nova entra; a que já existe só renova a data."""

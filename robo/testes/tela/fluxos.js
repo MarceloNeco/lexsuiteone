@@ -565,6 +565,23 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
     await p2.close();
   }
 
+  // 14. 0.7.55 (dono, 20/Dez): "último dia útil" sem processo não some com os botões do período; dá para voltar
+  {
+    const p = await abrirPagina(b, () => { try { localStorage.setItem('lexsuite:visao', 'painel'); localStorage.setItem('lexsuite:ultimo-mes', '0'); localStorage.removeItem('lexsuite:filtro-painel'); } catch (e) {} });
+    await espera(1200);
+    const clicar = async rot => p.evaluate(r => { const bt = [...document.querySelectorAll('.painel-periodo .pp-seg button')].find(x => x.textContent.trim().startsWith(r)); if (bt) bt.click(); return !!bt; }, rot);
+    confere(await clicar('último dia útil'), 'Painel: botão "último dia útil" existe');
+    await p.waitForFunction(() => /Nenhum processo com data no Diário do último dia útil/.test(document.getElementById('graficos').innerText), null, { timeout: 20000 }).catch(() => {});
+    const v = await p.evaluate(() => ({ txt: (document.querySelector('#graficos .vazio-lista') || {}).textContent || '', bts: document.querySelectorAll('.painel-periodo .pp-seg button').length }));
+    confere(/Nenhum processo com data no Diário do último dia útil \(\d{2}\/[A-Z]{3}/.test(v.txt) && !/guardado ainda/.test(v.txt), 'Painel vazio diz o período, não "nenhum guardado" (' + v.txt + ')');
+    confere(v.bts >= 7, 'Painel vazio: os botões do período continuam à vista (' + v.bts + ')');
+    await clicar('90 dias');
+    await p.waitForFunction(() => document.querySelectorAll('#graficos .kpis').length > 0, null, { timeout: 20000 }).catch(() => {});
+    confere(await p.evaluate(() => document.querySelectorAll('#graficos .kpis').length > 0), 'Painel: volta para 90 dias e os números aparecem de novo');
+    confere(p._erros.length === 0, '0.7.55: nenhum erro na página ' + p._erros.join(' | '));
+    await p.close();
+  }
+
   await b.close();
   console.log(res.join('\n'));
   console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO OK');

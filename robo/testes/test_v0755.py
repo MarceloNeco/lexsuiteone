@@ -102,7 +102,7 @@ class CadernoVazioFicaAConferir(unittest.TestCase):
     def test_texto_da_faixa(self):
         tent = [{"tribunal": "TRT9", "a_conferir": [DIA]}, {"tribunal": "TRT2", "a_conferir": []}]
         pt, en = radar.texto_a_conferir(tent)
-        self.assertIn("18/12", pt)
+        self.assertIn("18/DEZ", pt)
         self.assertIn("TRT9", pt)
         self.assertIn("lido de novo", pt)
         self.assertIn("read again", en)
