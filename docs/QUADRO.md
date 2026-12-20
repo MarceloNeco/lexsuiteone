@@ -171,6 +171,12 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 20/Dez: **0.7.55 pronta para publicar** (`de23740`; diagnóstico, propostas 1, 2 e 5, "Começar a 0.7.55" do dono): Painel com período
+  vazio mantém os botões e diz o período; Diário vazio ou muito menor que o normal fica a conferir e é relido (até 3 vezes; na primeira
+  leitura, os buracos isolados dos últimos 14 dias voltam, no máximo 3 por tribunal: o 18/12 do TRT9); "Atualizado em" nos quadros.
+  `test_v0755.py` (15, os 11 primeiros antes do código, commit próprio), `fluxos.js` bloco 14 (falha com a 0.7.54); `unittest` 699 OK;
+  `rodar_tudo.sh` TUDO OK (as datas fictícias dos testes de tela passaram a andar com o dia: fixas em 02 a 06/Nov, saíam do "Último
+  mês"); revisor: 4 bloqueios corrigidos. Sem tabela nem coluna nova. Folha `documentacao/dod/0.7.55.md`. Pedido à Operação abaixo.
 - 20/Dez: **Diagnóstico do RADAR** (pedido do dono com a 0.7.54 em uso): `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, 8 propostas
   (defeito do "último dia útil", caderno vazio dado por lido, leitura que trava a tela, fila das estatísticas, "atualizado em" nos
   quadros, Lista incremental, índices, AssistONE novo). Nada mudado no programa. Perguntas 68 a 70 esperam o dono.
@@ -700,6 +706,15 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 | Subagentes `.claude/agents/` | Carregam em conversa nova. Conversa já aberta usa agente equivalente com o mesmo modelo. | todas |
 
 ## Pedidos entre sessões
+
+- **Produto → Operação (20/Dez): 0.7.55 pronta para publicar** (`de23740`), quando o dono escrever "publica a versão 0.7.55". Revisar
+  `git diff 1218e81 de23740 -- robo paginas docs` e a folha `documentacao/dod/0.7.55.md`. Nenhum módulo novo (mesma contagem do pacote).
+  Atenção no Windows: na primeira leitura, até 3 cadernos por tribunal dos últimos 14 dias podem ser baixados de novo (só onde há um dia
+  útil sem nenhum processo num tribunal que tem processo quase todo dia). Testes do dono: seção 13 de `documentacao/ESTADO-ATUAL-RADAR.md`.
+- **Produto → Arquitetura (20/Dez): desenho da 0.7.56** (diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, propostas 3, 6 e
+  7): banco em WAL com `synchronous=NORMAL` (cópia de segurança por `con.backup()`), gravação em lotes, índices (`leads(data)`,
+  `leads(primeira_vez)`, `contatos(processo)`, `execucoes(tipo, quando)`), filtro direto por `data`, e o que fica fora do `/dados` de
+  cada período. Desenho curto para o "pode" do dono antes de a Produto implementar.
 
 - **Produto → Operação (30/Nov): site novo pronto para publicar** (página inicial, protótipo 4; o programa não muda). **Feito (Operação, 30/Nov): publicado, `f88a509`.** Está na branch
   `claude/lexsuiteone-judicial-product-22f871`, commit `ada2fa8`; revisar `git diff 6cdfb9f 80babd0` (só `paginas/index.html`,
@@ -1266,7 +1281,7 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 65 | Produto (mesmo desenho) | "Visto" fica de cada pessoa (cada um vê o que ele mesmo abriu); as outras situações são do escritório e vale a mais recente? | Sim | respondida (24/Nov): "Visto" é do escritório, com "Visto por <pessoa>" na tela e na planilha; opção por pessoa fica no backlog |
 | 66 | Produto (mesmo desenho) | Pode levar ao advogado o texto dos termos 1.2 (amostras) e conferir junto a tradução em inglês dos termos (0.7.52)? | Sim, antes da 0.7.54 | respondida (24/Nov): sim, revisar a tradução em inglês antes da 0.7.54 |
 | 67 | Produto (teste do dono, 24/Nov: "limpei e o aviso continua") | A planilha não diminui com a limpeza porque a aba Arquivo guarda os últimos 30 dias de TODOS os tribunais já lidos (não só os escolhidos agora) e a aba Radar segue o período da tela (até 90 dias). Com os 24 TRTs lidos uma vez, passa de 48 mil linhas. A planilha passa a ter só os tribunais escolhidos hoje (os outros continuam no programa, tela Arquivo) e a aba Radar no máximo 30 dias? | Sim às duas; muda só a planilha, nada sai do programa | respondida (24/Nov): planilha só com os tribunais escolhidos + parte de estatística leve de todos (números dos gráficos) que persiste no tempo, com aviso no Painel de quais tribunais têm dados em cada período |
-| 68 | Produto (diagnóstico de 20/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`) | Quais propostas (1 a 8) e em que ordem? | 0.7.55: 1, 2 e 5 (defeitos e datas); 0.7.56: 3, 6 e 7 (desempenho, com a Arquitetura); 0.7.57: 4 (fila das estatísticas); 8 quando a ASSISTONE entregar | aberta |
+| 68 | Produto (diagnóstico de 20/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`) | Quais propostas (1 a 8) e em que ordem? | 0.7.55: 1, 2 e 5 (defeitos e datas); 0.7.56: 3, 6 e 7 (desempenho, com a Arquitetura); 0.7.57: 4 (fila das estatísticas); 8 quando a ASSISTONE entregar | respondida (20/Dez: "Começar a 0.7.55", a ordem recomendada) |
 | 69 | Produto (mesmo diagnóstico, item 3) | A Operação pode pedir ao escritório só as contagens do banco (cadernos e processos por dia de 14 a 18/12, sem conteúdo) para confirmar o dia 18/12 vazio? | Sim | aberta |
 | 70 | Produto (mesmo diagnóstico, proposta 8) | Pedir à conversa ASSISTONE um pacote do AssistONE novo que funcione sem internet, embutido a cada versão do RADAR, com "Perguntar ao assistente" desligado no RADAR? | Sim, com a IA desligada por enquanto | aberta |
 
