@@ -1742,14 +1742,14 @@ def _montar_parte_fixa(s, cfg, banco):
     from . import historico as _hist
     r = cfg["radar"]
     fixo = {"totais_dia": totais_por_dia(banco, 90)}  # 0.7.40 (dono): "Processos por dia" com o "Último mês"
+    fixo["espaco"] = banco.espaco()  # a contagem da tabela inteira, uma vez só (antes, duas)
     try:
-        sit = armazenamento.situacao(cfg, banco, s.pasta)
+        sit = armazenamento.situacao(cfg, banco, s.pasta, esp=fixo["espaco"])
         ult_ = banco.execucoes("limpeza", 1)  # 0.7.48: a última limpeza (automática ou "Limpar o banco agora")
         sit["limpeza"] = {"ultima": ult_[0] if ult_ else {}, "rodando": False}
         fixo["armazenamento"] = sit
     except Exception:  # noqa: BLE001 - o retrato do armazenamento nunca derruba a tela
         fixo["armazenamento"] = {}
-    fixo["espaco"] = banco.espaco()
     hs = _hist.situacao(banco)  # 0.7.18: estatísticas dos meses anteriores (sazonalidade)
     escolhidos = tribunais.validar(r.get("tribunais"))
     hs.update({"por_mes": _hist.por_mes(banco, escolhidos), "por_semana": _hist.por_dia_da_semana(banco, escolhidos),

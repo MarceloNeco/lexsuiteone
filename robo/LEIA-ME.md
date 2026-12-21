@@ -1,4 +1,4 @@
-# LexSuiteONE · RADAR JUDICIAL — robô v0.7.55 (frente trabalhista)
+# LexSuiteONE · RADAR JUDICIAL — robô v0.7.56 (frente trabalhista)
 
 Uma lista por dia: os processos novos contra empresas nos tribunais que você escolher (os 24 TRTs por padrão; também os
 TJs, os TRFs, STJ e TST), uma por linha, com a ficha da empresa e do processo. Tudo roda no seu computador, sem
@@ -63,6 +63,13 @@ são de cada pessoa, neste computador, por área (0.7.33): Configurações → D
 
 ## A tela
 
+- **0.7.56 (21/Dez, desenho da Arquitetura de 20/Dez, partes A a D; "Pode, três versões" do dono):** "Ler o Diário agora"
+  roda em processo à parte, com prioridade baixa (a tela fica livre), com volta automática para o jeito de antes se o processo não
+  começar em 5 s ou parar sem resultado (aviso com o antivírus); nenhuma gravação fica aberta enquanto a leitura espera a internet,
+  e a tela espera no máximo 5 s pela vez no banco ("A leitura está gravando; tente de novo em instantes"); três índices (data,
+  primeira_vez, execucoes) e o período pela data com o mesmo resultado de antes; o que não depende do período fica guardado 5
+  minutos no /dados; tempo e tamanho de cada /dados no registro técnico. Chaves no config: `leitura_em_processo`,
+  `filtro_por_data`, `dados_fixos_guardados` (ligadas por padrão). O jeito de gravar o banco não muda (WAL fica para a 0.7.57).
 - **0.7.55 (20/Dez, diagnóstico do dono, propostas 1, 2 e 5):** Painel com período sem processo diz o período e mantém os botões
   (antes sumia com eles e dizia "nenhum guardado"); caderno de dia útil vazio, ou com menos de 20 % da mediana dos últimos cadernos
   do tribunal, fica "a conferir" e é baixado de novo (até 3 vezes) em vez de virar lido para sempre; na primeira leitura da 0.7.55,
