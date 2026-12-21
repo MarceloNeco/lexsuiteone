@@ -267,6 +267,25 @@ class LeituraEmProcesso(ServidorTeste):
                 time.sleep(0.1)
         self.assertFalse(po.called)
 
+    def test_com_a_leitura_do_processo_nada_que_mexe_nos_arquivos_passa(self):
+        # revisão (bloqueio 1): Atualizar, Trazer do escritório e conferir a licença esperam a leitura do processo à parte,
+        # inclusive nos primeiros segundos, antes de o processo escrever a 1ª linha
+        self.srv.processo_leitura = object()
+        try:
+            self.assertTrue(self.srv.leitura_ativa())
+            for caminho in ("/atualizar", "/troca/juntar"):
+                _st, r = self.pedir("POST", caminho, {})
+                self.assertFalse(r.get("ok"), caminho)
+            _st, r = self.pedir("POST", "/sair", {})
+            self.assertFalse(r.get("ok"))
+        finally:
+            self.srv.processo_leitura = None
+
+    def test_janela_nao_fecha_com_a_leitura_do_processo(self):
+        # revisão (bloqueio 2): vigiar_tela não encerra o programa enquanto a leitura do processo à parte anda
+        texto = open(os.path.join(_ROBO_, "lexsuite", "app.py"), encoding="utf-8").read()
+        self.assertIn("ocupado = _leitura_ativa(servidor) or", texto)
+
     def test_resultado_final_fica_no_arquivo(self):
         arq = os.path.join(tempfile.mkdtemp(), "saida", "leitura.json")
         e = app.Estado(arquivo=arq)

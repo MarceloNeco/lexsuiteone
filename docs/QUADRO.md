@@ -172,10 +172,13 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 21/Dez: **0.7.56 em código** (dono: "Começar a 0.7.56"; desenho `documentacao/DESENHO-0.7.56-2026-12-20.md`, partes A, B, C e D):
-  rede de proteção primeiro, depois B (gravação confirmada antes de pedido à internet), C (três índices e filtro por data), D (`/dados`
-  só com o período e um pedido fixo à parte), A ("Ler o Diário agora" em processo à parte, com volta). Junto, as ressalvas (1) e (2) da
-  Operação sobre a 0.7.55. Arquivos: `robo/lexsuite/{app,banco,radar,monitor}.py`, `robo/radar_modelo.html`, testes, manual.
+- 21/Dez: **0.7.56 pronta para publicar** (`3956a7e`; desenho da Arquitetura, partes A a D): "Ler o Diário agora" em processo à parte
+  (sem janela, prioridade baixa) com volta automática para a thread se não começar em 5 s ou parar sem resultado; nenhuma gravação aberta
+  durante pedido à internet (tela espera 5 s e diz "A leitura está gravando"); três índices e período pela data com o mesmo resultado e a
+  mesma ordem (foto da Lista); parte fixa do `/dados` guardada 5 min; `dados_medida` no registro técnico. Desvio declarado na parte D: um
+  pedido com a parte fixa guardada no programa, em vez de dois pedidos da tela (mesmo ganho, contrato igual). `test_v0756.py` (19),
+  teste com processo de verdade, volume 600 mil e 1,4 milhão (folha); `unittest` 718 OK; `rodar_tudo.sh` TUDO OK; revisor: 2 bloqueios
+  corrigidos. Folha `documentacao/dod/0.7.56.md`. Pedidos à Operação e à Arquitetura abaixo.
 - 20/Dez: **0.7.55 pronta para publicar** (`de23740`; diagnóstico, propostas 1, 2 e 5, "Começar a 0.7.55" do dono): Painel com período
   vazio mantém os botões e diz o período; Diário vazio ou muito menor que o normal fica a conferir e é relido (até 3 vezes; na primeira
   leitura, os buracos isolados dos últimos 14 dias voltam, no máximo 3 por tribunal: o 18/12 do TRT9); "Atualizado em" nos quadros.
@@ -723,6 +726,17 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 | Subagentes `.claude/agents/` | Carregam em conversa nova. Conversa já aberta usa agente equivalente com o mesmo modelo. | todas |
 
 ## Pedidos entre sessões
+
+- **Produto → Operação (21/Dez): 0.7.56 pronta para publicar** (`3956a7e`), quando o dono escrever "publica a versão 0.7.56". Revisar
+  `git diff 7813806 3956a7e -- robo paginas docs` e a folha `documentacao/dod/0.7.56.md`. Nenhum módulo novo (mesma contagem do pacote).
+  Atenção no Windows: o botão abre `pythonw lexsuite_robo.py radar --origem botão` (processo novo, sem janela; o antivírus pode
+  estranhar: nesse caso a tela lê do jeito de antes e mostra o aviso com os passos); na 1ª abertura, cópia do banco
+  (`lexsuite.db.antes-0.7.56-…`) e três índices (frações de segundo com o volume de hoje). Testes do dono: seção 14 do `ESTADO-ATUAL`.
+- **Produto → Arquitetura (21/Dez): três limites do orçamento passados com 1,4 milhão** (volume da 0.7.56, Linux; com 600 mil tudo
+  dentro): (1) 1ª abertura 6,3 s (2,7 s da cópia de antes e 3,5 s dos índices; limite 5 s): proposta: índice é só acréscimo, então
+  dispensar a cópia nessa migração (ou fazê-la em segundo plano); (2) parte fixa na 1ª vez 1,6 s (a contagem `espaco()` varre a tabela,
+  1,2 s; limite 1 s): proposta: um 4º índice cobrindo `fora_criterio, bruto_limpo, data` (precisa do "pode" do dono) ou a contagem vinda
+  das estatísticas; (3) totais diários 2,6 s (limite 2 s): já no desenho da 0.7.57 ("só os dias lidos"). Entram no desenho da 0.7.57.
 
 - **Produto → Operação (20/Dez): 0.7.55 pronta para publicar** (`de23740`) **Feito (Operação, 20/Dez): publicada, tag `v0.7.55`.**, quando o dono escrever "publica a versão 0.7.55". Revisar
   `git diff 1218e81 de23740 -- robo paginas docs` e a folha `documentacao/dod/0.7.55.md`. Nenhum módulo novo (mesma contagem do pacote).
@@ -1321,7 +1335,7 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 67 | Produto (teste do dono, 24/Nov: "limpei e o aviso continua") | A planilha não diminui com a limpeza porque a aba Arquivo guarda os últimos 30 dias de TODOS os tribunais já lidos (não só os escolhidos agora) e a aba Radar segue o período da tela (até 90 dias). Com os 24 TRTs lidos uma vez, passa de 48 mil linhas. A planilha passa a ter só os tribunais escolhidos hoje (os outros continuam no programa, tela Arquivo) e a aba Radar no máximo 30 dias? | Sim às duas; muda só a planilha, nada sai do programa | respondida (24/Nov): planilha só com os tribunais escolhidos + parte de estatística leve de todos (números dos gráficos) que persiste no tempo, com aviso no Painel de quais tribunais têm dados em cada período |
 | 68 | Produto (diagnóstico de 20/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`) | Quais propostas (1 a 8) e em que ordem? | 0.7.55: 1, 2 e 5 (defeitos e datas); 0.7.56: 3, 6 e 7 (desempenho, com a Arquitetura); 0.7.57: 4 (fila das estatísticas); 8 quando a ASSISTONE entregar | respondida (20/Dez: "Começar a 0.7.55", a ordem recomendada) |
 | 69 | Produto (mesmo diagnóstico, item 3) | A Operação pode pedir ao escritório só as contagens do banco (cadernos e processos por dia de 14 a 18/12, sem conteúdo) para confirmar o dia 18/12 vazio? | Sim | aberta; **consulta pronta** (20/Dez, Arquitetura): `documentacao/CONSULTA-18-12-TRT9-SO-CONTAGENS.md`, uma linha para colar no Prompt de Comando do escritório, só leitura e só contagens |
-| 70 | Produto (mesmo diagnóstico, proposta 8) | Pedir à conversa ASSISTONE um pacote do AssistONE novo que funcione sem internet, embutido a cada versão do RADAR, com "Perguntar ao assistente" desligado no RADAR? | Sim, com a IA desligada por enquanto | aberta |
+| 70 | Produto (mesmo diagnóstico, proposta 8) | Pedir à conversa ASSISTONE um pacote do AssistONE novo que funcione sem internet, embutido a cada versão do RADAR, com "Perguntar ao assistente" desligado no RADAR? | Sim, com a IA desligada por enquanto | respondida (21/Dez: AssistONE novo no RADAR, com "Perguntar ao assistente" desligado por padrão) |
 | 71 | Arquitetura (anamnese de 20/Dez, `documentacao/DESENHO-0.7.56-2026-12-20.md`) | A velocidade em três versões: 0.7.56 sem mexer no modo de gravar (leitura do botão em processo à parte, conserto da gravação em aberto, índices, `/dados` enxuto); 0.7.57 com WAL, lotes e cópia por `backup()`; 0.7.58 com a Lista leve? Ou tudo na 0.7.56? | Três versões (uma mudança de risco por vez) | respondida (20/Dez: "Pode, três versões"): 0.7.56 sem mexer no modo de gravar; 0.7.57 WAL, lotes e cópia por `backup()`; 0.7.58 Lista leve |
 | 72 | Arquitetura (mesmo desenho, parte A) | O botão "Ler o Diário agora" pode passar a abrir um processo à parte, como a leitura agendada, com volta automática para o jeito de hoje se o antivírus barrar? | Sim (é o que mais pesa: 14,7 s × 0,09 s na medição) | respondida (20/Dez, na mesma resposta): sim, com a volta automática para o jeito de hoje |
 | 73 | Arquitetura (mesmo desenho, parte C) | Pode criar três índices no banco do escritório na 1ª abertura da 0.7.56 (só acréscimo; nenhuma linha muda; sai com a versão anterior sem problema)? | Sim | respondida (20/Dez, na mesma resposta): sim, três índices (só acréscimo) |
