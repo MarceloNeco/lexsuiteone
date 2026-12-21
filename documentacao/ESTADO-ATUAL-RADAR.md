@@ -1,18 +1,12 @@
 # Estado atual do RADAR JUDICIAL (uma página; toda sessão lê antes de responder ao dono)
 
-Atualizado em 20/Dez/2026 pela Produto, com a 0.7.55 pronta para publicar depois da revisão (a 0.7.54 está no ar; site novo publicado em 01/Dez) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
+Atualizado em 21/Dez/2026 pela Produto, com a 0.7.56 pronta para publicar depois da revisão (a 0.7.55 está no ar; site novo publicado em 01/Dez) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
 que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" sai DAQUI, não da memória da conversa.
 
 ## 1. No ar
-- Programa **0.7.54** (tag `v0.7.54`): Lista, Arquivo e limpeza mais rápidos, período menor sem carregar de novo, agrupar por
-  empresa estável, "Mais antigos primeiro (ajuizados)", inglês pelo sentido jurídico. Site novo (página inicial) publicado.
-- Antes: 0.7.53 (vários computadores na mesma pasta, "Visto por", planilha enxuta, aba Estatística) com a 0.7.52 (inglês completo).
-- Antes: 0.7.51 (datas do CNJ, jornada) e 0.7.50 (agrupamento recolhível, CNPJ provável, copiar contato, Rotina de limpeza).
-  A 0.7.49 (15/Nov): Modo no alto, 3 filtros salvos de fábrica, Tribunal na 1ª linha, Agrupar por empresa. A 0.7.48 (consulta pública, limpeza automática, cidade, área logada) também está no ar; os instaladores
-  corrigidos da 0.7.48 estão no site (`ba38b72`).
-- Nuvem: lex-conta v20 (recursos por licença, estado do CNJ, antivírus no registro, opção de e-mail), lex-saude v3 (observador em São
-  Paulo com alerta e sonda da consulta), página `judicial.solverone.com.br/antivirus.html`. Área logada: KR Law **desligada**, teste
-  ligada (liga-se na ficha do RootifyONE).
+- Programa **0.7.55** (tag `v0.7.55`): Painel com período vazio sem sumir com os botões, Diário vazio ou incompleto relido sozinho,
+  "Atualizado em" nos quadros. Antes: 0.7.54 (velocidade da Lista e da limpeza, "Mais antigos primeiro", inglês jurídico).
+- Site novo (página inicial) publicado.
 
 ## 2. Decidido (não perguntar de novo)
 - Área logada: limite por pedido (25, máx. 50), nunca por dia; processos de terceiros, sim; petição inicial é fonte "a conferir".
@@ -26,11 +20,12 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 - Filtro de cidade: Lista e Painel, não na planilha. Tarefa agendada sempre por `C:\LexSuiteONE\tarefa.xml`.
 
 ## 3. Planejado
-- **0.7.55** (20/Dez; diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, propostas 1, 2 e 5; espera o "publica a versão
-  0.7.55"): Painel com período vazio sem sumir com os botões; Diário vazio ou incompleto relido sozinho (o 18/12 do TRT9 volta);
-  "Atualizado em" nos quadros. Testes do dono: seção 13.
-- **Depois:** 0.7.56 (leitura sem travar a tela, Lista só com os dias que faltam, índices no banco; desenho da Arquitetura antes),
-  0.7.57 (Buscar estatísticas na sequência da leitura), AssistONE novo (pacote da conversa ASSISTONE; pergunta 70).
+- **0.7.56** (21/Dez; desenho da Arquitetura, partes A a D; espera o "publica a versão 0.7.56"): "Ler o Diário agora" roda à parte e a
+  tela fica livre durante a leitura; marcar situação durante a leitura não trava; Lista e Painel mais rápidos com muitos processos.
+  Testes do dono: seção 14.
+- **Depois:** 0.7.57 (jeito de gravar o banco: WAL e lotes), 0.7.58 (Lista leve), "Buscar estatísticas" na sequência da leitura,
+  AssistONE 1.3.0 com "Perguntar ao assistente" desligado (pergunta 70, respondida).
+- **0.7.55 publicada** (20/Dez, tag v0.7.55): Painel com período vazio, Diário vazio ou incompleto relido, "Atualizado em". Testes: seção 13.
 - **0.7.54** (26/Nov; feedback do dono com a 0.7.53 no escritório; espera o "publica a versão 0.7.54"): Lista, Arquivo e limpeza da
   planilha mais rápidos; trocar para um período menor sem carregar de novo; agrupar por empresa sem perder o bloco ao abrir um
   processo; "Mais antigos primeiro (ajuizados)"; inglês pelo sentido jurídico ("federal tax registry"). Testes do dono: seção 12.
@@ -58,13 +53,15 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
   `PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md`. Depende do teste de 5 min no PJe (consulta de terceiros).
 - Depois da KR Law: staging e CI/CD (`DESENHO-STAGING-RADAR-2026-11-12.md`). Central LexSuiteONE: espera o repositório próprio.
 
+
 ## 4. O que só o dono pode fazer (lista única)
 1. Terminar o teste da 0.7.49 (seção 7) e, se quiser, o que faltou da 0.7.48 e da 0.7.47 (seções 6 e 5); o que falhar vira feedback na Produto.
 2. Testar a 0.7.50 no notebook, depois de "Atualizar agora" (seção 8, ~15 min); o que falhar vira feedback na Produto.
 2b. Testar a 0.7.51 (seção 9) e a 0.7.52 (seção 10, ~10 min); as duas já estão no ar.
 2c. Testar a 0.7.53 com dois computadores (seção 11).
 2d. Testar a 0.7.54 (seção 12, ~10 min).
-2e. Publicar a 0.7.55 ("publica a versão 0.7.55" na Operação) e testar (seção 13, ~5 min). Responder as perguntas 68 a 70 do quadro.
+2e. Testar a 0.7.55 (seção 13, ~5 min).
+2f. Publicar a 0.7.56 ("publica a versão 0.7.56" na Operação) e testar (seção 14, ~10 min).
 3. Quando quiser: teste de 5 min no PJe com advogado logado (`visita-kr-law/PROMPT-TESTE-GAP-PJE-2026-11-15.md`).
 4. Supabase (Central): TOTP, desligar signups, usuários da equipe; repositório `central-lexsuiteone`.
 5. RootifyONE: "aplicado" (recursos por licença) e os prompts pendentes de lá.
@@ -166,3 +163,12 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 3. Depois da primeira leitura na 0.7.55, o dia 18/12 do TRT9 deve aparecer em Processos por dia (o programa baixa de novo os dias
    dados por lidos sem nenhum processo). Se o Diário vier vazio de novo, a faixa diz "O Diário TRT9 18/DEZ veio vazio ou incompleto e
    será lido de novo na próxima leitura".
+
+## 14. Testes da 0.7.56 (depois de publicada; ~10 min; no Windows do escritório)
+1. Clique em "Ler o Diário agora" e, enquanto a barra anda, use a Lista, troque de período, abra fichas e o Painel: tudo deve
+   responder normalmente (antes, a tela ficava lenta até a leitura acabar).
+2. Durante a leitura, mude a situação de um processo: deve gravar na hora; se aparecer "A leitura está gravando; tente de novo em
+   instantes", clique de novo.
+3. Se aparecer "A leitura em segundo plano não começou neste computador…", o antivírus barrou: a leitura foi feita do jeito de antes;
+   cadastre a exceção da pasta com os passos do aviso e avise a SolverONE.
+4. "Interromper" continua parando a leitura; no fim, a faixa mostra o resultado como antes.

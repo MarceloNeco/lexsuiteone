@@ -354,8 +354,8 @@ def resumo_limpeza(antes, depois):
 
 # --- Retrato para a Configuração -----------------------------------------------------------------------------------
 
-def situacao(cfg, banco, pasta_robo):
-    """Tudo o que a seção Armazenamento mostra."""
+def situacao(cfg, banco, pasta_robo, esp=None):
+    """Tudo o que a seção Armazenamento mostra. 0.7.56: `esp` (banco.espaco() já calculado) evita contar a tabela duas vezes."""
     from . import compartilhar
     base = compartilhar.pasta_base(cfg)
     ultimas = {}
@@ -369,7 +369,7 @@ def situacao(cfg, banco, pasta_robo):
         planilhas.append({"frente": frente, "frente_legivel": FRENTE_LEGIVEL.get(frente, frente), "nome": os.path.basename(caminho),
                           "bytes": _tamanho(caminho), "linhas": linhas, "limite": limite, "pct": pct, "nivel": nivel})
     try:
-        esp = banco.espaco()
+        esp = esp if esp is not None else banco.espaco()
     except Exception:  # noqa: BLE001
         esp = {"bytes": 0, "acoes": 0}
     lista_copias = copias(base)
