@@ -506,7 +506,7 @@ class V0719(unittest.TestCase):
         b.con.commit(); b.con.close()
         b2 = bd.Banco(caminho)
         self.assertEqual([l["processo"] for l in b2.todos_leads()], ["t1"])
-        self.assertEqual(b2.con.execute("PRAGMA user_version").fetchone()[0], 719)
+        self.assertGreaterEqual(b2.con.execute("PRAGMA user_version").fetchone()[0], 719)  # 0.7.56: 756 (índices)
         # banco antigo (antes da 0.7.18) ganha cópia com data no nome, sem arquivo temporário sobrando
         c2 = os.path.join(pasta, "outro.db")
         b3 = bd.Banco(c2)

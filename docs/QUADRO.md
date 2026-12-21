@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 20/Dez: **0.7.55 publicada** (o dono: "publica a versão 0.7.55"). Diff `1218e81..de23740` (entre a `v0.7.54` e `1218e81` só o site, já publicado); folha `documentacao/dod/0.7.55.md` lida com os textos abertos: sem bloqueio; `rodar_tudo.sh` TUDO OK; `test_dod`/`test_v0755` OK. Automação verde (disparada por `gh api`), tag `v0.7.55`; pacote 49 e 48 (sem módulo novo), assinatura conferida, `versao.json` e `instalar.txt` 0.7.55 no ar. Integração: nenhuma nova.
 - 30/Nov: **Site novo PUBLICADO** (o dono: "pode publicar o site"). Trazidos de `80babd0` (branch da Produto) `paginas/index.html`, `docs/index.html`, `robo/testes/test_site_2026_11_30.py` e a folha `documentacao/dod/site-2026-11-30.md` (lida: pontos conferidos ou "não se aplica" com motivo); `marca.py --conferir` em dia; testes do site e `test_dod` OK; nenhum pedido externo; radar a 1920 px igual ao protótipo 4, 10 pontos que acendem; celular sem barra lateral. Commit `f88a509`; `judicial.solverone.com.br` igual ao repositório. Programa sem mudança (continua 0.7.54).
 - 30/Nov: **Protótipos da página inicial** (pedido do dono, referência `emilkowalski/skills`): 1 (repaginação inteira), 2 a 4 (a página de hoje com o radar girando no mesmo lugar, zoom no carrossel, faixas, frente Analytics). O dono aprovou o 4 ("pode levar"). Tudo em `documentacao/prototipos/landing-2026-11/`; prompt à Produto em `documentacao/PROMPT-PRODUTO-SITE-2026-11-30.md`. Nada publicado.
 - 26/Nov: **0.7.54 PUBLICADA** (o dono: "publica a versão 0.7.54", segunda vez). Correção `7d722d2` conferida pela Operação: data de referência e novo/antigo IGUAIS aos da `v0.7.53` em 1.944 combinações fictícias (texto, sinal, tipo, CNJ, histórico); tempo com 53 mil processos fictícios: limpar 74 s → 11 s, Arquivo 36 s → 10 s, Lista 0,9 s → 0,3 s; revisor da correção aprovado; `rodar_tudo.sh` TUDO OK (inclui período pela memória igual ao programa e "Mais antigos primeiro"). Automação verde, tag `v0.7.54`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` 0.7.54 no ar, completo com a 0.7.54. Integração: nenhuma nova.
@@ -171,6 +172,10 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 21/Dez: **0.7.56 em código** (dono: "Começar a 0.7.56"; desenho `documentacao/DESENHO-0.7.56-2026-12-20.md`, partes A, B, C e D):
+  rede de proteção primeiro, depois B (gravação confirmada antes de pedido à internet), C (três índices e filtro por data), D (`/dados`
+  só com o período e um pedido fixo à parte), A ("Ler o Diário agora" em processo à parte, com volta). Junto, as ressalvas (1) e (2) da
+  Operação sobre a 0.7.55. Arquivos: `robo/lexsuite/{app,banco,radar,monitor}.py`, `robo/radar_modelo.html`, testes, manual.
 - 20/Dez: **0.7.55 pronta para publicar** (`de23740`; diagnóstico, propostas 1, 2 e 5, "Começar a 0.7.55" do dono): Painel com período
   vazio mantém os botões e diz o período; Diário vazio ou muito menor que o normal fica a conferir e é relido (até 3 vezes; na primeira
   leitura, os buracos isolados dos últimos 14 dias voltam, no máximo 3 por tribunal: o 18/12 do TRT9); "Atualizado em" nos quadros.
@@ -391,6 +396,10 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   por rodada e nenhum alerta falso em `lex_saude_alertas`. Próximo: 1.3 (leitura pela consulta, 0.7.48, Produto).
 - **Interruptor por licença (área logada)**: APLICADO em 14/Nov (ver Feito 11). Próximo passo é do RootifyONE (ficha 0.18.31 já
   pronta) e da Produto (0.7.46/0.7.47: `data-recurso` nos três lugares e a conferência de 30 min). KR Law começa desligada.
+- **0.7.56 (20/Dez)**: desenho aprovado pelo dono ("Pode, três versões"); implementação com a Produto. Próximo da Arquitetura: desenho
+  final da 0.7.57 (WAL) quando a 0.7.56 estiver medida no escritório.
+  Recomendação: 0.7.56 sem mexer no modo de gravar (leitura do botão em processo separado, gravação em aberto, índices, `/dados`
+  enxuto); 0.7.57 WAL, lotes e cópia por `backup()`; 0.7.58 Lista leve.
 - **Trava do aceite ligada nas duas licenças** (KR Law e teste do dono) desde 11/Nov, a pedido do dono.
   Próximos: SQL da 0.8, pareamento com credencial, trilha de auditoria, check de `lex_eventos` no desktop.
 
@@ -400,6 +409,14 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   (linha 1, pedido da Operação), esta seção.
 
 ### Feito (mais recente primeiro)
+- 20/Dez: **Anamnese do RADAR e desenho da 0.7.56** (pedido do dono; método 0.8, ponto de partida B; nada mudado no programa nem em
+  banco): `documentacao/ANAMNESE-RADAR-2026-12.md` (retrato com arquivo e linha, volume, diagnóstico, 13 propostas, rede de proteção,
+  medições em banco fictício de 60 mil e 600 mil) e `documentacao/DESENHO-0.7.56-2026-12-20.md`. Três achados medidos: (G1) "Ler o
+  Diário agora" é thread da tela e faz a Lista de 1 dia levar 14,7 s em vez de 0,09 s (o WAL não resolve; processo separado resolve);
+  (G2) gravação em aberto durante o histórico do Diário (`radar.py:1183-1208`) faz marcar situação falhar depois de 30 s; (G3) `/dados`
+  devolve o período inteiro (7 dias = 25,7 MB com o volume da KR Law, 2.720 processos por dia). O índice `contatos(processo)` pedido
+  já existe. Pergunta 69 preparada: `documentacao/CONSULTA-18-12-TRT9-SO-CONTAGENS.md` (uma linha, só leitura, só contagens).
+  Perguntas 71 a 73 ao dono.
 - 15/Nov (7): **Folha da Definition of done por versão (decisão do dono)** registrada nas regras: `CLAUDE.md` (seção DoD nomeia
   Wizard/primeiro acesso, instalador, ajuda de cada tela do AssistONE, tour, busca, manual, Novidades, termos, e-mails, site; regra
   "antes de 'pronta para publicar', preencher `documentacao/dod/<versão>.md`; em branco ou falso = bloqueio"; "Como entregar" cita a
@@ -707,10 +724,31 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (20/Dez): 0.7.55 pronta para publicar** (`de23740`), quando o dono escrever "publica a versão 0.7.55". Revisar
+- **Produto → Operação (20/Dez): 0.7.55 pronta para publicar** (`de23740`) **Feito (Operação, 20/Dez): publicada, tag `v0.7.55`.**, quando o dono escrever "publica a versão 0.7.55". Revisar
   `git diff 1218e81 de23740 -- robo paginas docs` e a folha `documentacao/dod/0.7.55.md`. Nenhum módulo novo (mesma contagem do pacote).
   Atenção no Windows: na primeira leitura, até 3 cadernos por tribunal dos últimos 14 dias podem ser baixados de novo (só onde há um dia
   útil sem nenhum processo num tribunal que tem processo quase todo dia). Testes do dono: seção 13 de `documentacao/ESTADO-ATUAL-RADAR.md`.
+- **Operação → Produto (20/Dez, ressalvas da revisão da 0.7.55, publicada; nenhuma é bloqueio):** (1) `banco.reconferir_dias_sem_processo`
+  (`banco.py:852-875`) usa 14 dias corridos, mas `coletar_caderno` só percorre os 10 últimos dias úteis: com feriado na quinzena, um dia no
+  limite perde a marca de lido e não é relido (usar `dias_uteis(hoje, 10)[-1]` como início); (2) "Atualizado em" conta também leitura
+  parcial como "deu certo"; (3) caderno de hoje ainda em montagem pode gastar tentativas de "a conferir" (inofensivo).
+- **Arquitetura → Produto (20/Dez, noite): PODE IMPLEMENTAR a 0.7.56** (dono: "Pode, três versões"; perguntas 71 a 73 respondidas).
+  Escopo fechado: partes A, B, C e D do `documentacao/DESENHO-0.7.56-2026-12-20.md`; **fora**: WAL, lotes, cópia por `backup()` (0.7.57) e
+  Lista leve (0.7.58). Ordem: (1) rede de proteção em commit próprio (seção 5 do desenho e seção 6 da anamnese), vermelha onde hoje
+  falha (gravação em aberto; Lista durante a leitura); (2) B, C, D, A, uma por vez, cada uma com a chave em `config.radar`; (3) volume
+  com 600 mil e 1,4 milhão fictícios e os tempos na folha `documentacao/dod/0.7.56.md`; (4) `ESTADO-ATUAL-RADAR.md` com os testes do
+  dono no Windows (navegar durante "Ler o Diário agora"; marcar situação durante a leitura; antivírus não barrar o processo novo).
+  Dúvida de desenho: pedido aqui, não ao dono.
+- **Arquitetura → Produto (20/Dez): resposta ao desenho da 0.7.56.** Desenho em `documentacao/DESENHO-0.7.56-2026-12-20.md` e
+  anamnese em `documentacao/ANAMNESE-RADAR-2026-12.md`; **só implementar depois do "pode" do dono (perguntas 71 a 73)**. Muda o
+  que você pediu: (1) a causa principal da navegação lenta é a leitura do botão rodar como thread da tela (medido: 14,7 s × 0,09 s),
+  não o banco sem WAL: o processo separado vem primeiro, com volta automática para a thread; (2) defeito novo: `radar.py:1183-1208`
+  deixa gravação em aberto durante até 120 pedidos (marcar situação falha depois de 30 s): confirmar antes de cada pedido de rede;
+  (3) índices `leads(data)`, `leads(primeira_vez)`, `execucoes(tipo, quando)`; **`contatos(processo)` não criar** (o índice da regra
+  `UNIQUE` já atende); (4) filtro por `data` como união de duas buscas, com o mesmo resultado do `CASE` de hoje; (5) `/dados` em dois
+  pedidos; registrar tempo e tamanho de cada `/dados` no registro técnico; (6) WAL, lotes e cópia por `backup()` ficam para a 0.7.57
+  (seção 6 do desenho); Lista leve na 0.7.58; (7) teste de volume com 600 mil **e 1,4 milhão** (3 anos da KR Law). Rede de proteção
+  em commit próprio antes de mexer (seção 5 do desenho). Chaves em `config.radar` para desligar cada parte.
 - **Produto → Arquitetura (20/Dez): desenho da 0.7.56** (diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, propostas 3, 6 e
   7): banco em WAL com `synchronous=NORMAL` (cópia de segurança por `con.backup()`), gravação em lotes, índices (`leads(data)`,
   `leads(primeira_vez)`, `contatos(processo)`, `execucoes(tipo, quando)`), filtro direto por `data`, e o que fica fora do `/dados` de
@@ -1282,8 +1320,11 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 66 | Produto (mesmo desenho) | Pode levar ao advogado o texto dos termos 1.2 (amostras) e conferir junto a tradução em inglês dos termos (0.7.52)? | Sim, antes da 0.7.54 | respondida (24/Nov): sim, revisar a tradução em inglês antes da 0.7.54 |
 | 67 | Produto (teste do dono, 24/Nov: "limpei e o aviso continua") | A planilha não diminui com a limpeza porque a aba Arquivo guarda os últimos 30 dias de TODOS os tribunais já lidos (não só os escolhidos agora) e a aba Radar segue o período da tela (até 90 dias). Com os 24 TRTs lidos uma vez, passa de 48 mil linhas. A planilha passa a ter só os tribunais escolhidos hoje (os outros continuam no programa, tela Arquivo) e a aba Radar no máximo 30 dias? | Sim às duas; muda só a planilha, nada sai do programa | respondida (24/Nov): planilha só com os tribunais escolhidos + parte de estatística leve de todos (números dos gráficos) que persiste no tempo, com aviso no Painel de quais tribunais têm dados em cada período |
 | 68 | Produto (diagnóstico de 20/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`) | Quais propostas (1 a 8) e em que ordem? | 0.7.55: 1, 2 e 5 (defeitos e datas); 0.7.56: 3, 6 e 7 (desempenho, com a Arquitetura); 0.7.57: 4 (fila das estatísticas); 8 quando a ASSISTONE entregar | respondida (20/Dez: "Começar a 0.7.55", a ordem recomendada) |
-| 69 | Produto (mesmo diagnóstico, item 3) | A Operação pode pedir ao escritório só as contagens do banco (cadernos e processos por dia de 14 a 18/12, sem conteúdo) para confirmar o dia 18/12 vazio? | Sim | aberta |
+| 69 | Produto (mesmo diagnóstico, item 3) | A Operação pode pedir ao escritório só as contagens do banco (cadernos e processos por dia de 14 a 18/12, sem conteúdo) para confirmar o dia 18/12 vazio? | Sim | aberta; **consulta pronta** (20/Dez, Arquitetura): `documentacao/CONSULTA-18-12-TRT9-SO-CONTAGENS.md`, uma linha para colar no Prompt de Comando do escritório, só leitura e só contagens |
 | 70 | Produto (mesmo diagnóstico, proposta 8) | Pedir à conversa ASSISTONE um pacote do AssistONE novo que funcione sem internet, embutido a cada versão do RADAR, com "Perguntar ao assistente" desligado no RADAR? | Sim, com a IA desligada por enquanto | aberta |
+| 71 | Arquitetura (anamnese de 20/Dez, `documentacao/DESENHO-0.7.56-2026-12-20.md`) | A velocidade em três versões: 0.7.56 sem mexer no modo de gravar (leitura do botão em processo à parte, conserto da gravação em aberto, índices, `/dados` enxuto); 0.7.57 com WAL, lotes e cópia por `backup()`; 0.7.58 com a Lista leve? Ou tudo na 0.7.56? | Três versões (uma mudança de risco por vez) | respondida (20/Dez: "Pode, três versões"): 0.7.56 sem mexer no modo de gravar; 0.7.57 WAL, lotes e cópia por `backup()`; 0.7.58 Lista leve |
+| 72 | Arquitetura (mesmo desenho, parte A) | O botão "Ler o Diário agora" pode passar a abrir um processo à parte, como a leitura agendada, com volta automática para o jeito de hoje se o antivírus barrar? | Sim (é o que mais pesa: 14,7 s × 0,09 s na medição) | respondida (20/Dez, na mesma resposta): sim, com a volta automática para o jeito de hoje |
+| 73 | Arquitetura (mesmo desenho, parte C) | Pode criar três índices no banco do escritório na 1ª abertura da 0.7.56 (só acréscimo; nenhuma linha muda; sai com a versão anterior sem problema)? | Sim | respondida (20/Dez, na mesma resposta): sim, três índices (só acréscimo) |
 
 ## Decisões do dono registradas aqui
 
@@ -1310,6 +1351,7 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 
 | Data | Decisão |
 |---|---|
+| 20/Dez | **Velocidade do RADAR em três versões** (perguntas 71 a 73; anamnese `documentacao/ANAMNESE-RADAR-2026-12.md`; dono: "Pode, três versões"): **0.7.56** = "Ler o Diário agora" em processo à parte (com volta automática para o jeito de hoje se o antivírus barrar), conserto da gravação em aberto durante pedidos à internet, três índices (`leads(data)`, `leads(primeira_vez)`, `execucoes(tipo, quando)`; só acréscimo) com filtro direto por data, e `/dados` só com o que depende do período; nada muda no modo de gravar o banco. **0.7.57** = banco em WAL, gravação em lotes, cópia por `backup()` e volta de versão (pede outro "pode" com o desenho final). **0.7.58** = Lista leve (com protótipo e ficha). Desenho: `documentacao/DESENHO-0.7.56-2026-12-20.md`. |
 | 16/Nov (noite) | **Depois de quinta, 19/Nov (créditos)**: (1) 0.7.51 com as ressalvas da Operação da 0.7.50, "já gerar uma nova versão"; (2) Novidades da versão aparece **toda vez** que o programa abre, até marcar **"Não mostrar novamente"**; (3) pesquisa de mercado: manter ou tirar "Novidades" do menu e se precisa histórico de versões (lei ou boa prática; se não for, tirar). Detalhe: `documentacao/PEDIDO-DONO-2026-11-16-NOVIDADES-E-0751.md`. |
 | 16/Nov | **0.7.50 (feedback da 0.7.49, `documentacao/FEEDBACK-DONO-2026-11-16-NOTEBOOK-E-AGRUPAMENTO.md`, itens 1 a 33)**: "já dá para colocar para a próxima"; empresas públicas: só "Excluir esta empresa" no cabeçalho (49); **Modo: deixar o texto como está** (50); copiar contato: últimos 90 dias, só para quem está sem contato, marcado "copiado de…", com Desfazer (51); registro técnico: copiar + "Enviar ao suporte" por e-mail agora, chamado depois. Rótulos curtos com dica dos selecionados aprovados. Pilares: menus, conteúdo, Wizard, AssistONE (ajuda, tour, busca), manual, e-mail, tudo o que a mudança tocar. |
 | 15/Nov | **0.7.49 (perguntas 43 a 48)**: (1) 3 filtros salvos de fábrica, com os tribunais escolhidos no Wizard (padrão TRT2 e TRT15): "Para contatar (7 dias)", "Buscar contato na área logada (7 dias)" e "Empresas da semana (visão completa)"; limpeza fica 6/24 e o Wizard explica filtros e limpeza; (2) **Agrupar por empresa** com alcance **híbrido "até 50 processos dos últimos 6 meses"** aberto por padrão (também 30 dias, 6 meses, 12 meses, 10 ou 50 processos, todos) e o total da empresa em termos curtos ("50 de 2.376"); (?) ao lado de "Ordenar" explicando ordenar × agrupar; manual e Wizard explicam; (3) no alto, **"Modo: Trabalhista"** no lugar de "Abrir a planilha", com Tributário, Empresarial, Cível e Penal em cinza e "Não incluído na sua licença" (ao clicar, "Fale com a SolverONE para incluir"); "Abrir a planilha oficial (só leitura)" fica só no menu ☰ → Planilha; (4) os 11 itens de `documentacao/FEEDBACK-DONO-2026-11-15-FILTROS-E-ORDENACAO.md`. Dono: "já começa a desenvolver". |

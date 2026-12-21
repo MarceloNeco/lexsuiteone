@@ -285,10 +285,12 @@ def _montar_radar(cfg, banco, agora=None, exemplo=False, situacao=None, dias=Non
     itens = []
     arquivo = visao == "arquivo"
     por_processo = {}
-    for c in banco.contatos():
+    leads_ = banco.todos_leads(desde_diario=None if arquivo else desde, por_indice=bool(r.get("filtro_por_data", True)))
+    # 0.7.56 (parte C): na Lista, só os contatos dos processos do período; no Arquivo, todos, como antes
+    for c in (banco.contatos_dos([l_.get("processo") for l_ in leads_]) if (not arquivo and hasattr(banco, "contatos_dos")) else banco.contatos()):
         por_processo.setdefault(c["processo"], []).append(c)
     area = banco.area_por_processo() if hasattr(banco, "area_por_processo") else {}  # 0.7.46: memória da área logada
-    for lead in banco.todos_leads(desde_diario=None if arquivo else desde):
+    for lead in leads_:
         if lead.get("fonte", "DJEN") != "DJEN":
             continue
         if cl.segundo_grau(lead.get("vara")) and (lead.get("status") or "novo") == "novo" and not lead.get("manual") \
@@ -1102,6 +1104,15 @@ def _causa_fonte(e):
     return "sem resposta (rede ou servidor fora)"
 
 
+def _confirmar(banco):
+    """0.7.56 (desenho, parte B): regra da leitura: entre abrir uma gravação e confirmar não pode haver pedido de rede nem espera."""
+    try:
+        if banco.con.in_transaction:
+            banco.con.commit()
+    except Exception:  # noqa: BLE001 - quem chama segue; o commit do fim confirma o resto
+        pass
+
+
 def completar_fontes(banco, agora=None, novos=(), aviso=print, parar=None, tempo_max=240, consultar=None, historico=None):
     """Depois da leitura do Diário: para cada processo da Lista (últimos 12 meses), busca no CNJ (DataJud, em lotes de 40) a data de
     ajuizamento, a classe, os assuntos e a jornada, e no Diário o histórico de publicações dos que entraram por sinal fraco. Grava o
@@ -1139,6 +1150,7 @@ def completar_fontes(banco, agora=None, novos=(), aviso=print, parar=None, tempo
             lote = lista[i:i + datajud.LOTE]
             feitos_cnj += len(lote)
             aviso(f"  Consultando o CNJ: {feitos_cnj} de {total_cnj}…")  # 0.7.52 (ressalva 2 da Operação): andamento por lote
+            _confirmar(banco)  # 0.7.56 (desenho, parte B): nada fica gravando enquanto o programa espera a internet
             try:
                 resp = consultar(ind, [p for p, _ in lote])
                 falhas = 0
@@ -1192,6 +1204,7 @@ def completar_fontes(banco, agora=None, novos=(), aviso=print, parar=None, tempo
         dig = re.sub(r"\D", "", proc)
         ano = dig[9:13] if len(dig) == 20 else str(agora.year)
         feitos += 1
+        _confirmar(banco)  # 0.7.56 (parte B): a tela grava entre um pedido e outro, sem esperar os 120 pedidos do histórico
         try:
             h = hist(proc, f"{ano}-01-01", agora.date().isoformat())
         except Exception as e:  # noqa: BLE001

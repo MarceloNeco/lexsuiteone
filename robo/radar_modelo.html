@@ -6781,6 +6781,7 @@ window.LEXSUITE_RADAR = null;
                 { pt: "Filtros próprios, separados dos da Lista; cidade e vara em Mais filtros.", en: "Own filters, separate from the List; city and court unit under More filters." },
                 { pt: "“Último mês” deixa tudo rápido (só os últimos 30 dias).", en: "“Last month” keeps everything fast (last 30 days only)." },
                 { pt: "Período sem processo: o Painel avisa e os botões do período continuam ali.", en: "Period with no cases: the Dashboard says so and the period buttons stay there." },
+                { pt: "Durante “Ler o Diário agora”, o programa continua livre para o Painel, a Lista e as fichas.", en: "During “Read the Court Journal now”, the program stays free for the Dashboard, the List and the profiles." },
                 { pt: "“Separar por” divide as barras por tribunal, situação, valor ou setor.", en: "“Split by” divides the bars by court, status, value or sector." }] },
               { t: { pt: "Meses anteriores e falhas", en: "Previous months and failures" }, itens: [
                 { pt: "Sazonalidade: Buscar estatísticas, Pausar e Continuar à noite.", en: "Seasonality: Fetch statistics, Pause and Continue tonight." },
@@ -6879,7 +6880,7 @@ window.LEXSUITE_RADAR = null;
           configuracao: { pt: "Dica: Destaques e exclusões são seus, por área. Quando houver mais de uma área em uso, \u201cCopiar para outras áreas\u201d leva os limites e as empresas para as áreas que você escolher. Depois é só Salvar.", en: "Tip: Highlights and exclusions are yours, by area. When more than one area is in use, \u201cCopy to other areas\u201d takes the limits and the companies to the areas you choose. Then just Save." }
         },
         busca: [
-          { termo: { pt: "Ler o Diário agora", en: "Read the Court Journal now" }, sinonimos: ["rodar", "leitura", "buscar", "run"], destino: "#b-rodar", icone: "›", descricao: { pt: "Lê na hora os tribunais marcados", en: "Reads the ticked courts now" } },
+          { termo: { pt: "Ler o Diário agora", en: "Read the Court Journal now" }, sinonimos: ["rodar", "leitura", "buscar", "run"], destino: "#b-rodar", icone: "›", descricao: { pt: "Lê na hora os tribunais marcados, à parte (o programa continua livre)", en: "Reads the ticked courts now, in the background (the program stays free)" } },
           { termo: { pt: "Tribunais", en: "Courts" }, sinonimos: ["TRT", "tribunal"], destino: "#b-trib", icone: "›", descricao: { pt: "Quais tribunais o RADAR lê", en: "Which courts RADAR reads" } },
           { termo: { pt: "Pasta das planilhas", en: "Spreadsheet folder" }, sinonimos: ["drive", "google drive", "pasta", "folder", "caminho"], destino: function () { abrirConfig(true, "c-pasta-cartoes"); }, icone: "›", descricao: { pt: "Configurações → Pasta das planilhas", en: "Settings → Spreadsheet folder" } },
           { termo: { pt: "Antivírus deste computador", en: "This computer's antivirus" }, sinonimos: ["antivírus", "antivirus", "bloqueou", "exceção", "excecao", "liberar", "quarentena", "bitdefender", "defender", "kaspersky", "firewall", "allow", "blocked"], destino: function () { abrirConfig(true, "c-sobre-wrap"); }, icone: "›", descricao: { pt: "Configurações → Sobre este computador: o antivírus encontrado e como liberar o programa", en: "Settings → About this computer: the antivirus found and how to allow the program" } },
@@ -6940,6 +6941,14 @@ window.LEXSUITE_RADAR = null;
     try { var ks_ = window.LEX_CHAVES_ANTES || []; return ks_.some(function (k_) { return k_.indexOf("lexsuite:") === 0 && k_.indexOf("lexsuite:novidades-") !== 0; }); } catch (e) { return false; }
   })();
   var NOVIDADES = {  // diretriz do dono (12/Nov): linguagem formal e curta, uma linha por mudança, sem detalhe de tela nem frase de efeito
+    "0.7.56": {  // desenho da Arquitetura de 20/Dez, partes A a D
+      pt: ["Leitura do Diário em segundo plano, com o programa livre durante a leitura.",
+        "Melhoria de desempenho da Lista e do Painel com muitos processos guardados.",
+        "Correção da gravação durante a leitura do histórico do Diário."],
+      en: ["Court Journal reading in the background, with the program free during the reading.",
+        "Performance improvements to the List and Dashboard with many saved cases.",
+        "Fix to saving during the Court Journal history reading."]
+    },
     "0.7.55": {  // diagnóstico de 20/Dez, propostas 1, 2 e 5
       pt: ["Correção do Painel com período sem processos.",
         "Releitura automática do Diário que chega vazio ou incompleto.",

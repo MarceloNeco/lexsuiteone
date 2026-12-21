@@ -308,7 +308,7 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
         falhou, seguidas, erro_cnj = [], 0, None
         n_consulta, a_conferir = 0, []
         if hasattr(banco, "reconferir_dias_sem_processo"):  # 0.7.55: uma vez, os dias já dados por lidos sem nenhum processo
-            for dia_ in banco.reconferir_dias_sem_processo(sigla, (hoje - dt.timedelta(days=14)).isoformat(), hoje.isoformat()):
+            for dia_ in banco.reconferir_dias_sem_processo(sigla, min(dias_uteis(hoje, 10)).isoformat(), hoje.isoformat()):  # 0.7.56 (ressalva 1): só os dias que a leitura percorre
                 pendentes.add(dia_)
         try:
             for d in candidatas:

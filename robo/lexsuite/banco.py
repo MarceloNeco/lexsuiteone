@@ -7,6 +7,7 @@ o mesmo CNPJ toda hora.
 """
 
 import datetime as dt
+import threading
 import json
 import os
 import re
@@ -66,11 +67,21 @@ def _tam(caminho):
         return 0
 
 
+# 0.7.56 (desenho, parte B): quem espera a vez no banco. A leitura espera até 30 s; um pedido da tela espera até 5 s (a tela
+# marca a sua thread com ESPERA.segundos = 5) e, se não entrar, a pessoa vê "A leitura está gravando; tente de novo em instantes."
+ESPERA = threading.local()
+
+INDICES_0756 = (("leads_data", "leads (data)"), ("leads_primeira_vez", "leads (primeira_vez)"),
+                ("execucoes_tipo_quando", "execucoes (tipo, quando)"))
+FILTRO_POR_DATA = True  # 0.7.56 (parte C): o período pela coluna data, com índice; False volta ao filtro antigo (CASE)
+_DATA_OK = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*"
+
+
 class Banco:
-    def __init__(self, caminho="lexsuite.db"):
+    def __init__(self, caminho="lexsuite.db", espera=None):
         # 0.7.34 (teste do dono): a busca de estatísticas e a tela gravam no mesmo banco; espera até 30 s pela vez em vez de
         # cair com "database is locked" (o padrão do sqlite3 é 5 s)
-        self.con = sqlite3.connect(caminho, timeout=30)
+        self.con = sqlite3.connect(caminho, timeout=espera or getattr(ESPERA, "segundos", None) or 30)
         self.con.executescript("""
             CREATE TABLE IF NOT EXISTS leads (
                 processo TEXT PRIMARY KEY, primeira_vez TEXT, tribunal TEXT, vara TEXT,
@@ -150,6 +161,15 @@ class Banco:
                              "OR dados LIKE '%\"manual\"%' OR processo IN (SELECT DISTINCT processo FROM contatos))")
             self.con.execute("PRAGMA user_version = 719")
             self.con.commit()
+        # 0.7.56 (desenho, parte C; pergunta 73 do dono): três índices, só acréscimo (nenhuma linha muda; a versão anterior abre o
+        # banco igual). Antes da 1ª vez, a cópia de sempre ao lado do banco. Desfazer: DROP INDEX dos três.
+        if (self.con.execute("PRAGMA user_version").fetchone()[0] or 0) < 756:
+            if caminho and os.path.exists(caminho) and self.con.execute("SELECT count(*) FROM leads").fetchone()[0]:
+                self._copia_antes(caminho, "0.7.56")
+            self.con.execute("PRAGMA user_version = 756")
+        for nome_, sql_ in INDICES_0756:
+            self.con.execute(f"CREATE INDEX IF NOT EXISTS {nome_} ON {sql_}")  # nosec B608 - nomes fixos abaixo
+        self.con.commit()
         self.caminho = caminho
 
     def _copia_antes(self, caminho, versao):
@@ -265,7 +285,7 @@ class Banco:
         corte = (agora.date() - dt.timedelta(days=int(dias))).isoformat()
         sql = ("SELECT l.processo, l.primeira_vez, l.dados FROM leads l LEFT JOIN fontes f ON f.processo = l.processo AND f.fonte = ? "
                "WHERE coalesce(l.fora_criterio, 0) = 0 AND l.primeira_vez >= ? AND (f.processo IS NULL OR (f.estado <> 'ok' AND coalesce(f.proxima_em, '') <= ?)) "
-               "ORDER BY l.primeira_vez DESC LIMIT ?")
+               "ORDER BY l.primeira_vez DESC, l.rowid LIMIT ?")  # 0.7.56: empate na ordem de chegada, como sem o índice
         rows = self.con.execute(sql, (fonte, corte, quando, int(limite) * 3)).fetchall()
         novos = {str(n) for n in (novos or [])}
         rows.sort(key=lambda r: 0 if r[0] in novos else 1)
@@ -564,6 +584,17 @@ class Banco:
         self.con.commit()
         return len(ids)
 
+    def contatos_dos(self, processos):
+        """0.7.56 (parte C): os contatos destes processos (sem limite de quantidade), uma consulta por lote de 500."""
+        cols = ("id", "processo", "empresa", "canal", "valor", "de_pessoa", "fonte", "data", "confianca", "origem",
+                "observacao", "arquivo", "validacao", "validado_por", "validado_em", "criado_em", "incluido_por", "computador")
+        saida, lista = [], sorted({str(p) for p in processos})
+        for i in range(0, len(lista), 500):
+            parte = lista[i:i + 500]
+            sql = "SELECT " + ",".join(cols) + " FROM contatos WHERE processo IN (" + ",".join("?" * len(parte)) + ") ORDER BY processo, canal"  # nosec B608
+            saida += [dict(zip(cols, r)) for r in self.con.execute(sql, parte)]
+        return saida
+
     def contatos_de(self, processos):
         """0.7.48: os contatos só destes processos."""
         saida, lista = [], [str(p) for p in processos][:5000]
@@ -736,7 +767,7 @@ class Banco:
         self.con.commit()
         self.con.execute("VACUUM")
 
-    def todos_leads(self, vara=None, desde=None, desde_diario=None, processos=None):
+    def todos_leads(self, vara=None, desde=None, desde_diario=None, processos=None, por_indice=None):
         """0.7.48: `processos` (lista de números) traz só esses, sem varrer o banco inteiro (pedido da área logada)."""
         if processos is not None:
             saida, lista = [], [str(p) for p in processos][:5000]
@@ -749,6 +780,9 @@ class Banco:
             sql, args = sql + " AND vara = ?", args + (vara,)
         if desde:
             sql, args = sql + " AND primeira_vez >= ?", args + (desde,)
+        if desde_diario and (FILTRO_POR_DATA if por_indice is None else por_indice) and not vara and not desde:  # 0.7.56 (parte C): o mesmo resultado, pelo índice
+            sql_p, args_p = self.sql_periodo()
+            return self._leads_sql("", (), sql_completo=sql_p, args_completos=args_p(desde_diario))
         if desde_diario:  # 0.7.30 (dono): pela data do processo no Diário (sem data, vale quando o programa o viu)
             # revisão da 0.7.30: data fora do formato AAAA-MM-DD (não deveria haver) vale como "quando foi lido", não some
             sql, args = sql + (" AND (CASE WHEN data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN substr(data, 1, 10)"
@@ -758,9 +792,22 @@ class Banco:
     _SQL_LEADS = ("SELECT dados, status, primeira_vez, motivo, frente, bruto_limpo, status_em, status_por, visto_por, visto_em "
                   "FROM leads WHERE coalesce(fora_criterio, 0) = 0")
 
-    def _leads_sql(self, filtro, args):
+    def sql_periodo(self):
+        """0.7.56 (parte C): o período pela data do processo no Diário, como a união de (1) data no formato e a partir do dia e
+        (2) data vazia ou fora do formato, valendo quando o programa o leu: o mesmo resultado do filtro antigo, usando os índices
+        leads(data) e leads(primeira_vez). Devolve (sql, função que monta os argumentos a partir do dia)."""
+        um = self._SQL_LEADS.replace("FROM leads", "FROM leads INDEXED BY leads_data")  # sem isso o SQLite varre a tabela pela ordem
+        dois = self._SQL_LEADS.replace("FROM leads", "FROM leads INDEXED BY leads_primeira_vez")
+        um, dois = (x.replace(" FROM leads", ", rowid AS _r FROM leads", 1) for x in (um, dois))
+        cols = self._SQL_LEADS[len("SELECT "):self._SQL_LEADS.index(" FROM ")]
+        sql = ("SELECT " + cols + " FROM (" + um + " AND data GLOB ? AND data >= ? UNION ALL " + dois +
+               " AND (data IS NULL OR NOT (data GLOB ?)) AND primeira_vez >= ?) ORDER BY primeira_vez DESC, _r")  # empate: ordem de chegada
+        return sql, (lambda desde_: (_DATA_OK, str(desde_)[:10], _DATA_OK, str(desde_)[:10]))
+
+    def _leads_sql(self, filtro, args, sql_completo=None, args_completos=None):
         saida = []
-        for dados, status, quando, motivo, frente, limpo, status_em, st_por, v_por, v_em in self.con.execute(self._SQL_LEADS + filtro + " ORDER BY primeira_vez DESC", args):  # nosec B608 - filtro montado só com "?"
+        consulta = sql_completo or (self._SQL_LEADS + filtro + " ORDER BY primeira_vez DESC, rowid")  # 0.7.56: empate explícito
+        for dados, status, quando, motivo, frente, limpo, status_em, st_por, v_por, v_em in self.con.execute(consulta, args_completos if sql_completo else args):  # nosec B608 - filtro montado só com "?"
             lead = json.loads(dados)
             lead["status"], lead["primeira_vez"] = situacao_valida(status) or "novo", quando
             lead["motivo"], lead["frente"], lead["resumido"], lead["status_em"] = motivo or "", frente or "", bool(limpo), status_em or ""
