@@ -181,7 +181,7 @@ class DadosComParteFixaGuardada(ServidorTeste):
 class _FilhoFalso:
     """Faz o papel do processo da leitura: escreve saida/leitura.json como o `cmd_radar` faz (com um Estado de verdade)."""
 
-    def __init__(self, arquivo, escreve=True, resultado=True):
+    def __init__(self, arquivo, escreve=True, resultado=True, rapido=False):
         self.pid = 999999
         self._fim = threading.Event()
         self.returncode = None
@@ -192,7 +192,7 @@ class _FilhoFalso:
                 with mock.patch.object(app.os, "getpid", return_value=self.pid):
                     e.comecar()
                     e.aviso("Radar: lista de distribuição de TRT9 (fictícia)")
-                    time.sleep(0.3)
+                    time.sleep(0 if rapido else 0.3)
                     if resultado:
                         e.terminar({"pt": "Leitura fictícia: 3 processos novos.", "en": "Fictitious reading.", "quando": "2026-12-21T09:00"})
             self.returncode = 0
@@ -237,6 +237,14 @@ class LeituraEmProcesso(ServidorTeste):
         self.assertIn("--origem", cmd)
         self.assertEqual(self.srv.estado.situacao["pt"], "Leitura fictícia: 3 processos novos.")
         self.assertFalse(self.srv.estado.rodando)
+
+    def test_leitura_rapida_que_termina_antes_de_a_tela_olhar(self):
+        # achado no teste de verdade: leitura que termina num instante (ex.: falta o código de cliente) não pode cair na volta
+        with mock.patch.object(radar, "executar") as ex:
+            self._rodar(lambda arq: _FilhoFalso(arq, rapido=True))
+        self.assertFalse(ex.called)
+        self.assertEqual(self.srv.estado.situacao["pt"], "Leitura fictícia: 3 processos novos.")
+        self.assertNotIn("leitura_processo", self.srv.sinais)
 
     def test_volta_para_o_jeito_de_hoje_se_o_processo_nao_comecar(self):
         with mock.patch.object(radar, "executar", return_value={"pt": "Lida pela tela.", "en": "x", "quando": "2026-12-21T09:00"}) as ex:

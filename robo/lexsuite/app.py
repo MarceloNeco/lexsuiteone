@@ -608,7 +608,8 @@ class Servidor(ThreadingHTTPServer):
             comecou, t0 = False, _tm.monotonic()
             try:
                 while _tm.monotonic() - t0 < ESPERA_PROCESSO_S:
-                    if _andamento_do(self.arquivo_andamento, proc.pid).get("rodando"):
+                    and_ = _andamento_do(self.arquivo_andamento, proc.pid)
+                    if and_.get("rodando") or and_.get("fim"):  # começou (ou já terminou, se foi rápida)
                         comecou = True
                         break
                     if proc.poll() is not None:
