@@ -181,7 +181,8 @@ class Programa0755(unittest.TestCase):
     def test_dados_trazem_a_hora_da_ultima_leitura_e_da_sazonalidade(self):
         with open(os.path.join(_ROBO_, "lexsuite", "app.py"), encoding="utf-8") as f:
             a = f.read()
-        self.assertIn('"ultima_leitura_em": _ultima_em(s)', a)
+        self.assertIn('"ultima_leitura_em": fixo["_ultima_em"]', a)  # 0.7.56: vem da parte fixa do /dados
+        self.assertIn('"_ultima_em": _ultima_em(s, banco)', a)
         from lexsuite import historico
         d = tempfile.mkdtemp()
         b = bd.Banco(os.path.join(d, "t.db"))

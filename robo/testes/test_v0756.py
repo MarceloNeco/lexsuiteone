@@ -26,7 +26,7 @@ from lexsuite import app, banco as bd, radar  # noqa: E402
 
 HOJE = dt.date(2026, 12, 21)
 
-_SQL_ANTIGO = ("SELECT processo FROM leads WHERE coalesce(fora_criterio, 0) = 0 AND (CASE WHEN data GLOB "
+_SQL_ANTIGO = ("SELECT processo FROM leads NOT INDEXED WHERE coalesce(fora_criterio, 0) = 0 AND (CASE WHEN data GLOB "
                "'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN substr(data, 1, 10) ELSE substr(primeira_vez, 1, 10) END) >= ? "
                "ORDER BY primeira_vez DESC")
 
@@ -37,7 +37,8 @@ def _banco_variado():
     linhas, k = [], 0
     for n in range(120):
         d = (HOJE - dt.timedelta(days=n)).isoformat()
-        for data, prim in ((d, d + "T08:00:00"), ("", d + "T09:00:00"), ("18/12/2026", d + "T10:00:00"), (d + " 10:00", d + "T11:00:00")):
+        for data, prim in ((d, d + "T08:00:00"), ("", d + "T09:00:00"), ("18/12/2026", d + "T10:00:00"), (d + " 10:00", d + "T11:00:00"),
+                           (d, d + "T08:00:00"), ("", d + "T08:00:00")):  # empates: o mesmo instante de chegada (uma leitura grava vários)
             k += 1
             proc = f"{k:07d}-11.2026.5.09.0001"
             linhas.append((proc, prim, "TRT9", "", json.dumps({"processo": proc}), "novo", "trabalhista", data, "", "", k % 17 == 0))
@@ -266,6 +267,19 @@ class LeituraEmProcesso(ServidorTeste):
         d = json.load(open(arq, encoding="utf-8"))
         self.assertFalse(d["rodando"])
         self.assertEqual(d["erro_info"]["causa"], "governo_fora")
+
+
+class RessalvasDa0755(unittest.TestCase):
+    def test_atualizado_em_so_leitura_completa(self):
+        b = bd.Banco(os.path.join(tempfile.mkdtemp(), "t.db"))
+        b.con.execute("INSERT INTO execucoes VALUES ('2026-12-20T18:04:00', 'radar', '{\"resultado\": \"ok\", \"lidas\": 10}')")
+        b.con.execute("INSERT INTO execucoes VALUES ('2026-12-20T19:00:00', 'radar', '{\"resultado\": \"interrompida\", \"lidas\": 3}')")
+        b.con.commit()
+        self.assertEqual(app._ultima_em(None, b), "2026-12-20T18:04:00")
+
+    def test_reconferir_so_nos_dias_que_a_leitura_percorre(self):
+        texto = open(os.path.join(_ROBO_, "lexsuite", "monitor.py"), encoding="utf-8").read()
+        self.assertIn("reconferir_dias_sem_processo(sigla, min(dias_uteis(hoje, 10)).isoformat()", texto)
 
 
 class CmdRadar(unittest.TestCase):

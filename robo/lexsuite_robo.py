@@ -501,7 +501,8 @@ def cmd_radar(a):
     if _app.leitura_em_outro_processo(arquivo):  # 0.7.14: não roda duas leituras ao mesmo tempo
         print("  Já há uma leitura em andamento neste computador (pela tela ou agendada). Esta não roda.", flush=True)
         return
-    origem = _ag.origem_da_leitura(cfg) if getattr(a, "agendado", False) else "à mão (RODAR.bat)"
+    # 0.7.56 (parte A): a tela abre esta leitura em processo à parte e diz a origem ("botão", "fora do horário")
+    origem = getattr(a, "origem", None) or (_ag.origem_da_leitura(cfg) if getattr(a, "agendado", False) else "à mão (RODAR.bat)")
     estado = _app.Estado(eco=lambda linha: print(linha, flush=True), arquivo=arquivo, origem=origem)
     if estado.origem == "fora do horário":  # 0.7.15: qual horário foi perdido (computador desligado ou em repouso)
         ultimas = [x for x in banco.execucoes("radar", 20) if x.get("resultado") != "não rodou"]  # tentativa barrada não conta
@@ -536,7 +537,7 @@ def cmd_radar(a):
             except Exception as e:  # noqa: BLE001 - as estatísticas antigas nunca atrapalham a leitura
                 print(f"  Estatísticas antigas: não deu certo agora ({e.__class__.__name__}); tento na próxima noite. / Will retry next night.", flush=True)
     except radar.RoboDesligado as e:
-        estado.terminar(erro=str(e))
+        estado.terminar(erro=str(e), info={"causa": "desligado", "pt": str(e), "en": str(e), "detalhe": ""})  # 0.7.56: igual à tela
         raise SystemExit("  " + str(e))
     except radar.Interrompida as e:
         from lexsuite import causas
@@ -548,10 +549,23 @@ def cmd_radar(a):
         import traceback
         from lexsuite import causas, conta
         causa = causas.classificar(e)
-        estado.terminar(erro=causas.mensagem(causa), info={"causa": causa, "pt": causas.mensagem(causa), "en": causas.mensagem(causa, "en"),
-                                                          "detalhe": f"{e.__class__.__name__}: {e}"[:600]})
+        info = {"causa": causa, "pt": causas.mensagem(causa), "en": causas.mensagem(causa, "en"),
+                "detalhe": (getattr(e, "tecnico", "") or f"{e.__class__.__name__}: {e}")[:1500 if getattr(a, "origem", None) else 600]}
+        if getattr(a, "origem", None):  # 0.7.56 (parte A): pelo botão, a mesma faixa da tela ("é do CNJ ou é daqui", antivírus e link)
+            try:
+                from lexsuite import computador
+                org_ = getattr(e, "origem", "") or causas.origem(e)
+                if org_:
+                    av_ = computador.principal(computador.guardado(AQUI))
+                    info.update({"origem": org_, "origem_pt": causas.mensagem_origem(org_, "pt", av_), "origem_en": causas.mensagem_origem(org_, "en", av_)})
+                    if org_ == "bloqueio_local":
+                        info.update({"antivirus_link": computador.link(av_, "pt"), "antivirus_link_en": computador.link(av_, "en")})
+            except Exception:  # noqa: BLE001 - o detalhe nunca impede o fim da leitura
+                pass
+        estado.terminar(erro=causas.mensagem(causa), info=info)
         if causa in ("erro_do_programa", "bloqueio_fora_do_brasil"):
-            conta.registrar_erro(cfg, VERSAO, "leitura agendada", traceback.format_exc()[-1800:])
+            rotulo = ("leitura pela tela" if getattr(a, "origem", None) else "leitura agendada") if causa == "erro_do_programa" else "leitura: fora do Brasil"
+            conta.registrar_erro(cfg, VERSAO, rotulo, traceback.format_exc()[-1800:])
         raise SystemExit("  " + causas.mensagem(causa) + "\n  (detalhe: " + f"{e.__class__.__name__}: {e}"[:300] + ")")
 
 
@@ -713,6 +727,7 @@ def main(argv=None):
     s.add_argument("--sem-cnpj", action="store_true", help="não consultar a Receita")
     s.add_argument("--diagnostico", action="store_true")
     s.add_argument("--agendado", action="store_true", help="leitura disparada pela tarefa do Windows (mostra o aviso de horário perdido)")
+    s.add_argument("--origem", help="0.7.56: quem pediu a leitura (a tela abre a leitura do botão em processo à parte)")
     s.set_defaults(f=cmd_radar)
     s = sub.add_parser("app", help="abre a tela do Radar no navegador (escolher tribunais, rodar, ver a lista)")
     s.add_argument("--porta", type=int, help="porta local (padrão: a do config.json ou 8765)")
