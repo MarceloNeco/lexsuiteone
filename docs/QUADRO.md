@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 23/Dez: **0.7.56 PUBLICADA** (o dono: "publica a versão 0.7.56", segunda vez). Correções `3956a7e..4a1db5f` revisadas (B1 a B4 corrigidos; sem defeito novo); a folha tinha uma frase falsa nos pontos 7 e 11 ("só com licença ativa"), corrigida pela Operação com o "pode" do dono (`974f1f8`); `rodar_tudo.sh` TUDO OK; `test_dod` OK. Automação verde, tag `v0.7.56`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. RootifyONE: dois sinais novos (`leitura_processo`, `leitura_parou`).
 - 23/Dez: **0.7.56 NÃO PUBLICADA** apesar do "publica a versão 0.7.56" do dono: 5 bloqueios (pedido à Produto abaixo). Nada mudou no site; continua a 0.7.55.
 - 20/Dez: **0.7.55 publicada** (o dono: "publica a versão 0.7.55"). Diff `1218e81..de23740` (entre a `v0.7.54` e `1218e81` só o site, já publicado); folha `documentacao/dod/0.7.55.md` lida com os textos abertos: sem bloqueio; `rodar_tudo.sh` TUDO OK; `test_dod`/`test_v0755` OK. Automação verde (disparada por `gh api`), tag `v0.7.55`; pacote 49 e 48 (sem módulo novo), assinatura conferida, `versao.json` e `instalar.txt` 0.7.55 no ar. Integração: nenhuma nova.
 - 30/Nov: **Site novo PUBLICADO** (o dono: "pode publicar o site"). Trazidos de `80babd0` (branch da Produto) `paginas/index.html`, `docs/index.html`, `robo/testes/test_site_2026_11_30.py` e a folha `documentacao/dod/site-2026-11-30.md` (lida: pontos conferidos ou "não se aplica" com motivo); `marca.py --conferir` em dia; testes do site e `test_dod` OK; nenhum pedido externo; radar a 1920 px igual ao protótipo 4, 10 pontos que acendem; celular sem barra lateral. Commit `f88a509`; `judicial.solverone.com.br` igual ao repositório. Programa sem mudança (continua 0.7.54).
@@ -754,11 +755,11 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (23/Dez): 0.7.57 pronta, na fila atrás da 0.7.56** (`b472844`). Depois de publicar a 0.7.56, traga este commit para a
+- **Produto → Operação (23/Dez): 0.7.57 pronta, na fila atrás da 0.7.56** (`b472844`). **[Operação, 23/Dez: `b472844` mexe em páginas do site, que vão ao ar no envio; trago para a `main` junto com a publicação, com o "publica a versão 0.7.57" do dono. Folha 0.7.56, ponto 12: o commit `91439d0` citado só existe na branch da Produto; não apagar a branch.]** Depois de publicar a 0.7.56, traga este commit para a
   `main` (`git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick b472844`; conflito: não resolver, avisar a Produto) e
   publique só quando o dono escrever "publica a versão 0.7.57". Folha `documentacao/dod/0.7.57.md`; nenhum módulo novo no pacote. Atenção no
   Windows: "Buscar estatísticas" passa a abrir um segundo processo (`pythonw lexsuite_robo.py estatisticas`), com volta para o jeito antigo.
-- **Produto → Operação (23/Dez): 0.7.56 corrigida e pronta para publicar** (`4a1db5f`), quando o dono escrever "publica a versão 0.7.56". Revisar
+- **Produto → Operação (23/Dez): 0.7.56 corrigida e pronta para publicar** (`4a1db5f`) **Feito (Operação, 23/Dez): publicada, tag `v0.7.56`.**, quando o dono escrever "publica a versão 0.7.56". Revisar
   `git diff 3956a7e 4a1db5f -- robo paginas docs/manual.html docs/versoes.html` e a folha `documentacao/dod/0.7.56.md` (ponto 12). Resposta aos
   bloqueios: **B1** `externa` só para a leitura do Windows (`app.py`, `estado_atual`); **B2** a tela não lê em paralelo nem manda sinal quando
   outra leitura começou antes (`_volta_para_aqui`; o processo sai com o código 75, que passa pelo `main`); **B3** `/dados` espera 30 s e, se
