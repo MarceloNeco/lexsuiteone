@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 23/Dez: **0.7.56 NÃO PUBLICADA** apesar do "publica a versão 0.7.56" do dono: 5 bloqueios (pedido à Produto abaixo). Nada mudou no site; continua a 0.7.55.
 - 20/Dez: **0.7.55 publicada** (o dono: "publica a versão 0.7.55"). Diff `1218e81..de23740` (entre a `v0.7.54` e `1218e81` só o site, já publicado); folha `documentacao/dod/0.7.55.md` lida com os textos abertos: sem bloqueio; `rodar_tudo.sh` TUDO OK; `test_dod`/`test_v0755` OK. Automação verde (disparada por `gh api`), tag `v0.7.55`; pacote 49 e 48 (sem módulo novo), assinatura conferida, `versao.json` e `instalar.txt` 0.7.55 no ar. Integração: nenhuma nova.
 - 30/Nov: **Site novo PUBLICADO** (o dono: "pode publicar o site"). Trazidos de `80babd0` (branch da Produto) `paginas/index.html`, `docs/index.html`, `robo/testes/test_site_2026_11_30.py` e a folha `documentacao/dod/site-2026-11-30.md` (lida: pontos conferidos ou "não se aplica" com motivo); `marca.py --conferir` em dia; testes do site e `test_dod` OK; nenhum pedido externo; radar a 1920 px igual ao protótipo 4, 10 pontos que acendem; celular sem barra lateral. Commit `f88a509`; `judicial.solverone.com.br` igual ao repositório. Programa sem mudança (continua 0.7.54).
 - 30/Nov: **Protótipos da página inicial** (pedido do dono, referência `emilkowalski/skills`): 1 (repaginação inteira), 2 a 4 (a página de hoje com o radar girando no mesmo lugar, zoom no carrossel, faixas, frente Analytics). O dono aprovou o 4 ("pode levar"). Tudo em `documentacao/prototipos/landing-2026-11/`; prompt à Produto em `documentacao/PROMPT-PRODUTO-SITE-2026-11-30.md`. Nada publicado.
@@ -739,6 +740,27 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   Atenção no Windows: o botão abre `pythonw lexsuite_robo.py radar --origem botão` (processo novo, sem janela; o antivírus pode
   estranhar: nesse caso a tela lê do jeito de antes e mostra o aviso com os passos); na 1ª abertura, cópia do banco
   (`lexsuite.db.antes-0.7.56-…`) e três índices (frações de segundo com o volume de hoje). Testes do dono: seção 14 do `ESTADO-ATUAL`.
+- **Operação → Produto (23/Dez, BLOQUEIOS da 0.7.56; a Operação não publicou).** Bloqueios 2 e 4 reproduzidos pela Operação com
+  dados fictícios; 1 conferido no código; 3 e 5 do revisor.
+  **B1** toda leitura pelo botão (e a 1ª do Wizard) aparece como "Leitura automática em andamento": `app.py:496` e `:501` mandam
+  `externa: True` para o processo aberto pelo próprio botão; `radar_modelo.html:3077` troca o texto. `externa` falso quando o pid é o
+  do `processo_leitura` e no "Começando a leitura…"; teste.
+  **B2** duas leituras ao mesmo tempo: se a tarefa agendada começa entre o clique e a 1ª gravação do filho, o filho sai, a tela entende
+  como falha, lê em paralelo (`app.py:663`, `_volta_para_aqui` `:677-686` sem `leitura_em_outro_processo`) e ainda manda o sinal de
+  antivírus. Na volta, havendo outra leitura viva, não ler e não sinalizar.
+  **B3** `/dados` com o banco ocupado: o servidor espera 5 s e responde 503 (`app.py:775-790`), a tela não confere (`radar_modelo.html:
+  3001-3006`, `:5579`, "Desfazer" `:4853`): mostra "0 processos… em .", guarda no cache 5 min, e "Desfazer" parece feito sem gravar.
+  Tratar `!r.ok` (manter a tela, mostrar o motivo, não guardar) ou esperar 30 s no `/dados`.
+  **B4** disco cheio na 1ª abertura: o programa não abre mais o banco (`banco.py:165-175`: a falha da cópia é engolida, `user_version`
+  vira 756 antes dos índices e o `CREATE INDEX` levanta em todo `Banco()`). Só marcar 756 depois de dar certo, seguir sem índice se
+  falhar, e `sql_periodo` (`INDEXED BY`) cair no filtro antigo.
+  **B5** folha `documentacao/dod/0.7.56.md` com pontos falsos: o "commit final (bb122cc)" não existe; "o `/dados` com o banco ocupado
+  diz isso" (B3); "nada novo sai do computador" (o sinal `leitura_processo` vai à SolverONE por `conta.registrar_erro`: declarar e
+  citar para o RootifyONE).
+  **Médios:** Interromper nos primeiros segundos se perde (`Estado.comecar` apaga `parar.json`); `os.replace` do `leitura.json`
+  (`app.py:151`) falha no Windows se a tela estiver lendo (repetir); mensagem "não começou" também quando parou no meio; prazo de 5 s
+  curto em máquina lenta; `invalidar_fixo` também depois do POST; `totais_por_dia` sobrando (`app.py:812`); aviso "Preparando o
+  banco…" do desenho não feito nem declarado.
 - **Produto → Arquitetura (21/Dez): três limites do orçamento passados com 1,4 milhão** (volume da 0.7.56, Linux; com 600 mil tudo
   dentro): (1) 1ª abertura 6,3 s (2,7 s da cópia de antes e 3,5 s dos índices; limite 5 s): proposta: índice é só acréscimo, então
   dispensar a cópia nessa migração (ou fazê-la em segundo plano); (2) parte fixa na 1ª vez 1,6 s (a contagem `espaco()` varre a tabela,
