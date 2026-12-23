@@ -42,3 +42,16 @@ o TRT9 voltar à leitura. A pergunta 69 continua aberta.
 
 Navegar sem travar durante a leitura já está na **0.7.56**, pronta e ainda não publicada. O achado 9 vai à Arquitetura.
 Numeração: a gravação (WAL) passa de 0.7.57 para 0.7.58 e a Lista leve de 0.7.58 para 0.7.59, na mesma ordem.
+
+## Complemento: "Buscar estatísticas" (pergunta do dono, 23/Dez)
+
+- **Hoje busca só os tribunais marcados** (`app.py`, `/estatisticas/pedir`), do Diário mais novo para o mais antigo. O que já foi lido de outros fica guardado.
+- **Roda numa thread do programa da tela** (`app.py`, "estatisticas-antigas"). A 0.7.56 separou só a leitura do Diário, então a busca ainda
+  pode deixar a tela lenta (mesma causa do achado G1 da anamnese; não medido para esta busca). Entra na proposta 3: processo à parte.
+- **Espaço para os 24 TRTs, 12 meses: cerca de 260 MB** (medido com dados fictícios: 2,5 milhões de números de processo, 169 MB, e 500 mil
+  linhas de totais, 94 MB). As duas quantidades são estimativas, a partir de 10 mil processos por dia e 250 dias úteis.
+- **O peso é baixar**: 24 × 250 = cerca de 6.000 Diários de 5 a 150 MB (ao menos 30 GB de download, descartado depois de contar). À noite, no máximo 3 h.
+- Cada lote de 30 carrega na memória todos os números já contados: com 2,5 milhões, pico de cerca de 300 MB. A rever se a base crescer assim.
+- **Proposta (pergunta 75)**: a SolverONE conta uma vez os meses fechados dos 24 TRTs e entrega só os totais por dia e tribunal (cerca de
+  6.000 linhas por ano, sem processo, empresa ou pessoa) junto com a atualização. O escritório busca só o que falta dos marcados. A
+  leitura precisa sair do Brasil. Desenho da Arquitetura antes.

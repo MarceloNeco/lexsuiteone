@@ -18,6 +18,9 @@ A Produto trabalha em paralelo nas telas; não mexa em robo/ nem em paginas/.
    leitura deve terminar para a pessoa antes dessa etapa.
 4. Desenho da gravação (WAL, lotes, cópia por backup(), totais só dos dias lidos), com os três limites que a Produto registrou em 21/Dez no
    quadro. Se o dono aprovar a pergunta 74, essa versão passa a ser a 0.7.58.
+5. Base histórica dos 24 TRTs (pergunta 75 do quadro; números no fim do diagnóstico de 23/Dez): compare cada escritório baixar cerca de
+   6.000 Diários por ano com a SolverONE contar uma vez e entregar só os totais por dia e tribunal na atualização. Onde rodaria (tem de ser
+   no Brasil), custo, conferência dos números e como não contar duas vezes. Só desenho; nenhuma integração nova sem o "pode" do dono.
 
 Entregue documentacao/ANAMNESE-RADAR-COMPLEMENTO-2026-12-23.md: achados com arquivo e linha, medido separado de hipótese, e propostas
 numeradas (como é hoje, proposta, ganho, risco, recomendação). O desenho da gravação vai em arquivo próprio. Atualize sua seção do quadro,

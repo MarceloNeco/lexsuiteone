@@ -1346,6 +1346,7 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 72 | Arquitetura (mesmo desenho, parte A) | O botão "Ler o Diário agora" pode passar a abrir um processo à parte, como a leitura agendada, com volta automática para o jeito de hoje se o antivírus barrar? | Sim (é o que mais pesa: 14,7 s × 0,09 s na medição) | respondida (20/Dez, na mesma resposta): sim, com a volta automática para o jeito de hoje |
 | 73 | Arquitetura (mesmo desenho, parte C) | Pode criar três índices no banco do escritório na 1ª abertura da 0.7.56 (só acréscimo; nenhuma linha muda; sai com a versão anterior sem problema)? | Sim | respondida (20/Dez, na mesma resposta): sim, três índices (só acréscimo) |
 | 74 | Produto (diagnóstico de 23/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`) | A 0.7.57 pode ser a versão dos 7 ajustes de tela e leitura do diagnóstico (com a fila das estatísticas), passando a gravação (WAL) para a 0.7.58 e a Lista leve para a 0.7.59? | Sim | aberta |
+| 75 | Produto (complemento do diagnóstico de 23/Dez) | A Arquitetura pode desenhar uma base histórica dos 24 TRTs contada uma vez pela SolverONE e entregue pronta na atualização (só totais por dia e tribunal), em vez de cada escritório baixar cerca de 6.000 Diários por ano? | Sim, só o desenho por enquanto | aberta |
 
 ## Decisões do dono registradas aqui
 
