@@ -843,7 +843,7 @@ class Banco:
         dois = self._SQL_LEADS.replace("FROM leads", "FROM leads INDEXED BY leads_primeira_vez")
         um, dois = (x.replace(" FROM leads", ", rowid AS _r FROM leads", 1) for x in (um, dois))
         cols = self._SQL_LEADS[len("SELECT "):self._SQL_LEADS.index(" FROM ")]
-        sql = ("SELECT " + cols + " FROM (" + um + " AND data GLOB ? AND data >= ? UNION ALL " + dois +
+        sql = ("SELECT " + cols + " FROM (" + um + " AND data GLOB ? AND data >= ? UNION ALL " + dois +  # nosec B608 - só textos fixos
                " AND (data IS NULL OR NOT (data GLOB ?)) AND primeira_vez >= ?) ORDER BY primeira_vez DESC, _r")  # empate: ordem de chegada
         return sql, (lambda desde_: (_DATA_OK, str(desde_)[:10], _DATA_OK, str(desde_)[:10]))
 
