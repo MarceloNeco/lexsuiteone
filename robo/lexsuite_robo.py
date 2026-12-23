@@ -515,7 +515,7 @@ def cmd_radar(a):
     try:
         com_hora = estado.aviso  # janela preta com a hora e andamento para a tela (barra de progresso)
         situacao = radar.executar(cfg, banco, com_hora, AQUI, dias=a.dias, sem_cnpj=a.sem_cnpj, pasta_diag=pasta_diag, versao=VERSAO,
-                                  caminho_config=a.config, origem=estado.origem, parar=estado.parar)
+                                  caminho_config=a.config, origem=estado.origem, parar=estado.parar, plano=estado.definir_plano)
         estado.terminar(situacao)
         if cfg["radar"].get("avisar_ao_terminar", True):
             from lexsuite import agendar, app
@@ -569,6 +569,12 @@ def cmd_radar(a):
             rotulo = ("leitura pela tela" if getattr(a, "origem", None) else "leitura agendada") if causa == "erro_do_programa" else "leitura: fora do Brasil"
             conta.registrar_erro(cfg, VERSAO, rotulo, traceback.format_exc()[-1800:])
         raise SystemExit("  " + causas.mensagem(causa) + "\n  (detalhe: " + f"{e.__class__.__name__}: {e}"[:300] + ")")
+
+
+def cmd_estatisticas(a):
+    """0.7.57: busca das estatísticas dos meses anteriores em processo à parte (a tela abre e acompanha)."""
+    from lexsuite import app as _app
+    _app.processo_estatisticas(AQUI, carregar_config(os.path.join(AQUI, "config.json")), a.pai)
 
 
 def cmd_atualizar(a):
@@ -731,6 +737,9 @@ def main(argv=None):
     s.add_argument("--agendado", action="store_true", help="leitura disparada pela tarefa do Windows (mostra o aviso de horário perdido)")
     s.add_argument("--origem", help="0.7.56: quem pediu a leitura (a tela abre a leitura do botão em processo à parte)")
     s.set_defaults(f=cmd_radar)
+    s = sub.add_parser("estatisticas", help="0.7.57: busca das estatísticas dos meses anteriores (aberta pela tela, em processo à parte)")
+    s.add_argument("--pai", type=int, help="processo da tela: se ele terminar, a busca para")
+    s.set_defaults(f=cmd_estatisticas)
     s = sub.add_parser("app", help="abre a tela do Radar no navegador (escolher tribunais, rodar, ver a lista)")
     s.add_argument("--porta", type=int, help="porta local (padrão: a do config.json ou 8765)")
     s.add_argument("--sem-navegador", action="store_true", help="não abrir o navegador sozinho")

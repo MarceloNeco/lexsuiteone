@@ -73,7 +73,7 @@ class Configuracoes0743(unittest.TestCase):
 
     def test_so_a_carga_mais_nova_vale(self):
         self.assertIn("meu_ = ++seqCarga", HTML)
-        self.assertIn("if (meu_ !== seqCarga) return ultimaCarga;", HTML)
+        self.assertIn("if (meu_ !== seqCarga) return ultimaCarga === minha_ ? undefined : ultimaCarga;", HTML)
 
     def test_tela_fica_com_o_que_foi_salvo(self):
         self.assertIn('"avisar_ao_terminar", "abrir_em_aba"', HTML)  # 0.7.46: + area_logada_por_pedido

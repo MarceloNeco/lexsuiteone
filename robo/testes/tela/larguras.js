@@ -61,7 +61,7 @@ const [porta, OUT] = [process.argv[2] || '8781', process.argv[3] || '.'];
   for (const [nome, vp] of [['notebook', { viewport: { width: 1366, height: 768 } }], ['celular', devices['iPhone 14']]]) {
     const ctx = await b.newContext(Object.assign({ colorScheme: 'dark' }, vp));  // "Igual ao sistema" com o Windows no escuro
     const p = await ctx.newPage(); await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1300);
-    await p.click('.dgo-aone-x').catch(() => {}); await p.click('#b-menu'); await p.waitForTimeout(500);
+    await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {}); await p.click('#b-menu'); await p.waitForTimeout(500);
     const ruins = await p.evaluate(() => {
       const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
       const lum = c => { const f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -94,7 +94,7 @@ const [porta, OUT] = [process.argv[2] || '8781', process.argv[3] || '.'];
   for (const tema of ['claro', 'escuro']) {
     const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
     await ctx.addInitScript((tm) => { try { localStorage.setItem('lexsuite:tema', tm); localStorage.setItem('lexsuite:mais-filtros', '1'); } catch (e) {} }, tema);
-    const p = await ctx.newPage(); await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1500); await p.click('.dgo-aone-x').catch(() => {});
+    const p = await ctx.newPage(); await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1500); await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {});
     const ruins = new Set();
     for (const acao of [() => p.click('#v-lista'), () => p.click('#v-painel'), () => p.evaluate(() => scrollTo(0, 900)), () => p.click('#b-config'),
       async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(300); await p.click('#b-perfil'); }]) {
@@ -105,7 +105,7 @@ const [porta, OUT] = [process.argv[2] || '8781', process.argv[3] || '.'];
   }
   // teste do dono (0.7.30; 0.7.33: o menu abre pelo primeiro item, hoje Destaques e exclusões): Configurações pelo menu ☰ abre em janela, rola com a roda do mouse, e o (?) abre na frente
   { const ctx = await b.newContext({ viewport: { width: 1366, height: 700 } }); const p = await ctx.newPage();
-    await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1300); await p.click('.dgo-aone-x').catch(() => {});
+    await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1300); await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {});
     await p.click('#b-menu'); await p.waitForTimeout(400); await p.locator('.gv-item', { hasText: /^Destaques e exclusões/ }).first().click(); await p.waitForTimeout(700);
     await p.mouse.move(683, 450); await p.mouse.wheel(0, 600); await p.waitForTimeout(400);
     const y = await p.evaluate(() => document.getElementById('config').scrollTop); const pag = await p.evaluate(() => document.getElementById('config').classList.contains('pagina'));
@@ -115,9 +115,13 @@ const [porta, OUT] = [process.argv[2] || '8781', process.argv[3] || '.'];
     ok(z === 'na frente', `o (?) da Configuração abre na frente da janela (${z})`); await ctx.close(); }
   // 0.7.39 (revisão da Operação): motivo de 200 caracteres nas empresas excluídas não alarga a janela (360 e 1366 px); ▸ e ✎
   for (const w of [360, 1366]) { const ctx = await b.newContext({ viewport: { width: w, height: 800 } }); const p = await ctx.newPage();
-    await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1300); await p.click('.dgo-aone-x').catch(() => {});
+    await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1300); await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {});
     await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); });
-    await p.click('#b-config'); await p.waitForTimeout(500); await p.evaluate(() => { document.querySelector('.rg-exc-det').open = true; });
+    await p.click('#b-config'); await p.waitForTimeout(500);
+    // 0.7.57: endereço de pasta comprido (sem espaço para quebrar) não alarga a janela em tela estreita
+    const pc = await p.evaluate(() => { document.querySelector('#c-pasta-cartoes small').textContent = 'Programa e planilhas juntos em C:\\Users\\NomeDeUsuarioBemCompridoFicticio\\Documentos_do_Escritorio_Ficticio\\LexSuiteONE'; const c = document.getElementById('config'); return [c.scrollWidth, c.clientWidth]; });
+    ok(pc[0] <= pc[1] + 1, `${w}px: endereço de pasta comprido quebra a linha e não alarga Configurações (${pc.join('/')})`);
+    await p.evaluate(() => { document.querySelector('.rg-exc-det').open = true; });
     await p.locator('#c-regras input[placeholder^="CNPJ, CPF"]').fill('Empresa Ficticia Motivo Longo Ltda'); await p.locator('#c-regras input[placeholder^="Motivo"]').fill('motivo '.repeat(40).slice(0, 200));
     await p.locator('#c-regras button', { hasText: 'Acrescentar' }).click(); await p.waitForTimeout(600);
     const r = await p.evaluate(() => { const c = document.getElementById('config'); const ln = [...document.querySelectorAll('.rg-exc-linha')].find(l => /Motivo Longo/.test(l.textContent)); return { larg: Math.round(c.getBoundingClientRect().width), sw: c.scrollWidth, cw: c.clientWidth, mais: ln && !ln.querySelector('.rg-exc-mais').hidden, lapis: !!(ln && ln.querySelector('.rg-exc-lapis')), rem: ln && ln.querySelector('.fs-apagar').textContent }; });
@@ -131,7 +135,7 @@ const [porta, OUT] = [process.argv[2] || '8781', process.argv[3] || '.'];
     for (const aba of ['lista', 'painel']) { await p.click('#v-' + aba); await p.waitForTimeout(400); const r = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]); ok(r[0] <= r[1] + 1, `320px en/${aba}: nada sai da tela (${r[0]} de ${r[1]})`); }
     await ctx.close(); }
   { const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } }); const p = await ctx.newPage();
-    await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1300); await p.click('.dgo-aone-x').catch(() => {});
+    await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1300); await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {});
     const h = await p.evaluate(() => Math.round(document.getElementById('bloco-leitura').getBoundingClientRect().height)); ok(h <= 72, `faixa de leitura baixa no notebook (${h} px; 0.7.39: até 72)`);
     await p.click('#v-painel'); await p.waitForTimeout(500);
     const card = p.locator('.grade-graf > *', { hasText: /Situação no escritório|Status at the firm/ }).first();
@@ -147,7 +151,7 @@ const [porta, OUT] = [process.argv[2] || '8781', process.argv[3] || '.'];
     await ctx.route('**/dados*', async r => { const resp = await r.fetch(); const j = await resp.json();
       const ufs = ['SP', 'RJ', 'MG', 'PR', 'SC', 'RS', 'BA', 'PE', 'CE', 'GO', 'DF', 'ES'];
       (j.itens || []).forEach((i, k) => { i.empresa = Object.assign({}, i.empresa || {}, { uf: k % 5 === 4 ? '' : ufs[k % ufs.length] }); }); await r.fulfill({ response: resp, json: j }); });  // segunda revisão da 0.7.32: 1 em cada 5 sem estado (sem CNPJ)
-    const p = await ctx.newPage(); await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1300); await p.click('.dgo-aone-x').catch(() => {});
+    const p = await ctx.newPage(); await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1300); await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {});
     await p.click('#v-painel'); await p.waitForTimeout(500);
     const kpi = () => p.evaluate(() => Number((document.querySelector('.kpi') || {}).innerText.replace(/\D+/g, ' ').trim().split(' ')[0]));
     const antes = await kpi();
