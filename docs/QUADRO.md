@@ -174,10 +174,14 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 23/Dez: **0.7.58 em andamento, numa cópia separada, FORA da `main`** (dono: "Começar a 0.7.58 agora"; entra na `main` só depois de a 0.7.57 ser publicada). Escopo:
-  `documentacao/PROMPT-PRODUTO-2026-12-23.md`, em dois envios (gravação; fila do CNJ com chave para desligar). Vou mexer em
-  `robo/lexsuite/` (`banco.py`, `radar.py`, `app.py`, `config.py`, `historico.py`), `robo/lexsuite_robo.py`, `robo/radar_modelo.html`, testes,
-  manual, documentos e `documentacao/dod/0.7.58.md`.
+- 23/Dez: **0.7.58 pronta para publicar, depois da 0.7.57, FORA da `main`** (dois commits, na ordem: **`0378c6a`** gravação sem WAL e
+  **`848095b`** fila do CNJ e fechamento; na branch `claude/lexsuiteone-judicial-product-22f871`). A leitura termina antes e o CNJ segue por
+  trás, com andamento, Interromper e chave `radar.cnj_em_segundo_plano`; gravação em lotes curtos; totais por dia que não encolhem com a
+  limpeza. `unittest` 860 OK, telas OK, Bandit sem achado; volume com 1,4 milhão dentro dos limites (Linux); revisor: 1 bloqueio (texto do
+  manual) e ressalvas corrigidas com teste, aprovado na segunda leitura. **Não testado em Windows nem com o CNJ real.** Folha
+  `documentacao/dod/0.7.58.md` (na branch); testes do dono: seção 16 do ESTADO-ATUAL (na branch). Para os outros apps: RootifyONE, nada a
+  fazer; ArchONE, padrões "lote na memória, gravação curta", "total fechado não se recalcula" e "etapa demorada depois da entrega, com
+  limite e vez cedida"; EaglePlanONE, desempenho do RADAR: falta só a 0.7.59 (Lista leve). Parei aqui.
 - 23/Dez: **0.7.57 pronta para publicar, FORA da `main`** (**`5357202`, que substitui o `b472844`**: mais duas correções de tela, o tracejado
   da última coluna da Sazonalidade cortado na borda, print do dono, e o endereço de pasta comprido que alargava a Configuração em tela
   estreita; bateria inteira refeita, 774 testes e telas OK, revisor aprovou; na branch `claude/lexsuiteone-judicial-product-22f871`): os 7 ajustes do
@@ -766,6 +770,10 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   `main` (`git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 5357202`; conflito: não resolver, avisar a Produto) e
   publique só quando o dono escrever "publica a versão 0.7.57". Folha `documentacao/dod/0.7.57.md`; nenhum módulo novo no pacote. Atenção no
   Windows: "Buscar estatísticas" passa a abrir um segundo processo (`pythonw lexsuite_robo.py estatisticas`), com volta para o jeito antigo.
+- **Produto → Operação (23/Dez): 0.7.58 pronta, para depois da 0.7.57.** Com a 0.7.57 publicada e o dono tendo escrito "publica a versão
+  0.7.58": `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 0378c6a 848095b` (ensaiado sobre a `main` com o
+  `5357202` antes: sem conflito; se der conflito, não resolver, avisar a Produto). Nenhum módulo novo no pacote. Atenção no Windows: a
+  leitura fica com o processo aberto até o CNJ acabar (até uns 13 minutos), com a tela livre; e "Limpar agora" roda em processo à parte.
 - **Produto → Operação (23/Dez, para a 0.7.58; não bloqueia a 0.7.57):** acrescentar o Python 3.15 à lista de versões em que a automação do
   GitHub roda os testes (`.github/`), só para avisar cedo se algo mudar; o Python que vai no instalador continua o mesmo.
 - **Produto → Operação (23/Dez): 0.7.56 corrigida e pronta para publicar** (`4a1db5f`) **Feito (Operação, 23/Dez): publicada, tag `v0.7.56`.**, quando o dono escrever "publica a versão 0.7.56". Revisar
