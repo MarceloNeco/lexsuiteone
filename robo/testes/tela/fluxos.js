@@ -15,7 +15,7 @@ async function abrirPagina(b, initScript) {
   if (initScript) await p.addInitScript(initScript);
   await p.goto(URL_);
   await p.waitForFunction(() => document.getElementById('carregando').hidden, null, { timeout: 30000 });
-  await p.click('.dgo-aone-x').catch(() => {});
+  await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {});
   await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); });
   return p;
 }
@@ -596,7 +596,7 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
     await p.waitForFunction(() => document.getElementById('carregando').hidden && document.querySelectorAll('#lista article.item').length > 0, null, { timeout: 15000 }).catch(() => {});
     const t30 = await totalLista(p);
     confere(n >= 2 && t30 > 0, 'Banco ocupado ao abrir: a tela tenta de novo sozinha e abre (' + n + ' pedidos, ' + t30 + ' processos)');
-    await p.click('.dgo-aone-x').catch(() => {}); await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); });
+    await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {}); await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); });
     cheio = true;
     await p.evaluate(() => { const s = document.getElementById('periodo'); s.value = '90'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await espera(1500);
     const oc = await p.evaluate(() => document.getElementById('estado').textContent);
@@ -649,7 +649,7 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
       for (const c of ['rodar', 'fila/cancelar', 'estatisticas/pedir', 'estatisticas/ler', 'config'])
         await p.route('**/' + c, r => { if (r.request().method() !== 'POST') return r.continue(); pedidos.push([c, JSON.parse(r.request().postData() || '{}')]); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, na_fila: c === 'estatisticas/pedir' ? 5 : true }) }); });
       await p.goto(URL_); await p.waitForFunction(() => document.getElementById('carregando').hidden, null, { timeout: 30000 });
-      await p.click('.dgo-aone-x').catch(() => {}); await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); }); await espera(500);
+      await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {}); await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); }); await espera(500);
       return p;
     };
     const texto = (p, s) => p.evaluate(x => { const e = document.querySelector(x); return e ? e.innerText : ''; }, s);
@@ -748,6 +748,22 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
     p = await abrir(() => { try { localStorage.setItem('lexsuite:visao', 'painel'); localStorage.setItem('lexsuite:saz-separar', 'nada'); } catch (e) {} });
     const folga = await p.evaluate(() => { const g = [...document.querySelectorAll('#graficos .graf')].find(x => /sazonalidade/i.test(x.innerText)), q = g.querySelector('.colunas').getBoundingClientRect(), r = [...g.querySelectorAll('.col.incompleto .pe')].map(x => x.getBoundingClientRect()); return [r.length, Math.round(r[0].left - q.left - 4), Math.round(q.right - r[r.length - 1].right - 4)]; });
     confere(folga[0] === 12 && folga[1] >= 0 && folga[2] >= 0, '0.7.57: o tracejado da primeira e da última coluna não é cortado (colunas, folga à esquerda e à direita: ' + folga.join(', ') + ')'); await p.close();
+
+    // g) 0.7.58: a contagem dos processos guardados só é pedida quando a pessoa abre o Armazenamento ou o Arquivo
+    mudar = null; estado = null;
+    { p = await abrir(); const ped = []; p.on('request', r => { if (/\/armazenamento$/.test(r.url())) ped.push(1); }); await espera(600);
+      confere(ped.length === 0, '0.7.58: a Lista abre sem contar os processos guardados');
+      await p.click('#b-config'); await p.waitForFunction(() => /\d+ processos guardados/.test(document.getElementById('c-arm').innerText), null, { timeout: 5000 }).catch(() => {});
+      confere(/Dados do programa \(\d+ processos guardados\)/.test(await p.evaluate(() => document.getElementById('c-arm').innerText)) && ped.length === 1, '0.7.58: o Armazenamento conta ao abrir, uma vez só (' + ped.length + ')');
+      const pc = await p.evaluate(() => document.getElementById('c-info').innerText);
+      confere(/SQLite \d+\.\d+/.test(pc) && /Python \d+\.\d+/.test(pc), '0.7.58: Sobre este computador mostra as versões');
+      await p.evaluate(() => { const d = document.getElementById('cnj-numeros'); d.open = true; }); await espera(900);
+      const nq = await p.evaluate(() => document.getElementById('cnj-numeros').innerText);
+      confere(/nunca consultado|achado|aguardando/.test(nq) && !/\d{7}-\d{2}/.test(nq), '0.7.58: números do CNJ sem nenhum processo (' + nq.replace(/\n/g, ' / ').slice(0, 200) + ')');
+      await p.keyboard.press('Escape'); await espera(400); await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); });
+      await p.evaluate(() => [...document.querySelectorAll('button')].find(x => /^Arquivo/.test(x.innerText.trim()) && x.offsetParent).click()); await p.waitForFunction(() => /^\d[\d.]* processos guardados desde/.test(document.getElementById('arquivo-info').innerText), null, { timeout: 6000 }).catch(() => {});
+      confere(/^\d[\d.]* processos guardados desde \d/.test(await texto(p, '#arquivo-info')), '0.7.58: o Arquivo mostra a contagem (' + (await texto(p, '#arquivo-info')).slice(0, 90) + ')');
+      confere(p._erros.length === 0, '0.7.58 g: nenhum erro ' + p._erros.join(' | ')); await p.close(); }
   }
 
   await b.close();

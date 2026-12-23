@@ -123,3 +123,54 @@ def relatorio_radar(leads, amostras=40, agora=None, semente=7):
     for l in leads:
         l.pop("_pistas", None)
     return "\n".join(s)
+
+
+# --- 0.7.58: números para o suporte (só contagens e nomes de tribunal; nada de processo, empresa ou pessoa) ---
+
+_ESTADO_CNJ = {"ok": "achado", "aguardando": "aguardando", "nao_encontrado": "não encontrado", "falhou": "falhou"}
+_FAIXAS_DIAS = ((0, "no mesmo dia"), (3, "1 a 3"), (7, "4 a 7"), (15, "8 a 15"), (30, "16 a 30"), (10 ** 9, "mais de 30"))
+_FAIXAS_TENTATIVAS = ((1, "0 ou 1"), (3, "2 a 3"), (10, "4 a 10"), (10 ** 9, "mais de 10"))
+
+
+def _faixa(n, faixas):
+    return next(nome for teto, nome in faixas if n <= teto)
+
+
+def fila_do_cnj(banco):
+    """A fila do CNJ: quantos processos por estado e por tribunal, dias entre o programa ver o processo e o CNJ responder, tentativas
+    dos que ainda faltam e causas das falhas."""
+    d = {"por_estado": {}, "por_tribunal": {}, "dias_ate_achar": {}, "tentativas": {}, "causas": {}}
+
+    def somar(onde, chave, n):
+        onde[chave] = onde.get(chave, 0) + n
+    # um agrupamento só: a tabela é lida uma vez, e o resto sai das contagens
+    for trib, estado, causa, tent, dias, n in banco.con.execute(
+            "SELECT coalesce(l.tribunal, ''), f.estado, coalesce(f.causa, ''), coalesce(f.tentativas, 0), CASE WHEN f.estado = 'ok' THEN "
+            "CAST(julianday(substr(f.ok_em, 1, 10)) - julianday(substr(l.primeira_vez, 1, 10)) AS INTEGER) END, count(*) "
+            "FROM leads l LEFT JOIN fontes f ON f.processo = l.processo AND f.fonte = 'cnj' WHERE coalesce(l.fora_criterio, 0) = 0 "
+            "GROUP BY 1, 2, 3, 4, 5"):
+        nome = "nunca consultado" if estado is None else "não se aplica" if causa == "não se aplica" else _ESTADO_CNJ.get(estado, "outro")
+        somar(d["por_estado"], nome, n)
+        somar(d["por_tribunal"].setdefault(trib, {}), nome, n)
+        if nome == "achado" and dias is not None:
+            somar(d["dias_ate_achar"], _faixa(max(0, dias), _FAIXAS_DIAS), n)
+        if estado not in (None, "ok"):
+            somar(d["tentativas"], _faixa(tent, _FAIXAS_TENTATIVAS), n)
+            if causa:
+                somar(d["causas"], causa, n)
+    return d
+
+
+def linhas_do_programa(caminho_db, fila=None):
+    """As linhas do relatório: versões, banco e, se pedida, a fila do CNJ."""
+    from . import computador
+    p = computador.programa(caminho_db)
+    junta = lambda x: "; ".join(f"{k}: {v}" for k, v in x.items()) or "nada"
+    linhas = [f"Sistema {p['sistema']} · Python {p['python']} · SQLite {p['sqlite']}",
+              f"Banco: modo {p['banco_modo'] or 'sem arquivo'}, {p['banco_bytes'] // 1048576} MB"]
+    if fila:
+        linhas += ["Fila do CNJ: " + junta(fila["por_estado"])]
+        linhas += [f"  {t or 'sem tribunal'}: {junta(e)}" for t, e in sorted(fila["por_tribunal"].items())]
+        linhas += ["Dias até o CNJ responder: " + junta(fila["dias_ate_achar"]), "Tentativas dos que faltam: " + junta(fila["tentativas"]),
+                   "Causas das falhas: " + junta(fila["causas"])]
+    return linhas
