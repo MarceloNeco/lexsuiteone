@@ -638,6 +638,113 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
     await p3.close();
   }
 
+  // 0.7.57 (diagnóstico de 23/Dez): trocar de tribunal durante a leitura, tela vazia com o motivo, fila, etapas e Interromper alinhado
+  {
+    let estado = null, mudar = null; const pedidos = [];
+    const abrir = async (ini, larg) => {
+      const p = await b.newPage({ viewport: { width: larg || 1366, height: 900 } }); p._erros = []; p.on('pageerror', e => p._erros.push(String(e)));
+      if (ini) await p.addInitScript(ini);
+      await p.route('**/dados*', async r => { const resp = await r.fetch(); const j = await resp.json(); if (mudar) mudar(j); if (j.app && estado) j.app.estado = estado; r.fulfill({ response: resp, body: JSON.stringify(j) }); });
+      await p.route('**/estado', async r => { const resp = await r.fetch(); const j = await resp.json(); r.fulfill({ response: resp, body: JSON.stringify(estado ? Object.assign(j, estado) : j) }); });
+      for (const c of ['rodar', 'fila/cancelar', 'estatisticas/pedir', 'estatisticas/ler', 'config'])
+        await p.route('**/' + c, r => { if (r.request().method() !== 'POST') return r.continue(); pedidos.push([c, JSON.parse(r.request().postData() || '{}')]); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, na_fila: c === 'estatisticas/pedir' ? 5 : true }) }); });
+      await p.goto(URL_); await p.waitForFunction(() => document.getElementById('carregando').hidden, null, { timeout: 30000 });
+      await p.click('.dgo-aone-x').catch(() => {}); await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); }); await espera(500);
+      return p;
+    };
+    const texto = (p, s) => p.evaluate(x => { const e = document.querySelector(x); return e ? e.innerText : ''; }, s);
+
+    // a) o filtro guardado de um tribunal que saiu da leitura não esconde a Lista; o filtro mostra os escolhidos
+    mudar = j => { j.itens = (j.itens || []).filter(i => i.tribunal === 'TRT2'); j.app.config.tribunais = ['TRT2', 'TRT15']; };
+    let p = await abrir(() => { try { if (sessionStorage.getItem('x')) return; sessionStorage.setItem('x', '1'); localStorage.setItem('lexsuite:visao', 'lista'); localStorage.setItem('lexsuite:filtro-atual', JSON.stringify({ F: { trib: ['TRT9'], uf: ['SP'] } })); localStorage.setItem('lexsuite:filtros', JSON.stringify({ 'Meu TRT9': { F: { trib: ['TRT9'] } } })); } catch (e) {} });
+    confere(await p.evaluate(() => document.querySelectorAll('#lista article.item').length > 0), '0.7.57: o tribunal que saiu da leitura sai do filtro (a Lista não fica vazia)');
+    confere(!/TRT9/.test(await texto(p, '#f-trib > button')), '0.7.57: filtro Tribunais sem o TRT9 ("' + await texto(p, '#f-trib > button') + '")');
+    confere(await p.evaluate(() => /TRT9/.test(localStorage.getItem('lexsuite:filtros'))), '0.7.57: filtro salvo com nome não muda');
+    confere(await p.evaluate(() => /SP/.test(localStorage.getItem('lexsuite:filtro-atual'))), '0.7.57: os outros filtros continuam');
+    await p.click('#f-trib > button'); await espera(300);
+    const ops = await p.evaluate(() => [...document.querySelectorAll('#f-trib .multi-lista label')].map(x => x.innerText.replace(/\s+/g, ' ').trim()));
+    confere(ops.length === 2 && /TRT2 /.test(ops[0]) && /TRT15 0/.test(ops[1]), '0.7.57: o filtro mostra os tribunais escolhidos, mesmo com 0 (' + ops.join(' | ') + ')');
+    await p.evaluate(() => { document.body.click(); [...document.querySelectorAll('button')].find(x => x.offsetParent && x.textContent.trim() === 'Painel').click(); }); await espera(700);
+    const pt = await p.evaluate(() => [...document.querySelectorAll('.pp-trib button')].map(x => x.textContent));
+    confere(pt.join(' ') === 'Todos TRT2 TRT15', '0.7.57: no Painel, os tribunais escolhidos ficam à vista mesmo sem processo no período (' + pt.join(' ') + ')');
+    confere(p._erros.length === 0, '0.7.57 a: nenhum erro ' + p._erros.join(' | ')); await p.close();
+
+    // b) tela vazia: diz quais tribunais ainda não foram lidos e deixa ler
+    mudar = j => { j.itens = []; j.nunca_lidos = ['TRT2', 'TRT15']; j.app.config.tribunais = ['TRT2', 'TRT15']; };
+    estado = { rodando: true, progresso: 20, etapa: 'diarios', tribunais: ['TRT9'], gravados: 0, inicio: '2026-12-23T10:00:00', mensagens: [], fila: {} };
+    p = await abrir(() => { try { localStorage.setItem('lexsuite:visao', 'lista'); } catch (e) {} }); await espera(1800);
+    const vazio1 = await texto(p, '.vazio-lista'); estado = Object.assign({}, estado, { fila: { leitura: { tribunais: ['TRT2', 'TRT15'] } } }); await espera(2600);
+    const vazio2 = await texto(p, '.vazio-lista'); estado = Object.assign({}, estado, { fila: {} }); await espera(2600);
+    confere(/Ler em seguida/.test(vazio1) && !/Ler em seguida/.test(vazio2) && /Ler em seguida/.test(await texto(p, '.vazio-lista')), '0.7.57: a tela vazia acompanha a fila (' + [vazio1, vazio2].join(' / ').replace(/\n+/g, ' ') + ')');
+    confere(p._erros.length === 0, '0.7.57 b: nenhum erro ' + p._erros.join(' | ')); await p.close(); estado = null;
+    for (const v of ['painel', 'lista']) {
+      p = await abrir('try { localStorage.setItem("lexsuite:visao", "' + v + '"); } catch (e) {}');
+      const vz = await p.evaluate(() => { const x = [...document.querySelectorAll('.vazio-lista')].find(e => e.offsetParent); return x ? { t: x.innerText, b: [...x.querySelectorAll('button')].map(y => y.textContent) } : { t: '', b: [] }; });
+      confere(/TRT2 e TRT15 ainda não foram lidos neste computador/.test(vz.t) && vz.b.length === 1, '0.7.57: ' + v + ' vazio diz os tribunais nunca lidos e tem o botão (' + vz.t + ')');
+      confere(await p.evaluate(() => !document.getElementById('f-trib').hidden), '0.7.57: ' + v + ' vazio: o filtro Tribunais continua à vista');
+      await p.close();
+    }
+
+    // c) durante a leitura: o que ELA cobre, etapa, tempo, processos já gravados, e a próxima na fila
+    mudar = j => { j.app.config.tribunais = ['TRT2', 'TRT15']; };
+    estado = { rodando: true, progresso: 62, etapa: 'cnj', faltam_min: 4, tribunais: ['TRT9'], gravados: 16081, inicio: '2026-12-23T10:00:00', mensagens: [{ hora: '10:01', texto: 'Consultando o CNJ: 40 de 600…' }], fila: {} };
+    p = await abrir(() => { try { localStorage.setItem('lexsuite:visao', 'lista'); } catch (e) {} }); await espera(1800);
+    let es = await texto(p, '#estado');
+    confere(/TRT9/.test(es) && /Etapa 3 de 5/.test(es) && /aprox\. 4 min/.test(es), '0.7.57: a faixa diz o tribunal desta leitura, a etapa e o tempo (' + es.replace(/\n/g, ' ') + ')');
+    confere(/16\.081 processos novos/.test(es), '0.7.57: os processos já gravados aparecem antes do fim');
+    confere(/TRT2 e TRT15/.test(es) && /próxima leitura/.test(es), '0.7.57: a faixa diz que TRT2 e TRT15 ficam para a próxima leitura');
+    const cargas = []; p.on('request', r => { if (/\/dados/.test(r.url())) cargas.push(r.url()); });
+    await espera(4500); confere(cargas.length === 0, '0.7.57: a tela não muda sozinha durante a leitura');
+    confere(!/Mostrar/.test(es), '0.7.57: sem "Mostrar" quando a Lista não mostra os tribunais desta leitura');
+    estado = Object.assign({}, estado, { tribunais: ['TRT9', 'TRT2'] }); await espera(2600);
+    await p.evaluate(() => [...document.querySelectorAll('#estado button')].find(x => x.textContent === 'Mostrar').click()); await espera(1500);
+    confere(cargas.length === 1, '0.7.57: "Mostrar" traz os processos novos'); estado = Object.assign({}, estado, { tribunais: ['TRT9'] }); await espera(2600);
+    await p.evaluate(() => [...document.querySelectorAll('#estado button')].find(x => /Ler em seguida/.test(x.textContent)).click()); await espera(400);
+    confere(pedidos.some(x => x[0] === 'rodar' && x[1].em_seguida === true), '0.7.57: "Ler em seguida" põe a próxima leitura na fila');
+    estado = Object.assign({}, estado, { fila: { leitura: { tribunais: ['TRT2', 'TRT15'] }, estatisticas: { quando: 'x' } }, faltam_min: null }); await espera(2600);
+    es = await texto(p, '#estado');
+    confere(/Na fila: TRT2, TRT15/.test(es) && /Na fila: estatísticas/.test(es) && !/aprox/.test(es), '0.7.57: a faixa mostra a fila; sem tempo calculado, não mostra tempo');
+    await p.evaluate(() => [...document.querySelectorAll('#estado button')].find(x => /Cancelar/.test(x.textContent)).click()); await espera(300);
+    confere(pedidos.some(x => x[0] === 'fila/cancelar' && x[1].item === 'leitura'), '0.7.57: dá para cancelar o que está na fila');
+    await p.click('#b-trib'); await espera(500);
+    const sr = await p.evaluate(() => ({ t: document.getElementById('b-salvar-rodar').textContent, d: document.getElementById('b-salvar-rodar').disabled }));
+    confere(sr.t === 'Salvar e ler em seguida' && !sr.d, '0.7.57: durante a leitura, o botão é "Salvar e ler em seguida" (' + sr.t + ')');
+    const cab = await p.evaluate(() => [...document.querySelectorAll('#estado .linha-leitura')].filter(x => /Etapa|aprox/.test(x.innerText)).length + '|' + document.querySelector('#estado .andando').innerText);
+    confere(!/Etapa|aprox/.test(cab.split('|')[1]), '0.7.57: a etapa e o tempo não ficam na linha que corta o texto (' + cab + ')');
+    confere(p._erros.length === 0, '0.7.57 c: nenhum erro ' + p._erros.join(' | ')); await p.close();
+
+    // d) Interromper na mesma linha e altura dos outros botões
+    for (const w of [1366, 1920]) {
+      p = await abrir(null, w); await espera(1800);
+      const q = await p.evaluate(() => ['#estado button.perigo', '#b-trib', '#b-rodar'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.top + r.height / 2), Math.round(r.height)]; }));
+      confere(q.every(x => Math.abs(x[0] - q[1][0]) <= 1 && Math.abs(x[1] - q[1][1]) <= 1), '0.7.57: Interromper alinhado em ' + w + ' px (' + JSON.stringify(q) + ')');
+      await p.close();
+    }
+
+    // e) "Buscar estatísticas" durante a leitura entra na fila
+    p = await abrir(() => { try { localStorage.setItem('lexsuite:visao', 'painel'); } catch (e) {} }); await espera(1800); pedidos.length = 0;
+    await p.evaluate(() => [...document.querySelectorAll('#graficos button')].find(x => x.textContent === 'Buscar estatísticas').click()); await espera(1200);
+    confere(pedidos.some(x => x[0] === 'estatisticas/pedir' && x[1].em_seguida) && pedidos.some(x => x[0] === 'estatisticas/ler' && x[1].em_seguida), '0.7.57: "Buscar estatísticas" durante a leitura entra na fila');
+    confere(/começa quando a leitura do Diário terminar/.test(await p.evaluate(() => document.getElementById('graficos').innerText)), '0.7.57: o cartão diz quando a busca começa');
+    confere(p._erros.length === 0, '0.7.57 e: nenhum erro ' + p._erros.join(' | ')); await p.close();
+
+    // f) Sazonalidade (dono, 23/Dez): mês encerrado que não foi lido até o fim, com tracejado vermelho só no tribunal que falta
+    estado = null;
+    const mes = (m, a2, a15) => ({ mes: m, novas: 90, por_tribunal: { TRT2: 50, TRT15: 40 }, dias_uteis: 20, dias_por_tribunal: { TRT2: 19, TRT15: 19 }, ultimo_util: m + '-28', ate_por_tribunal: { TRT2: m + a2, TRT15: m + a15 } });
+    mudar = j => { j.app.config.tribunais = ['TRT2', 'TRT15']; j.historico = Object.assign(j.historico || {}, { por_mes: [mes('2026-08', '-28', '-28'), mes('2026-09', '-17', '-28'), mes('2026-10', '-17', '-18')] }); };
+    for (const sep of ['trib', 'nada']) {
+      p = await abrir('try { localStorage.setItem("lexsuite:visao", "painel"); localStorage.setItem("lexsuite:saz-separar", "' + sep + '"); } catch (e) {}');
+      const sz = await p.evaluate(() => { const g = [...document.querySelectorAll('#graficos .graf')].find(x => /sazonalidade/i.test(x.innerText)); return { cols: [...g.querySelectorAll('.colunas .col')].map(c => [c.classList.contains('incompleto') ? 1 : 0, c.querySelectorAll('.pe i.incompleto').length]), d: [...g.querySelectorAll('.colunas .col')].map(c => c.getAttribute('data-dica')), txt: g.innerText }; });
+      confere(JSON.stringify(sz.cols) === (sep === 'trib' ? '[[0,0],[0,1],[1,0]]' : '[[0,0],[1,0],[1,0]]'), '0.7.57: tracejado vermelho no mês incompleto, separar por ' + sep + ' ' + JSON.stringify(sz.cols));
+      confere(/TRT2 lido até 17\/SET\/2026/.test(sz.d[1]) && !/TRT15 lido/.test(sz.d[1]) && !/lido até/.test(sz.d[0]), '0.7.57: a etiqueta diz qual tribunal e até quando (' + sz.d[1].replace(/\n/g, ' / ') + ')');
+      confere(/Tracejado vermelho: .*recomenda-se buscar a estatística retroativamente/.test(sz.txt), '0.7.57: a legenda explica o tracejado vermelho');
+      confere(p._erros.length === 0, '0.7.57 f: nenhum erro ' + p._erros.join(' | ')); await p.close();
+    }
+    mudar = j => { j.app.config.tribunais = ['TRT2', 'TRT15']; j.historico = Object.assign(j.historico || {}, { por_mes: [mes('2026-08', '-28', '-28')] }); };
+    p = await abrir(() => { try { localStorage.setItem('lexsuite:visao', 'painel'); } catch (e) {} });
+    confere(!/Tracejado vermelho/.test(await texto(p, '#graficos')), '0.7.57: sem mês incompleto, a legenda não fala do vermelho'); await p.close();
+  }
+
   await b.close();
   console.log(res.join('\n'));
   console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO OK');

@@ -922,6 +922,11 @@ class Banco:
             saida.append(pub)
         return saida
 
+    def tribunais_lidos(self):
+        """0.7.57: siglas com algum Diário já lido neste computador, mesmo que tenha vindo sem processo (tela vazia com o motivo certo)."""
+        lidos = {t for (t,) in self.con.execute("SELECT DISTINCT tribunal FROM cadernos")}
+        return lidos | {e.get("tribunal") for e in self.execucoes("tentativa", 500) if e.get("leu_ate") or e.get("a_conferir")}
+
     def versao_caderno(self, tribunal, data):
         r = self.con.execute("SELECT versao FROM cadernos WHERE tribunal = ? AND data = ?", (tribunal, data)).fetchone()
         return r[0] if r else None

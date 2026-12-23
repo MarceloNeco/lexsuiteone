@@ -52,6 +52,11 @@ def feriados(ano, extras=()):
     return dias
 
 
+def recesso_forense(d):
+    """0.7.57: dia do recesso forense (20 de dezembro a 6 de janeiro), quando o Diário sai com poucas ou nenhuma publicação."""
+    return (d.month == 12 and d.day >= 20) or (d.month == 1 and d.day <= 6)
+
+
 def dia_util(d, extras=()):
     return d.weekday() < 5 and d not in feriados(d.year, extras)
 
