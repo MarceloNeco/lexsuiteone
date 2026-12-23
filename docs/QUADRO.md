@@ -174,6 +174,10 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 23/Dez: **0.7.58 aprovada pelo dono, ainda não começada**: espera a publicação da 0.7.57 (regra dele). Escopo:
+  `documentacao/PROMPT-PRODUTO-2026-12-23.md`, em dois envios (gravação; fila do CNJ com chave para desligar). Vou mexer em
+  `robo/lexsuite/` (`banco.py`, `radar.py`, `app.py`, `config.py`, `historico.py`), `robo/lexsuite_robo.py`, `robo/radar_modelo.html`, testes,
+  manual, documentos e `documentacao/dod/0.7.58.md`.
 - 23/Dez: **0.7.57 pronta para publicar, FORA da `main`** (`b472844`, na branch `claude/lexsuiteone-judicial-product-22f871`): os 7 ajustes do
   diagnóstico de 23/Dez, estatísticas em processo à parte e o tracejado vermelho da Sazonalidade. Entra na `main` só depois de a 0.7.56
   ser publicada, para não sair no lugar dela. `test_v0757.py` 36; `unittest` 774 OK; `rodar_tudo.sh` TUDO OK; revisor: 4 bloqueios
@@ -1455,6 +1459,9 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
   o dono autoriza um compartimento separado e temporário na VPS da Hostinger (fica em Campinas; nada foi criado).
   **Regra fixada pelo dono: o funcionamento do RADAR nunca é condicionado à VPS nem a servidor da SolverONE**; a VPS é só para teste e
   não recebe dado de cliente nem dado pessoal.
+- **23/Dez (0.7.58, "Pode fazer a 0.7.58"):** lista confirmada, a começar depois de a 0.7.57 estar publicada. Com o CNJ em segundo plano, a
+  **planilha do escritório é gravada em dois momentos**: no fim da leitura e de novo quando o CNJ acabar, se algo mudou. Nesse intervalo
+  podem aparecer processos que o CNJ depois tira da Lista (não são ações novas); o dono foi avisado.
 - **23/Dez (dono, com print da Sazonalidade):** mês encerrado que não foi lido até o fim ganha **tracejado vermelho**, igual ao dourado que
   já existe, sem mudar o layout; com "Separar por: Tribunal", só no pedaço do tribunal que falta; a legenda diz que podem faltar processos
   e recomenda buscar a estatística retroativamente. Entra na 0.7.57.
