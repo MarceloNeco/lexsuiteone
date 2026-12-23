@@ -2334,6 +2334,7 @@ window.LEXSUITE_RADAR = null;
       atu_ok: "Atualizado para a versão {v}. Reiniciando...", atu_nada: "Nada a atualizar: {m}", atu_erro: "Atualização recusada: {m}", per1: "último dia útil até hoje", data_op: "No Diário: {p}", salvos_vazio: "Filtros salvos (0)", salvos_x: "Escolha um filtro salvo para aplicar. Para guardar os filtros de agora, clique em ★ Salvar.", salvar_curto: "★ Salvar", m_todos: "Marcar todos", f_tirar: "Tirar este filtro", pern: "{d} dias", rodar: "Ler o Diário agora", rodando: "Lendo o Diário...",
       aba_regiao: "Por região", aba_uf: "Por estado", todos: "Selecionar todos", todos_ramo: "Selecionar todos ({r})", limpar: "Limpar", escolhidos: "{n} de {k} tribunais escolhidos", salvar: "Salvar", salvar_rodar: "Salvar e ler agora",
       dica: "Cada tribunal publica um diário por dia, de 5 a 150 MB. Dois tribunais levam uns 5 minutos; os 24, de 30 a 60 minutos na primeira vez. O computador precisa estar no Brasil.",
+      preparando_banco: "Preparando o banco de dados para esta versão (só na primeira vez)…",
       ultima: "Última atualização em {q}: {s}", nunca: "Ainda não leu neste computador.", erro: "A leitura parou. {e}", ver_detalhes: "Ver detalhes técnicos", ver_mensagens: "Mensagens anteriores", hist_abrir: "Histórico de leituras", hist_fechar: "Fechar o histórico", hist_vazio: "Nenhuma leitura registrada ainda.", hist_quando: "Quando", hist_origem: "Origem", hist_trib: "Tribunal", hist_dias: "Dias pedidos", hist_resp: "Resposta", hist_causa: "Situação", hist_fez: "O que o programa fez", hist_dur: "Duração", c_ok: "Lido", c_ainda_nao_liberado_3h: "Hoje só às 3h", c_nao_publicado: "Ainda não publicado", c_governo_fora: "Site do CNJ fora do ar", c_bloqueio_fora_do_brasil: "Fora do Brasil", c_sem_internet: "Sem internet", c_erro_do_programa: "Erro do programa", aviso_3h: "O Diário de hoje só fica disponível a partir das 3h da manhã. Li até o último dia já publicado ({d}); nada a fazer.", aviso_tribs: "{n} tribunal(is): {m}", carregando: "Carregando...", falha: "Não consegui falar com o programa. Ele pode ter sido encerrado: abra de novo pelo atalho.",
       f_valor: "Acima de {min}", f_gig: "Sem jurídico próprio provável", trib_todos: "Todos os tribunais", ord_valor: "Maior valor primeiro", ord_hora: "Ordem de chegada", exportar: "Baixar a lista (.csv)",
       mostrando: "Mostrando {a} de {b}", mais: "Mostrar mais {n}", grupo_hora: "{h}, {t}",
@@ -2431,6 +2432,7 @@ window.LEXSUITE_RADAR = null;
       atu_ok: "Updated to version {v}. Restarting...", atu_nada: "Nothing to update: {m}", atu_erro: "Update refused: {m}", per1: "last working day to today", data_op: "In the Court Journal: {p}", salvos_vazio: "Saved filters (0)", salvos_x: "Choose a saved filter to apply it. To keep the current filters, click ★ Save.", salvar_curto: "★ Save", m_todos: "Tick all", f_tirar: "Remove this filter", pern: "{d} days", rodar: "Read the Court Journal now", rodando: "Reading the Court Journal...",
       aba_regiao: "By region", aba_uf: "By state", todos: "Select all", todos_ramo: "Select all ({r})", limpar: "Clear", escolhidos: "{n} of {k} courts chosen", salvar: "Save", salvar_rodar: "Save and read now",
       dica: "Each court publishes one Court Journal a day, 5 to 150 MB. Two courts take about 5 minutes; all 24, 30 to 60 minutes the first time. The computer must be in Brazil.",
+      preparando_banco: "Preparing the database for this version (first time only)…",
       ultima: "Last update at {q}: {s}", nunca: "Not read on this computer yet.", erro: "The reading stopped. {e}", ver_detalhes: "Show technical details", ver_mensagens: "Earlier messages", hist_abrir: "Reading history", hist_fechar: "Close the history", hist_vazio: "No reading recorded yet.", hist_quando: "When", hist_origem: "Source", hist_trib: "Court", hist_dias: "Days requested", hist_resp: "Response", hist_causa: "Status", hist_fez: "What the program did", hist_dur: "Duration", c_ok: "Read", c_ainda_nao_liberado_3h: "Today only after 3 a.m.", c_nao_publicado: "Not published yet", c_governo_fora: "CNJ site down", c_bloqueio_fora_do_brasil: "Outside Brazil", c_sem_internet: "No internet", c_erro_do_programa: "Program error", aviso_3h: "Today\u2019s Court Journal is only available from 3 a.m. I read up to the last published day ({d}); nothing to do.", aviso_tribs: "{n} court(s): {m}", carregando: "Loading...", falha: "Could not reach the program. It may have stopped: open it again from the shortcut.",
       f_valor: "Above {min}", f_gig: "Without likely in-house counsel", trib_todos: "All courts", ord_valor: "Highest value first", ord_hora: "Arrival order", exportar: "Download the list (.csv)",
       mostrando: "Showing {a} of {b}", mais: "Show {n} more", grupo_hora: "{h}, {t}",
@@ -2996,16 +2998,29 @@ window.LEXSUITE_RADAR = null;
   }
   function carregar() {
     $("estado").textContent = t("carregando");
+    if (!APP && MODO === "app") setTimeout(function () {  // 0.7.56: 1ª abertura da versão com muitos processos: cópia e índices levam alguns segundos
+      if (!APP) fetch("/estado", { headers: cabecalhosApp() }).then(function (r) { return r.json(); }).then(function (e) { if (!APP && e.preparando) $("carregando-txt").textContent = t("preparando_banco"); }).catch(function () {});
+    }, 1500);
     // 0.7.30: a 1ª carga usa o período salvo (antes pedia 1 dia)
     var pedido_ = APP ? periodo : 0, ger_ = geracaoCache, meu_ = ++seqCarga;  // 0.7.43 (dono): só a carga mais nova vale
-    return ultimaCarga = fetch("/dados" + (APP ? "?dias=" + diasCarga() : (ultimoMes && MODO === "app" ? "?max=" + ULTIMO_MES : "")), { headers: cabecalhosApp() }).then(function (r) { return r.json(); }).then(function (d) {
+    var minha_ = fetch("/dados" + (APP ? "?dias=" + diasCarga() : (ultimoMes && MODO === "app" ? "?max=" + ULTIMO_MES : "")), { headers: cabecalhosApp() }).then(respostaDados).then(function (d) {
       var dc_ = Number((d.app && d.app.config && d.app.config.dias_na_pagina) || 1); if (!APP && ultimoMes) dc_ = Math.min(dc_, ULTIMO_MES);
       if (ger_ === geracaoCache) cacheDados[pedido_ ? diasCarga() : dc_] = { d: d, t: Date.now() };  // gravou algo no meio: não guarda
       if (meu_ !== seqCarga) return ultimaCarga;  // chegou depois de outra mais nova (ex.: Salvar da Configuração no meio): não volta o que era antes; quem esperava esta espera a nova
       if (pedido_ && d.app && d.app.config) d.app.config.dias_na_pagina = pedido_;  // 0.7.51 (item 16): vale o período pedido, mesmo que o "salvar período" ainda não tenha chegado ao programa
       aplicarDados(d); fimAbertura();
-    }).catch(function () { carregandoPer = 0; fimAbertura(); $("estado").textContent = t("falha"); });
+    }).catch(function (e) {
+      if (meu_ !== seqCarga) return ultimaCarga === minha_ ? undefined : ultimaCarga;
+      if (!e || !e.motivo) { carregandoPer = 0; fimAbertura(); $("estado").textContent = t("falha"); return; }
+      // 0.7.56 (Operação, B3): banco ocupado: a tela fica como estava, diz o motivo, não guarda a resposta e tenta de novo sozinha
+      // (quem esperava esta carga, como a troca de período e a abertura, espera a que der certo)
+      var txt_ = noIdioma(e.motivo);
+      if (APP) $("estado").textContent = txt_; else $("carregando-txt").textContent = txt_;
+      return new Promise(function (ok_) { setTimeout(function () { ok_(meu_ === seqCarga ? carregar() : ultimaCarga === minha_ ? undefined : ultimaCarga); }, 4000); });
+    });
+    return ultimaCarga = minha_;
   }
+  function respostaDados(r) { return r.json().then(function (d) { if (!r.ok) { var e_ = new Error("dados"); e_.motivo = (d && d.motivo) || ""; throw e_; } return d; }); }
   function medirTopo() {  // 0.7.36: altura do cabeçalho fixo, para os filtros fixos e os saltos pararem logo abaixo
     var f_ = $("faixa-topo"); if (!f_) return;
     document.documentElement.style.setProperty("--topo-h", (getComputedStyle(f_).position === "sticky" ? f_.offsetHeight : 0) + "px");
@@ -4845,12 +4860,15 @@ window.LEXSUITE_RADAR = null;
   })();
   function mostrarAviso(txt) { var n = el("span", "erro", noIdioma(txt)); $("estado").insertBefore(n, $("estado").firstChild); setTimeout(function () { if (n.parentNode) n.remove(); }, 9000); }
   var avisoDesfazer = null;
-  function mostrarDesfazer(txt) {
+  function mostrarDesfazer(txt, deNovo) {
     if (avisoDesfazer) avisoDesfazer.remove();
     var a = el("div", "aviso-desfazer"); a.setAttribute("role", "status"); a.appendChild(el("span", null, txt));
     var b = el("button", null, t("desfazer")); b.type = "button"; a.appendChild(b); document.body.appendChild(a); avisoDesfazer = a; posDesfazer();
-    var antes = ultimoDesfazer;
-    b.addEventListener("click", function () { a.remove(); post("/desfazer", { antes: antes }).then(function () { aplicarLocal(antes, null); cabecalho(); desenhar(); }); });
+    var antes = deNovo || ultimoDesfazer;
+    b.addEventListener("click", function () { a.remove(); post("/desfazer", { antes: antes }).then(function (r) {
+      if (!r.ok) { if (avisoDesfazer === a) { mostrarDesfazer(txt, antes); } avisoRapidoApp(noIdioma(r.motivo || t("falha")), "erro"); return; }  // 0.7.56 (Operação, B3): não gravou: nada muda e dá para tentar de novo
+      aplicarLocal(antes, null); cabecalho(); desenhar();
+    }).catch(function () { avisoRapidoApp(t("falha"), "erro"); }); });
     setTimeout(function () { if (a.parentNode) a.remove(); }, 12000);
   }
   function posDesfazer() {  // 0.7.50 (dono): o aviso fica acima da barra "Com os selecionados", sem cobri-la
@@ -5572,13 +5590,19 @@ window.LEXSUITE_RADAR = null;
     var meses = (APP && APP.config.guardar_meses) || 12, b = el("button", "chip", t("arq_limpar", { m: meses })); b.type = "button";
     b.addEventListener("click", function () {
       var c = el("div"); c.appendChild(el("h3", null, t("arq_limpar", { m: meses }))); c.appendChild(el("p", null, t("arq_limpar_x", { m: meses })));
-      abrirJanela(c, [[t("cancelar"), null], [t("limpar"), function () { post("/limpar", { meses: meses }).then(function (r) { mostrarAviso(t("arq_limpo", { n: num(r.resumidas || 0) })); DA = null; desenhar(); }); }, true]]);
+      abrirJanela(c, [[t("cancelar"), null], [t("limpar"), function () { post("/limpar", { meses: meses }).then(function (r) { if (!r.ok) { mostrarAviso(r.motivo || t("falha")); return; } mostrarAviso(t("arq_limpo", { n: num(r.resumidas || 0) })); DA = null; desenhar(); }); }, true]]);
     });
     a.appendChild(b); a.appendChild(ajuda(t("arq_ajuda")));
   }
+  var seqArq = 0;
   function carregarArquivo(q) {  // 0.7.16: as 5 mil mais recentes; a busca vai ao programa (procura em tudo)
     var url = "/dados?visao=arquivo&dias=" + periodo + (q ? "&q=" + encodeURIComponent(q) : "");
-    return fetch(url, { headers: cabecalhosApp() }).then(function (r) { return r.json(); }).then(function (d) { DA = d; cabecalho(); desenhar(); });
+    var meu_ = ++seqArq;  // 0.7.56 (revisão): só a busca mais nova vale
+    return fetch(url, { headers: cabecalhosApp() }).then(respostaDados).then(function (d) { if (meu_ !== seqArq) return; DA = d; cabecalho(); desenhar(); }).catch(function (e) {
+      if (meu_ !== seqArq) return;
+      mostrarAviso(e && e.motivo ? noIdioma(e.motivo) : t("falha"));  // 0.7.56 (Operação, B3)
+      if (e && e.motivo) setTimeout(function () { if (meu_ === seqArq && visao === "arquivo") carregarArquivo(q); }, 4000);
+    });
   }
   function migrarValoresDoNavegador() {  // 0.7.16: o valor da causa digitado (até a 0.7.15 ficava só neste navegador) vai para o programa
     if (MODO !== "app") return;
@@ -6238,7 +6262,7 @@ window.LEXSUITE_RADAR = null;
     if (avisoDesfazer) avisoDesfazer.remove();
     var a = el("div", "aviso-desfazer"); a.setAttribute("role", "status"); a.appendChild(el("span", null, txt));
     var b = el("button", null, t("desfazer")); b.type = "button"; a.appendChild(b); document.body.appendChild(a); avisoDesfazer = a; posDesfazer();
-    b.addEventListener("click", function () { a.remove(); post("/contatos/desfazer-copia", { ids: ids }).then(function () { carregar(); }); });
+    b.addEventListener("click", function () { a.remove(); post("/contatos/desfazer-copia", { ids: ids }).then(function (r) { if (!r.ok) avisoRapidoApp(noIdioma(r.motivo || t("falha")), "erro"); carregar(); }); });
     setTimeout(function () { if (a.parentNode) a.remove(); }, 12000);
   }
   function copiarContatoEmpresa(g) {

@@ -500,6 +500,8 @@ def cmd_radar(a):
     arquivo = os.path.join(AQUI, "saida", "leitura.json")
     if _app.leitura_em_outro_processo(arquivo):  # 0.7.14: não roda duas leituras ao mesmo tempo
         print("  Já há uma leitura em andamento neste computador (pela tela ou agendada). Esta não roda.", flush=True)
+        if getattr(a, "origem", None):  # 0.7.56 (Operação, B2): a tela que abriu esta leitura fica sabendo que não foi falha
+            raise SystemExit(_app.SAIDA_OUTRA_LEITURA)
         return
     # 0.7.56 (parte A): a tela abre esta leitura em processo à parte e diz a origem ("botão", "fora do horário")
     origem = getattr(a, "origem", None) or (_ag.origem_da_leitura(cfg) if getattr(a, "agendado", False) else "à mão (RODAR.bat)")
@@ -509,7 +511,7 @@ def cmd_radar(a):
         estado.atrasada = _ag.horario_perdido(cfg, ultima_leitura=ultimas[0]["quando"] if ultimas else "")
         if estado.atrasada:
             print(f"  Fazendo agora a leitura das {estado.atrasada}, que não rodou na hora (computador desligado ou em repouso).", flush=True)
-    estado.comecar()
+    estado.comecar(manter_parada=bool(getattr(a, "origem", None)))
     try:
         com_hora = estado.aviso  # janela preta com a hora e andamento para a tela (barra de progresso)
         situacao = radar.executar(cfg, banco, com_hora, AQUI, dias=a.dias, sem_cnpj=a.sem_cnpj, pasta_diag=pasta_diag, versao=VERSAO,
@@ -756,6 +758,9 @@ def main(argv=None):
     try:
         return a.f(a)
     except SystemExit as e:
+        from lexsuite.app import SAIDA_OUTRA_LEITURA
+        if e.code == SAIDA_OUTRA_LEITURA:  # 0.7.56 (B2): não é erro; é o recado para a tela que abriu esta leitura
+            raise
         if e.code not in (None, 0):
             print(str(e.code) if not isinstance(e.code, int) else f"  Saiu com código {e.code}.", flush=True)
             _avisar_erro(a.comando, str(e.code))

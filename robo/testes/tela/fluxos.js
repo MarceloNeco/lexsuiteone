@@ -582,6 +582,62 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
     await p.close();
   }
 
+  // 15. 0.7.56 (Operação, 23/Dez, B3): com o banco ocupado, a tela mantém o que mostrava, diz o motivo e tenta de novo; "Desfazer" não finge
+  {
+    const ocupado = { status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, ocupado: true, motivo: 'A leitura está gravando; tente de novo em instantes. / The reading is saving; try again in a moment.' }) };
+    const p = await b.newPage({ viewport: { width: 1366, height: 900 } }); p._erros = []; p.on('pageerror', e => p._erros.push(String(e)));
+    await p.addInitScript(() => { try { localStorage.setItem('lexsuite:visao', 'lista'); localStorage.removeItem('lexsuite:filtro-atual'); localStorage.removeItem('lexsuite:agrupar'); localStorage.setItem('lexsuite:ultimo-mes', '1'); } catch (e) {} });
+    let cheio = true, n = 0;
+    await p.route('**/dados*', r => { n++; return cheio ? r.fulfill(ocupado) : r.continue(); });
+    await p.goto(URL_); await espera(1500);
+    const abre = await p.evaluate(() => ({ txt: document.getElementById('carregando-txt').textContent, some: document.getElementById('carregando').hidden, corpo: document.body.innerText }));
+    confere(!abre.some && /A leitura está gravando/.test(abre.txt) && !/\b0 processos/.test(abre.corpo), 'Banco ocupado ao abrir: diz o motivo, sem "0 processos" (' + abre.txt + ')');
+    cheio = false;
+    await p.waitForFunction(() => document.getElementById('carregando').hidden && document.querySelectorAll('#lista article.item').length > 0, null, { timeout: 15000 }).catch(() => {});
+    const t30 = await totalLista(p);
+    confere(n >= 2 && t30 > 0, 'Banco ocupado ao abrir: a tela tenta de novo sozinha e abre (' + n + ' pedidos, ' + t30 + ' processos)');
+    await p.click('.dgo-aone-x').catch(() => {}); await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); });
+    cheio = true;
+    await p.evaluate(() => { const s = document.getElementById('periodo'); s.value = '90'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await espera(1500);
+    const oc = await p.evaluate(() => document.getElementById('estado').textContent);
+    confere(/A leitura está gravando/.test(oc) && await totalLista(p) > 0, 'Banco ocupado ao trocar o período: a Lista continua e o motivo aparece (' + oc.slice(0, 80) + ')');
+    confere(await p.evaluate(() => !document.getElementById('lista-carregando').hidden), 'Banco ocupado ao trocar o período: o aviso de "carregando" fica até os 90 dias chegarem (não mostra 30 dias como se fossem 90)');
+    cheio = false;
+    await p.waitForFunction(() => !/está gravando|Carregando/.test(document.getElementById('estado').textContent), null, { timeout: 15000 }).catch(() => {}); await espera(800);
+    confere(await totalLista(p) >= t30 && await p.evaluate(() => document.getElementById('periodo').value === '90'), 'Banco ocupado: a resposta com erro não fica na memória; os 90 dias chegam sozinhos (' + await totalLista(p) + ')');
+    // Desfazer com o banco ocupado
+    const sit = () => p.evaluate(() => { const s = document.querySelector('#lista article.item select.sit'); return s ? s.value : null; });
+    await p.evaluate(() => { const a = document.querySelector('#lista article.item .cab'); if (a) a.click(); }); await espera(1200);
+    const s0 = await sit(), alvo = s0 === 'visto' ? 'em_contato' : 'visto';
+    await p.evaluate(v => { const s = document.querySelector('#lista article.item select.sit'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, alvo);
+    await p.waitForSelector('.aviso-desfazer button', { timeout: 10000 }).catch(() => {});
+    const s1 = await sit();
+    await p.route('**/desfazer', r => r.fulfill(Object.assign({}, ocupado, { status: 200 })));
+    await p.click('.aviso-desfazer button').catch(() => {}); await espera(800);
+    const s2 = await sit(), txt = await p.evaluate(() => document.body.innerText);
+    confere(s1 === alvo && s2 === alvo && /A leitura está gravando/.test(txt) && await p.evaluate(() => !!document.querySelector('.aviso-desfazer button')), 'Desfazer com o banco ocupado: nada muda na tela, o motivo aparece e o botão continua (' + [s0, s1, s2].join(' → ') + ')');
+    await p.unroute('**/desfazer');
+    await p.click('.aviso-desfazer button').catch(() => {}); await espera(1500);
+    confere(await sit() === s0, 'Desfazer de novo, com o banco livre: volta para ' + s0);
+    confere(p._erros.length === 0, '0.7.56: nenhum erro na página ' + p._erros.join(' | '));
+    await p.close();
+    // Arquivo: uma busca que falhou não volta por cima da seguinte
+    const pa = await abrirPagina(b, () => { try { localStorage.setItem('lexsuite:visao', 'arquivo'); } catch (e) {}
+      const f0 = window.fetch; window.fetch = function (u) { return f0.apply(this, arguments).then(r => /visao=arquivo/.test(String(u)) && r.ok ? r.json().then(j => new Response(JSON.stringify(Object.assign(j, { arquivo_total: 99999 })))) : r); }; });  // Arquivo grande: a busca vai ao programa
+    await espera(800); const buscas = [];
+    await pa.route('**/dados?visao=arquivo*', r => { const q = new URL(r.request().url()).searchParams.get('q') || ''; buscas.push(q); return q === 'abc' ? r.fulfill(ocupado) : r.continue(); });
+    const busca = async v => { await pa.evaluate(x => { const c = document.getElementById('f-busca'); c.value = x; c.dispatchEvent(new Event('input', { bubbles: true })); }, v); await espera(1100); };
+    await busca('abc'); await busca('xyz'); await espera(5000);
+    confere(buscas.join(',') === 'abc,xyz', 'Arquivo com o banco ocupado: a busca antiga não volta por cima da nova (' + buscas.join(',') + ')');
+    await pa.close();
+    // 1ª abertura da versão: "Preparando o banco…"
+    const p3 = await b.newPage(); await p3.route('**/dados*', async r => { await espera(5000); r.continue(); });
+    await p3.route('**/estado', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rodando: false, preparando: true }) }));
+    await p3.goto(URL_); await espera(3500);
+    confere(/Preparando o banco/.test(await p3.evaluate(() => document.getElementById('carregando-txt').textContent)), 'Primeira abertura: "Preparando o banco…" enquanto o banco é preparado');
+    await p3.close();
+  }
+
   await b.close();
   console.log(res.join('\n'));
   console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO OK');
