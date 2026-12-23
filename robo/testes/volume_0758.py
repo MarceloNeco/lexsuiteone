@@ -3,6 +3,7 @@ gravação curta com outro programa (a "tela") gravando ao mesmo tempo. Não vai
 
     python testes/volume_0758.py 600000 /pasta/vazia
     python testes/volume_0758.py 1400000 /pasta/vazia
+    python testes/volume_0758.py 1400000 /pasta/vazia fila     (só a fila do CNJ, com as respostas simuladas)
 
 Limites da folha com 1,4 milhão: gravação aberta mais longa 100 ms; espera da tela para gravar 300 ms no pior caso, sem recusa; parte fixa
 do /dados na 1ª vez 1 s; totais do fim da leitura 2 s; 1ª abertura 1 s; gravar 16 mil novos 5 s."""
@@ -130,5 +131,30 @@ def main(n, pasta):
     medir("fila do CNJ, só contagens", lambda: __import__("lexsuite.diagnostico", fromlist=["x"]).fila_do_cnj(b))
 
 
+def fila(n, pasta):
+    """A fila do CNJ com o banco cheio: metade já achada, um terço à espera de nova tentativa, o resto nunca consultado."""
+    hoje, caminho = dt.date.today(), os.path.join(pasta, "lexsuite.db")
+    gerar(caminho, n, hoje)
+    b = bd.Banco(caminho)
+    ontem = (hoje - dt.timedelta(days=1)).isoformat()
+    for fonte in ("cnj", "diario_hist"):
+        b.con.execute("INSERT INTO fontes (processo, fonte, estado, proxima_em) SELECT processo, ?, CASE WHEN rowid % 6 < 3 THEN 'ok' ELSE 'aguardando' END, "
+                      "CASE WHEN rowid % 6 < 3 THEN '' ELSE ? END FROM leads WHERE rowid % 6 < 5", (fonte, ontem))
+    b.con.commit()
+    b.guardar_leads(novos(16000, hoje.isoformat(), 3000000), hoje.isoformat())
+    b.con.close()
+    real = sqlite3.connect
+    with mock.patch.object(bd.sqlite3, "connect", side_effect=lambda *a, **k: real(*a, factory=Cronometro, **k)):
+        b = bd.Banco(caminho)
+    b.con.ligar()
+    agora, fraco = dt.datetime.now(), lambda d: radar.sinal_texto(d) != "lista de distribuição"
+    f = medir("montar a fila (24.000 mais úteis)", lambda: b.fila_fonte("cnj", agora, fraco, 24000), caminho)
+    print("  ", len(f), "na fila")
+    nada = lambda *a: {}
+    est = medir("600 pedidos ao CNJ e o histórico, com respostas simuladas em 50 e 10 ms (de verdade, 1 pedido por segundo)", lambda: radar.completar_fontes(
+        b, agora, consultar=lambda *a: time.sleep(0.05) or {}, historico=lambda *a: time.sleep(0.01) or {}, aviso=nada, regras=radar.regras_da_fila({"historico_minutos_por_leitura": 1})), caminho)
+    print("  ", json.dumps({k: v for k, v in est.items() if v}, ensure_ascii=False))
+
+
 if __name__ == "__main__":
-    main(int(sys.argv[1]), sys.argv[2])
+    (fila if sys.argv[3:] == ["fila"] else main)(int(sys.argv[1]), sys.argv[2])

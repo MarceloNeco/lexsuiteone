@@ -289,6 +289,9 @@ class Banco:
             -- 0.7.51 (desenho das datas e fontes): estado de cada fonte pública por processo (fila em disco para o "Tentar de novo")
             CREATE TABLE IF NOT EXISTS fontes (processo TEXT, fonte TEXT, estado TEXT, tentativas INTEGER DEFAULT 0, ultima_em TEXT DEFAULT '',
                 proxima_em TEXT DEFAULT '', ok_em TEXT DEFAULT '', causa TEXT DEFAULT '', PRIMARY KEY (processo, fonte));
+            -- 0.7.58 (fila do CNJ): pedidos do dia e a pausa que o CNJ pediu (ficam entre uma leitura e outra)
+            CREATE TABLE IF NOT EXISTS fontes_controle (fonte TEXT PRIMARY KEY, dia TEXT DEFAULT '', pedidos INTEGER DEFAULT 0,
+                pausa_ate TEXT DEFAULT '', pausas INTEGER DEFAULT 0);
             -- 0.7.58 (desenho da gravação, parte C): dias cujos totais mudaram, dias fechados pela limpeza (nunca mais refeitos) e
             -- situação e setor por dia (o mês é a soma dos dias)
             CREATE TABLE IF NOT EXISTS estatisticas_refazer (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, data TEXT, tribunal TEXT);
@@ -575,6 +578,89 @@ class Banco:
                 d = {}
             saida.append((proc, prim or "", d))
         return saida
+
+    def fila_fonte(self, fonte, agora, fraco, maximo, so=None, dias=365):
+        """0.7.58: a fila desta fonte, por utilidade: 1º os pedidos em "Tentar de novo" e os que o escritório já abriu; 2º os desta
+        leitura com sinal fraco (`fraco(dados)`); 3º os outros desta leitura; 4º os nunca consultados; 5º as novas tentativas, a mais
+        atrasada primeiro. `so`: só estes processos. Devolve [(processo, primeira_vez, nunca_consultado)]. Lê em partes: uma consulta
+        longa seguraria a gravação da tela."""
+        quando, hoje = agora.isoformat(timespec="seconds"), agora.date().isoformat()
+        corte = (agora.date() - dt.timedelta(days=int(dias))).isoformat()
+        fila = []  # (posição, próxima tentativa, ordem de chegada ao contrário, processo, primeira_vez, nunca consultado)
+        base = "FROM leads l LEFT JOIN fontes f ON f.processo = l.processo AND f.fonte = ? WHERE coalesce(l.fora_criterio, 0) = 0 "
+
+        def novo(proc, prim, status, dados, rid):
+            prim = str(prim or "")
+            if status and str(status).lower() != "novo":
+                pos = 0
+            elif prim[:10] == hoje:
+                try:
+                    pos = 1 if fraco(json.loads(dados or "{}")) else 2
+                except ValueError:
+                    pos = 2
+            else:
+                pos = 3
+            fila.append((pos, "", -rid, proc, prim, True))
+        if so is not None:
+            so = [str(p) for p in so][:2000]
+            for i in range(0, len(so), 500):
+                parte = so[i:i + 500]
+                sql = "SELECT l.processo, l.primeira_vez, l.rowid, f.processo " + base + \
+                    f"AND l.processo IN ({','.join('?' * len(parte))}) AND (f.processo IS NULL OR f.estado <> 'ok')"  # nosec B608
+                fila += [(0, "", -rid, p, str(prim or ""), f is None) for p, prim, rid, f in self.con.execute(sql, [fonte] + parte)]
+        else:
+            ultimo = 0
+            while True:  # os que esperam nova tentativa
+                fim = self.con.execute("SELECT max(rowid) FROM (SELECT rowid FROM fontes WHERE rowid > ? ORDER BY rowid LIMIT 10000)", (ultimo,)).fetchone()[0]
+                if not fim:
+                    break
+                for proc, prox, prim, status, rid in self.con.execute(
+                        "SELECT f.processo, coalesce(f.proxima_em, ''), l.primeira_vez, l.status, l.rowid FROM fontes f JOIN leads l ON l.processo = f.processo "
+                        "WHERE f.rowid > ? AND f.rowid <= ? AND f.fonte = ? AND f.estado <> 'ok' AND coalesce(f.proxima_em, '') <= ? "
+                        "AND l.primeira_vez >= ? AND coalesce(l.fora_criterio, 0) = 0", (ultimo, fim, fonte, quando, corte)).fetchall():
+                    aberto = not prox or (status and str(status).lower() != "novo")
+                    fila.append((0 if aberto else 4, prox, -rid, proc, str(prim or ""), False))
+                ultimo = fim
+                if len(fila) > 4 * maximo:
+                    fila = sorted(fila)[:maximo]
+            faltam, dia = maximo, "9999"
+            while faltam > 0:  # os nunca consultados, do dia mais novo para trás
+                dia = self.con.execute("SELECT max(primeira_vez) FROM leads WHERE primeira_vez < ? AND primeira_vez >= ?", (dia, corte)).fetchone()[0]
+                if not dia:
+                    break
+                rid = 0
+                while True:
+                    ids = self.con.execute("SELECT rowid FROM leads WHERE primeira_vez = ? AND rowid > ? ORDER BY rowid LIMIT 1000", (dia, rid)).fetchall()
+                    if not ids:
+                        break
+                    linhas = self.con.execute("SELECT l.processo, l.primeira_vez, l.status, CASE WHEN substr(l.primeira_vez, 1, 10) = ? THEN l.dados END, l.rowid "
+                                              + base + "AND f.processo IS NULL AND l.primeira_vez = ? AND l.rowid > ? AND l.rowid <= ?",
+                                              (hoje, fonte, dia, rid, ids[-1][0])).fetchall()
+                    for x in linhas:
+                        novo(*x)
+                    faltam -= len(linhas)
+                    rid = ids[-1][0]
+        fila.sort()
+        return [x[3:] for x in fila[:maximo]]
+
+    def controle_fonte(self, fonte):
+        r = self.con.execute("SELECT dia, pedidos, pausa_ate, pausas FROM fontes_controle WHERE fonte = ?", (fonte,)).fetchone()
+        return dict(zip(("dia", "pedidos", "pausa_ate", "pausas"), r or ("", 0, "", 0)))
+
+    def gravar_controle_fonte(self, fonte, c):
+        self.con.execute("INSERT OR REPLACE INTO fontes_controle (fonte, dia, pedidos, pausa_ate, pausas) VALUES (?,?,?,?,?)",
+                         (fonte, c["dia"], int(c["pedidos"]), c["pausa_ate"], int(c["pausas"])))
+        self.con.commit()
+
+    def somar_pedido(self, fonte, dia):
+        """Conta um pedido do dia antes de fazê-lo e devolve o controle de agora: a etapa em segundo plano e o "Tentar de novo" podem
+        andar juntos, e nenhum dos dois apaga a conta nem a pausa do outro."""
+        self.con.commit()
+        self.con.execute("BEGIN IMMEDIATE")
+        c = self.controle_fonte(fonte)
+        c.update({"dia": dia, "pedidos": (c["pedidos"] if c["dia"] == dia else 0) + 1})
+        self.gravar_controle_fonte(fonte, c)
+        return c
 
     def gravar_no_lead(self, processo, chave, valor, commit=True):
         """Grava um bloco (ex.: "cnj", "diario_hist") dentro do JSON do processo, sem mexer no resto."""
@@ -929,6 +1015,24 @@ class Banco:
         """Tribunais com este dia (ou mês) fechado pela limpeza: o total guardado nunca mais é refeito."""
         return {r[0] for r in self.con.execute("SELECT tribunal FROM estatisticas_fechadas WHERE tipo = ? AND data = ?", (tipo, data))}
 
+    def _contar_e_travar(self, contar, tentativas=3):
+        """Conta sem prender o banco e abre a gravação; se outra conta gravou totais no meio, conta de novo (na última vez, já com a
+        gravação aberta). Assim uma conta feita antes nunca é gravada por cima da de outra etapa, feita depois. Processo que muda sem
+        ninguém contar não importa aqui: a anotação dele fica e a próxima conta o pega. Quem chama confirma com o carimbo já trocado."""
+        carimbo = lambda: self.con.execute("SELECT max(id) FROM estatisticas_refazer WHERE tipo = 'carimbo'").fetchone()[0]
+        for k in range(tentativas):
+            antes, r = carimbo(), contar()
+            self.con.execute("BEGIN IMMEDIATE")
+            if carimbo() == antes:
+                break
+            if k < tentativas - 1:
+                self.con.rollback()
+        else:
+            r = contar()
+        self.con.execute("DELETE FROM estatisticas_refazer WHERE tipo = 'carimbo'")
+        self.con.execute("INSERT INTO estatisticas_refazer (tipo, data, tribunal) VALUES ('carimbo', '', '')")
+        return r
+
     def _conta_feita(self, tipo, ate):
         self.con.execute("DELETE FROM estatisticas_refazer WHERE tipo = ? AND id <= ?", (tipo, ate))
         self.con.commit()
@@ -942,12 +1046,12 @@ class Banco:
         ate, dias = self._dias_da_conta("dia", completo)
         for data, tribs in dias:
             novas = {}
-            for l in self.con.execute(
-                    "SELECT coalesce(tribunal,''), coalesce(vara,''), coalesce(frente,''), coalesce(porte,''), coalesce(faixa_valor,''), count(*) "
-                    "FROM leads WHERE data = ? AND coalesce(fora_criterio, 0) = 0 GROUP BY 1,2,3,4,5", (data,)).fetchall():
-                novas.setdefault(l[0], []).append(l)
+            linhas_ = self._contar_e_travar(lambda data=data: self.con.execute(
+                "SELECT coalesce(tribunal,''), coalesce(vara,''), coalesce(frente,''), coalesce(porte,''), coalesce(faixa_valor,''), count(*) "
+                "FROM leads WHERE data = ? AND coalesce(fora_criterio, 0) = 0 GROUP BY 1,2,3,4,5", (data,)).fetchall())
             t0 = time.monotonic()
-            self.con.execute("BEGIN IMMEDIATE")
+            for l in linhas_:
+                novas.setdefault(l[0], []).append(l)
             fechados = self._fechados("dia", data)
             # dia lido pela busca dos meses anteriores (só totais, sem os processos): poucos processos guardados não trocam o total dele
             so_total = {r[0] for r in self.con.execute("SELECT tribunal FROM historico WHERE data = ? AND situacao = 'lido'", (data,))}
@@ -972,24 +1076,26 @@ class Banco:
         quando, meses, feitas = dt.datetime.now().isoformat(timespec="seconds"), set(), 0
         ate, dias = self._dias_da_conta("leve", completo)
         for data, tribs in dias:
-            cont, ultimo = {t: {} for t in tribs}, 0
-            while True:  # em páginas: quem quer gravar (a tela) não espera o dia inteiro ser lido
-                pagina = self.con.execute("SELECT rowid, coalesce(tribunal, ''), dados, status, frente FROM leads WHERE data = ? AND rowid > ? "
-                                          "AND coalesce(fora_criterio, 0) = 0 ORDER BY rowid LIMIT 1000", (data, ultimo)).fetchall()
-                for rid, trib, dados, status, frente in pagina:
-                    ultimo = rid
-                    if trib not in cont:
-                        continue
-                    d = json.loads(dados or "{}")
-                    if not d.get("data_publicacao"):
-                        continue
-                    for dim, val in (("situacao", situacao_valida(status) or "novo"), ("setor", setor_de(d) or "")):
-                        k = (frente or "trabalhista", dim, val)
-                        cont[trib][k] = cont[trib].get(k, 0) + 1
-                if len(pagina) < 1000:
-                    break
+            def contar(data=data, tribs=tribs):
+                cont, ultimo = {t: {} for t in tribs}, 0
+                while True:  # em páginas: quem quer gravar (a tela) não espera o dia inteiro ser lido
+                    pagina = self.con.execute("SELECT rowid, coalesce(tribunal, ''), dados, status, frente FROM leads WHERE data = ? AND rowid > ? "
+                                              "AND coalesce(fora_criterio, 0) = 0 ORDER BY rowid LIMIT 1000", (data, ultimo)).fetchall()
+                    for rid, trib, dados, status, frente in pagina:
+                        ultimo = rid
+                        if trib not in cont:
+                            continue
+                        d = json.loads(dados or "{}")
+                        if not d.get("data_publicacao"):
+                            continue
+                        for dim, val in (("situacao", situacao_valida(status) or "novo"), ("setor", setor_de(d) or "")):
+                            k = (frente or "trabalhista", dim, val)
+                            cont[trib][k] = cont[trib].get(k, 0) + 1
+                    if len(pagina) < 1000:
+                        break
+                return cont
+            cont = self._contar_e_travar(contar)
             t0 = time.monotonic()
-            self.con.execute("BEGIN IMMEDIATE")
             for trib in tribs - self._fechados("dia", data):
                 if not trib or len(data) < 7:
                     continue
