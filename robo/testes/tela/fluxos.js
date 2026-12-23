@@ -743,6 +743,11 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
     mudar = j => { j.app.config.tribunais = ['TRT2', 'TRT15']; j.historico = Object.assign(j.historico || {}, { por_mes: [mes('2026-08', '-28', '-28')] }); };
     p = await abrir(() => { try { localStorage.setItem('lexsuite:visao', 'painel'); } catch (e) {} });
     confere(!/Tracejado vermelho/.test(await texto(p, '#graficos')), '0.7.57: sem mês incompleto, a legenda não fala do vermelho'); await p.close();
+    // f, com 12 meses: colunas até a borda (print do dono, 23/Dez): o tracejado da última e da primeira coluna aparece inteiro
+    mudar = j => { j.app.config.tribunais = ['TRT2', 'TRT15']; j.historico = Object.assign(j.historico || {}, { por_mes: [...Array(12)].map((_, i) => mes('2025-' + String(i + 1).padStart(2, '0'), '-17', '-18')) }); };
+    p = await abrir(() => { try { localStorage.setItem('lexsuite:visao', 'painel'); localStorage.setItem('lexsuite:saz-separar', 'nada'); } catch (e) {} });
+    const folga = await p.evaluate(() => { const g = [...document.querySelectorAll('#graficos .graf')].find(x => /sazonalidade/i.test(x.innerText)), q = g.querySelector('.colunas').getBoundingClientRect(), r = [...g.querySelectorAll('.col.incompleto .pe')].map(x => x.getBoundingClientRect()); return [r.length, Math.round(r[0].left - q.left - 4), Math.round(q.right - r[r.length - 1].right - 4)]; });
+    confere(folga[0] === 12 && folga[1] >= 0 && folga[2] >= 0, '0.7.57: o tracejado da primeira e da última coluna não é cortado (colunas, folga à esquerda e à direita: ' + folga.join(', ') + ')'); await p.close();
   }
 
   await b.close();

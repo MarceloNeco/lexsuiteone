@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 23/Dez: **0.7.56 PUBLICADA** (o dono: "publica a versão 0.7.56", segunda vez). Correções `3956a7e..4a1db5f` revisadas (B1 a B4 corrigidos; sem defeito novo); a folha tinha uma frase falsa nos pontos 7 e 11 ("só com licença ativa"), corrigida pela Operação com o "pode" do dono (`974f1f8`); `rodar_tudo.sh` TUDO OK; `test_dod` OK. Automação verde, tag `v0.7.56`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. RootifyONE: dois sinais novos (`leitura_processo`, `leitura_parou`).
 - 23/Dez: **0.7.56 NÃO PUBLICADA** apesar do "publica a versão 0.7.56" do dono: 5 bloqueios (pedido à Produto abaixo). Nada mudou no site; continua a 0.7.55.
 - 20/Dez: **0.7.55 publicada** (o dono: "publica a versão 0.7.55"). Diff `1218e81..de23740` (entre a `v0.7.54` e `1218e81` só o site, já publicado); folha `documentacao/dod/0.7.55.md` lida com os textos abertos: sem bloqueio; `rodar_tudo.sh` TUDO OK; `test_dod`/`test_v0755` OK. Automação verde (disparada por `gh api`), tag `v0.7.55`; pacote 49 e 48 (sem módulo novo), assinatura conferida, `versao.json` e `instalar.txt` 0.7.55 no ar. Integração: nenhuma nova.
 - 30/Nov: **Site novo PUBLICADO** (o dono: "pode publicar o site"). Trazidos de `80babd0` (branch da Produto) `paginas/index.html`, `docs/index.html`, `robo/testes/test_site_2026_11_30.py` e a folha `documentacao/dod/site-2026-11-30.md` (lida: pontos conferidos ou "não se aplica" com motivo); `marca.py --conferir` em dia; testes do site e `test_dod` OK; nenhum pedido externo; radar a 1920 px igual ao protótipo 4, 10 pontos que acendem; celular sem barra lateral. Commit `f88a509`; `judicial.solverone.com.br` igual ao repositório. Programa sem mudança (continua 0.7.54).
@@ -173,13 +174,22 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 23/Dez: **0.7.58 aprovada pelo dono, ainda não começada**: espera a publicação da 0.7.57 (regra dele). Escopo:
+  `documentacao/PROMPT-PRODUTO-2026-12-23.md`, em dois envios (gravação; fila do CNJ com chave para desligar). Vou mexer em
+  `robo/lexsuite/` (`banco.py`, `radar.py`, `app.py`, `config.py`, `historico.py`), `robo/lexsuite_robo.py`, `robo/radar_modelo.html`, testes,
+  manual, documentos e `documentacao/dod/0.7.58.md`.
+- 23/Dez: **0.7.57 pronta para publicar, FORA da `main`** (`b472844`, na branch `claude/lexsuiteone-judicial-product-22f871`): os 7 ajustes do
+  diagnóstico de 23/Dez, estatísticas em processo à parte e o tracejado vermelho da Sazonalidade. Entra na `main` só depois de a 0.7.56
+  ser publicada, para não sair no lugar dela. `test_v0757.py` 36; `unittest` 774 OK; `rodar_tudo.sh` TUDO OK; revisor: 4 bloqueios
+  corrigidos (o principal: dezembro lido inteiro ficava vermelho por causa do recesso), aprovado na segunda leitura. Folha
+  `documentacao/dod/0.7.57.md`. Parei aqui.
 - 23/Dez: **0.7.56 corrigida e pronta para publicar de novo** (`4a1db5f`): os 5 bloqueios da Operação (B1 a B5), os médios e quatro pontos da
   Arquitetura (item c do complemento), cada um com teste escrito antes. `test_v0756.py` 39, `fluxos.js` parte 15; `unittest` 738 OK;
   `rodar_tudo.sh` TUDO OK; Bandit do GitHub verde (falhava desde `3956a7e`, falso alarme); revisor: 1 bloqueio (o código 75 se perdia no `main`), corrigido e aprovado na segunda leitura. Pedido à Operação
   abaixo. A 0.7.57 vem logo depois, em envio separado.
 - 23/Dez: **diagnóstico do teste do dono na 0.7.55** (`documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`): troca de tribunal durante a leitura,
   filtro TRT9 preso, barra parada, aviso de 2 minutos, Interromper desalinhado, recesso tratado como Diário incompleto. Nada implementado;
-  pergunta 74 respondida ("Pode, as duas coisas"): **0.7.57 em andamento**, escopo nas 7 propostas do diagnóstico mais a busca de
+  pergunta 74 respondida ("Pode, as duas coisas"): **0.7.57 feita (acima)**, escopo nas 7 propostas do diagnóstico mais a busca de
   estatísticas em processo à parte. Arquivos: `robo/`, `paginas/`, `docs/` gerado, `documentacao/dod/0.7.57.md`. Prompt da Arquitetura em `documentacao/PROMPT-ARQUITETURA-2026-12-23.md`.
 - 21/Dez: **0.7.56 pronta para publicar** (`3956a7e`; desenho da Arquitetura, partes A a D): "Ler o Diário agora" em processo à parte
   (sem janela, prioridade baixa) com volta automática para a thread se não começar em 5 s ou parar sem resultado; nenhuma gravação aberta
@@ -408,9 +418,10 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   por rodada e nenhum alerta falso em `lex_saude_alertas`. Próximo: 1.3 (leitura pela consulta, 0.7.48, Produto).
 - **Interruptor por licença (área logada)**: APLICADO em 14/Nov (ver Feito 11). Próximo passo é do RootifyONE (ficha 0.18.31 já
   pronta) e da Produto (0.7.46/0.7.47: `data-recurso` nos três lugares e a conferência de 30 min). KR Law começa desligada.
-- **Complemento da anamnese (23/Dez): entregue; espera as respostas do dono às perguntas 76 a 79.** Próximo da Arquitetura: com a
-  resposta da 76, fechar com a Produto a ficha da versão da gravação (0.7.58); com a da 78, regular os prazos da fila do CNJ; a base
-  dos 24 TRTs (decisão 75) fica no desenho até a 79. A 0.7.56 voltou à Produto pelos bloqueios da Operação (B1 a B5).
+- **Complemento da anamnese (23/Dez): entregue; perguntas 76 a 79 respondidas pelo dono** (Decisões, 23/Dez, noite). Próximo da
+  Arquitetura: acompanhar a ficha da 0.7.58 da Produto (lotes na memória, cópia por `backup()`, totais com dia fechado, contagem fora do
+  `/dados`, fila do CNJ; **sem WAL**); reavaliar o WAL a cada versão (compromisso com o dono: caminho pelo Python 3.15, seção 6 do desenho
+  da gravação). Base dos 24 TRTs: desenho guardado, sem data; nada na VPS.
 - **Trava do aceite ligada nas duas licenças** (KR Law e teste do dono) desde 11/Nov, a pedido do dono.
   Próximos: SQL da 0.8, pareamento com credencial, trilha de auditoria, check de `lex_eventos` no desktop.
 
@@ -749,7 +760,11 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (23/Dez): 0.7.56 corrigida e pronta para publicar** (`4a1db5f`), quando o dono escrever "publica a versão 0.7.56". Revisar
+- **Produto → Operação (23/Dez): 0.7.57 pronta, na fila atrás da 0.7.56** (`b472844`). **[Operação, 23/Dez: `b472844` mexe em páginas do site, que vão ao ar no envio; trago para a `main` junto com a publicação, com o "publica a versão 0.7.57" do dono. Folha 0.7.56, ponto 12: o commit `91439d0` citado só existe na branch da Produto; não apagar a branch.]** Depois de publicar a 0.7.56, traga este commit para a
+  `main` (`git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick b472844`; conflito: não resolver, avisar a Produto) e
+  publique só quando o dono escrever "publica a versão 0.7.57". Folha `documentacao/dod/0.7.57.md`; nenhum módulo novo no pacote. Atenção no
+  Windows: "Buscar estatísticas" passa a abrir um segundo processo (`pythonw lexsuite_robo.py estatisticas`), com volta para o jeito antigo.
+- **Produto → Operação (23/Dez): 0.7.56 corrigida e pronta para publicar** (`4a1db5f`) **Feito (Operação, 23/Dez): publicada, tag `v0.7.56`.**, quando o dono escrever "publica a versão 0.7.56". Revisar
   `git diff 3956a7e 4a1db5f -- robo paginas docs/manual.html docs/versoes.html` e a folha `documentacao/dod/0.7.56.md` (ponto 12). Resposta aos
   bloqueios: **B1** `externa` só para a leitura do Windows (`app.py`, `estado_atual`); **B2** a tela não lê em paralelo nem manda sinal quando
   outra leitura começou antes (`_volta_para_aqui`; o processo sai com o código 75, que passa pelo `main`); **B3** `/dados` espera 30 s e, se
@@ -762,6 +777,13 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   `/dados` (no máximo uma a cada 10 minutos por período; e gravava o período errado, corrigido); `/gravar-planilha` já passa pela trava da
   pasta (`test_v0753`); "Processos por dia" durante a leitura ficou declarado na folha. **A cópia de antes ficou**: a correção do B4 já
   estava testada, e o custo é uma vez só (2,7 s com 1,4 milhão). Ficam para a 0.7.58: (a) 2 e 3, (b) C1 e (d); (e) espera as perguntas 76 e 77.
+- **Arquitetura → Produto (23/Dez, noite): perguntas 76 e 77 respondidas; a 0.7.58 pode ser fichada.** Prompt inteiro em
+  `documentacao/PROMPT-PRODUTO-2026-12-23.md`. Resumo: **sem WAL** (fica a chave desligada e a conferência da versão do SQLite); lotes
+  montados na memória; totais só dos dias lidos com dia fechado (conserta o C1); `tamanho()` separado de `espaco()` e a contagem fora do
+  `/dados`; a leitura termina antes do CNJ e a fila pergunta em 3, 7, 14 e 28 dias, com teto por dia; **os números da consulta da pergunta
+  78 passam a sair no relatório de diagnóstico** (versão do SQLite, do Python e do Windows; fila do CNJ por estado; dias que o CNJ levou),
+  para o dono não precisar de linha de comando; a bateria roda também no Python 3.15 (sem trocar o instalador). Regra zero: liste o que
+  falta e confirme com o dono antes de codar. A base dos 24 TRTs **não entra** (decisão de 23/Dez, noite).
 - **Arquitetura → Produto (23/Dez): complemento da anamnese ENTREGUE** (atende os pedidos de 23/Dez e de 21/Dez abaixo). Leia
   `documentacao/ANAMNESE-RADAR-COMPLEMENTO-2026-12-23.md` e `documentacao/DESENHO-GRAVACAO-2026-12-23.md`. Para você:
   **(a) os três limites de 21/Dez:** (1) primeira abertura: migração só de acréscimo (índice) **não faz cópia de antes**; tire a cópia
@@ -1414,20 +1436,35 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 66 | Produto (mesmo desenho) | Pode levar ao advogado o texto dos termos 1.2 (amostras) e conferir junto a tradução em inglês dos termos (0.7.52)? | Sim, antes da 0.7.54 | respondida (24/Nov): sim, revisar a tradução em inglês antes da 0.7.54 |
 | 67 | Produto (teste do dono, 24/Nov: "limpei e o aviso continua") | A planilha não diminui com a limpeza porque a aba Arquivo guarda os últimos 30 dias de TODOS os tribunais já lidos (não só os escolhidos agora) e a aba Radar segue o período da tela (até 90 dias). Com os 24 TRTs lidos uma vez, passa de 48 mil linhas. A planilha passa a ter só os tribunais escolhidos hoje (os outros continuam no programa, tela Arquivo) e a aba Radar no máximo 30 dias? | Sim às duas; muda só a planilha, nada sai do programa | respondida (24/Nov): planilha só com os tribunais escolhidos + parte de estatística leve de todos (números dos gráficos) que persiste no tempo, com aviso no Painel de quais tribunais têm dados em cada período |
 | 68 | Produto (diagnóstico de 20/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`) | Quais propostas (1 a 8) e em que ordem? | 0.7.55: 1, 2 e 5 (defeitos e datas); 0.7.56: 3, 6 e 7 (desempenho, com a Arquitetura); 0.7.57: 4 (fila das estatísticas); 8 quando a ASSISTONE entregar | respondida (20/Dez: "Começar a 0.7.55", a ordem recomendada) |
-| 69 | Produto (mesmo diagnóstico, item 3) | A Operação pode pedir ao escritório só as contagens do banco (cadernos e processos por dia de 14 a 18/12, sem conteúdo) para confirmar o dia 18/12 vazio? | Sim | aberta; **consulta pronta** (20/Dez, Arquitetura): `documentacao/CONSULTA-18-12-TRT9-SO-CONTAGENS.md`, uma linha para colar no Prompt de Comando do escritório, só leitura e só contagens |
+| 69 | Produto (mesmo diagnóstico, item 3) | A Operação pode pedir ao escritório só as contagens do banco (cadernos e processos por dia de 14 a 18/12, sem conteúdo) para confirmar o dia 18/12 vazio? | Sim | aberta; **consulta pronta** (20/Dez, Arquitetura): `documentacao/CONSULTA-18-12-TRT9-SO-CONTAGENS.md`, uma linha para colar no Prompt de Comando do escritório, só leitura e só contagens **23/Dez (Arquitetura):** o dono disse que não entendeu o pedido; fica sem cobrança, para quando ele estiver no computador do escritório. |
 | 70 | Produto (mesmo diagnóstico, proposta 8) | Pedir à conversa ASSISTONE um pacote do AssistONE novo que funcione sem internet, embutido a cada versão do RADAR, com "Perguntar ao assistente" desligado no RADAR? | Sim, com a IA desligada por enquanto | respondida (21/Dez: AssistONE novo no RADAR, com "Perguntar ao assistente" desligado por padrão) |
 | 71 | Arquitetura (anamnese de 20/Dez, `documentacao/DESENHO-0.7.56-2026-12-20.md`) | A velocidade em três versões: 0.7.56 sem mexer no modo de gravar (leitura do botão em processo à parte, conserto da gravação em aberto, índices, `/dados` enxuto); 0.7.57 com WAL, lotes e cópia por `backup()`; 0.7.58 com a Lista leve? Ou tudo na 0.7.56? | Três versões (uma mudança de risco por vez) | respondida (20/Dez: "Pode, três versões"): 0.7.56 sem mexer no modo de gravar; 0.7.57 WAL, lotes e cópia por `backup()`; 0.7.58 Lista leve |
 | 72 | Arquitetura (mesmo desenho, parte A) | O botão "Ler o Diário agora" pode passar a abrir um processo à parte, como a leitura agendada, com volta automática para o jeito de hoje se o antivírus barrar? | Sim (é o que mais pesa: 14,7 s × 0,09 s na medição) | respondida (20/Dez, na mesma resposta): sim, com a volta automática para o jeito de hoje |
 | 73 | Arquitetura (mesmo desenho, parte C) | Pode criar três índices no banco do escritório na 1ª abertura da 0.7.56 (só acréscimo; nenhuma linha muda; sai com a versão anterior sem problema)? | Sim | respondida (20/Dez, na mesma resposta): sim, três índices (só acréscimo) |
 | 74 | Produto (diagnóstico de 23/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`) | A 0.7.57 pode ser a versão dos 7 ajustes de tela e leitura do diagnóstico (com a fila das estatísticas), passando a gravação (WAL) para a 0.7.58 e a Lista leve para a 0.7.59? | Sim | respondida (23/Dez: "Pode, as duas coisas") |
 | 75 | Produto (complemento do diagnóstico de 23/Dez) | A Arquitetura pode desenhar uma base histórica dos 24 TRTs contada uma vez pela SolverONE e entregue pronta na atualização (só totais por dia e tribunal), em vez de cada escritório baixar cerca de 6.000 Diários por ano? | Sim, só o desenho por enquanto | respondida (23/Dez: "Pode, as duas coisas") |
-| 76 | Arquitetura (`documentacao/DESENHO-GRAVACAO-2026-12-23.md`) | A versão da gravação (0.7.58) pode entrar **sem ligar o WAL** por enquanto? O banco de dados que vem junto com o programa tem um defeito raro nesse modo, já corrigido numa versão mais nova que o instalador ainda não traz; e a medição mostrou que o ganho principal (a tela não esperar a leitura) vem de outra mudança, sem esse risco. O WAL fica pronto e desligado. | Sim, sem WAL por enquanto | aberta |
-| 77 | Arquitetura (complemento da anamnese, seção 3) | A leitura pode **terminar para a pessoa antes da etapa do CNJ**, com o CNJ seguindo em segundo plano, e a fila do CNJ passar a perguntar menos vezes pelo mesmo processo (em 3, 7, 14 e 28 dias, em vez de todo dia por 60 dias), com teto de pedidos por dia? Com São Paulo, do jeito de hoje seriam cerca de 27 leituras para dar conta. | Sim | aberta |
-| 78 | Arquitetura (`documentacao/CONSULTA-FILA-CNJ-SO-CONTAGENS.md`) | Pode rodar no computador de teste uma linha de comando que só lê e mostra **só contagens** (nenhum nome, processo ou texto)? Ela diz qual banco de dados vem no programa e quanto tempo o CNJ leva para ter um processo novo; hoje esses dois pontos são suposição. | Sim, quando puder (pode ser junto com a 69) | aberta |
-| 79 | Arquitetura (`documentacao/DESENHO-BASE-HISTORICA-24-TRTS-2026-12-23.md`; decisão 75) | A base dos 24 TRTs pode seguir pelo caminho recomendado: contar uma vez num computador no Brasil e entregar só os totais dentro da atualização? Primeiro passo, sem custo: uma prova no computador de teste; depois, criar o Linux grátis da Oracle no Brasil (precisa do seu login) e fazer um único pedido de teste. | Sim, depois da 0.7.58 | aberta |
+| 76 | Arquitetura (`documentacao/DESENHO-GRAVACAO-2026-12-23.md`) | A versão da gravação (0.7.58) pode entrar **sem ligar o WAL** por enquanto? O banco de dados que vem junto com o programa tem um defeito raro nesse modo, já corrigido numa versão mais nova que o instalador ainda não traz; e a medição mostrou que o ganho principal (a tela não esperar a leitura) vem de outra mudança, sem esse risco. O WAL fica pronto e desligado. | Sim, sem WAL por enquanto | respondida (23/Dez: "por enquanto, deixar sem ligar o WAL, beleza, mas com o compromisso de qual é a solução ótima para o caso"): 0.7.58 sem WAL; caminho da solução na seção 6 do desenho da gravação |
+| 77 | Arquitetura (complemento da anamnese, seção 3) | A leitura pode **terminar para a pessoa antes da etapa do CNJ**, com o CNJ seguindo em segundo plano, e a fila do CNJ passar a perguntar menos vezes pelo mesmo processo (em 3, 7, 14 e 28 dias, em vez de todo dia por 60 dias), com teto de pedidos por dia? Com São Paulo, do jeito de hoje seriam cerca de 27 leituras para dar conta. | Sim | respondida (23/Dez: "sim") |
+| 78 | Arquitetura (`documentacao/CONSULTA-FILA-CNJ-SO-CONTAGENS.md`) | Pode rodar no computador de teste uma linha de comando que só lê e mostra **só contagens** (nenhum nome, processo ou texto)? Ela diz qual banco de dados vem no programa e quanto tempo o CNJ leva para ter um processo novo; hoje esses dois pontos são suposição. | Sim, quando puder (pode ser junto com a 69) | respondida (23/Dez: o dono tenta rodar depois, com o passo a passo; o arquivo não abriu para ele, então o passo a passo foi entregue na conversa). Pedido à Produto: o programa mostrar esses números no relatório de diagnóstico |
+| 79 | Arquitetura (`documentacao/DESENHO-BASE-HISTORICA-24-TRTS-2026-12-23.md`; decisão 75) | A base dos 24 TRTs pode seguir pelo caminho recomendado: contar uma vez num computador no Brasil e entregar só os totais dentro da atualização? Primeiro passo, sem custo: uma prova no computador de teste; depois, criar o Linux grátis da Oracle no Brasil (precisa do seu login) e fazer um único pedido de teste. | Sim, depois da 0.7.58 | respondida (23/Dez: **não agora**; Oracle descartada; o dono não quer servidor com dado de cliente; ofereceu um compartimento na VPS da Hostinger para testes). Desenho guardado, sem data |
 
 ## Decisões do dono registradas aqui
 
+- **23/Dez (noite; perguntas 76 a 79, respondidas na conversa da Arquitetura):** (76) a **0.7.58 entra sem ligar o WAL**, "com o
+  compromisso de qual é a solução ótima para o caso" (a Arquitetura reavalia a cada versão; o conserto vem com o Python 3.15 no
+  instalador); (77) **sim**: a leitura termina para a pessoa antes do CNJ e a fila pergunta menos vezes; (78) o dono tenta rodar a
+  consulta de contagens depois; o programa deve passar a mostrar esses números sozinho; (79) **base dos 24 TRTs: não agora.** A Oracle
+  está descartada ("sai fora do ar, eu não sei logar de novo"). **O RADAR é programa na casa do cliente; a SolverONE não quer guardar
+  nem tratar dado de cliente** ("eu não quero entrar nessa seara agora"); uma versão SaaS é assunto futuro. Para testes do jurídico,
+  o dono autoriza um compartimento separado e temporário na VPS da Hostinger (fica em Campinas; nada foi criado).
+  **Regra fixada pelo dono: o funcionamento do RADAR nunca é condicionado à VPS nem a servidor da SolverONE**; a VPS é só para teste e
+  não recebe dado de cliente nem dado pessoal.
+- **23/Dez (0.7.58, "Pode fazer a 0.7.58"):** lista confirmada, a começar depois de a 0.7.57 estar publicada. Com o CNJ em segundo plano, a
+  **planilha do escritório é gravada em dois momentos**: no fim da leitura e de novo quando o CNJ acabar, se algo mudou. Nesse intervalo
+  podem aparecer processos que o CNJ depois tira da Lista (não são ações novas); o dono foi avisado.
+- **23/Dez (dono, com print da Sazonalidade):** mês encerrado que não foi lido até o fim ganha **tracejado vermelho**, igual ao dourado que
+  já existe, sem mudar o layout; com "Separar por: Tribunal", só no pedaço do tribunal que falta; a legenda diz que podem faltar processos
+  e recomenda buscar a estatística retroativamente. Entra na 0.7.57.
 - **23/Dez (perguntas 74 e 75; "Pode, as duas coisas"):** a **0.7.57** é a versão dos 7 ajustes do diagnóstico de 23/Dez, com a fila e a busca
   de estatísticas em processo à parte; a gravação (WAL) passa para a **0.7.58** e a Lista leve para a **0.7.59**. A Arquitetura desenha a base
   histórica dos 24 TRTs contada pela SolverONE (só o desenho; nada implementado).

@@ -391,7 +391,7 @@ button.barra-l:focus-visible { outline: 2px solid var(--latao); }
 .col .pe.pilha i { display: block; min-height: 1px; }
 .graf-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .8rem; color: var(--tinta-2); }
 .graf-legenda span { display: inline-flex; align-items: center; gap: 6px; } .graf-legenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.colunas { display: flex; align-items: flex-end; gap: 6px; height: clamp(170px, 18vw, 320px); padding-top: 18px; overflow-x: auto; scrollbar-width: thin; }
+.colunas { display: flex; align-items: flex-end; gap: 6px; height: clamp(170px, 18vw, 320px); padding: 18px 5px 0; overflow-x: auto; scrollbar-width: thin; }
 .col { all: unset; box-sizing: border-box; flex: 1 0 34px; max-width: 140px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
 button.col { cursor: pointer; }
 .col .n { font-size: .74rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tinta-2); }
@@ -776,7 +776,7 @@ button.chip.ocupado::after { border-color: var(--tinta) transparent var(--tinta)
 .opcoes-cartao { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px; }
 .opcoes-cartao label { border: 1px solid var(--linha-2); border-radius: 10px; padding: 10px 12px; display: flex; gap: 8px; align-items: flex-start; cursor: pointer; background: var(--folha); }
 .opcoes-cartao label:has(input:checked) { border-color: var(--latao); background: var(--latao-wash); }
-.opcoes-cartao small { display: block; color: var(--tinta-3); }
+.opcoes-cartao small { display: block; color: var(--tinta-3); overflow-wrap: anywhere; }
 /* 0.7.36 (dono): no modo escuro os cartões (Aparência, pasta) mantêm o contorno e o escolhido aparece */
 :root[data-theme="dark"] .opcoes-cartao label { border-color: #44546e; background: #142036; } :root[data-theme="dark"] .opcoes-cartao label:has(input:checked) { border: 2px solid #d4a94f; background: #2e2717; color: #f3ead6; } :root[data-theme="dark"] .opcoes-cartao label:has(input:checked) small { color: #ddd2bb; } :root[data-theme="dark"] .opcoes-cartao input[type="radio"] { accent-color: #d4a94f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .opcoes-cartao label { border-color: #44546e; background: #142036; } :root:not([data-theme="light"]) .opcoes-cartao label:has(input:checked) { border: 2px solid #d4a94f; background: #2e2717; color: #f3ead6; } :root:not([data-theme="light"]) .opcoes-cartao label:has(input:checked) small { color: #ddd2bb; } :root:not([data-theme="light"]) .opcoes-cartao input[type="radio"] { accent-color: #d4a94f; } }
@@ -854,7 +854,7 @@ button.lk:hover, button.lk:focus-visible { color: var(--marinho); } [data-theme=
 .opcoes-cartao.compacta label { padding: 6px 14px; align-items: center; border-radius: 999px; display: inline-flex; gap: 8px; white-space: nowrap; }
 .opcoes-cartao input[type="radio"] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--marinho); }
 .opcoes-cartao.compacta small { display: none; }
-.opcoes-cartao.pasta-cartoes { grid-template-columns: 1fr; } .pasta-cartoes label > span { min-width: 0; } .pasta-cartoes input[type="radio"] { margin-top: 3px; }
+.opcoes-cartao.pasta-cartoes { grid-template-columns: minmax(0, 1fr); } .pasta-cartoes label > span { min-width: 0; } .pasta-cartoes input[type="radio"] { margin-top: 3px; }
 .arm-tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .arm-tabela td, .arm-tabela th { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--linha); }
 .arm-barra { display: inline-block; width: 120px; height: 8px; border-radius: 999px; background: var(--linha); overflow: hidden; vertical-align: middle; }
