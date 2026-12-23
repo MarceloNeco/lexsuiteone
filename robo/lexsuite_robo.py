@@ -494,9 +494,10 @@ def cmd_monitor(a):
 def cmd_radar(a):
     """Radar sem tela: uma rodada nos tribunais do config.json (serve para o Agendador de Tarefas)."""
     cfg = carregar_config(a.config)
+    from lexsuite import agendar as _ag, app as _app
+    _app.esperar_limpeza(AQUI)
     banco = bd.Banco(os.path.join(AQUI, "lexsuite.db"))
     pasta_diag = os.path.join(AQUI, "diagnostico") if a.diagnostico else None
-    from lexsuite import agendar as _ag, app as _app
     arquivo = os.path.join(AQUI, "saida", "leitura.json")
     if _app.leitura_em_outro_processo(arquivo):  # 0.7.14: não roda duas leituras ao mesmo tempo
         print("  Já há uma leitura em andamento neste computador (pela tela ou agendada). Esta não roda.", flush=True)
@@ -512,27 +513,32 @@ def cmd_radar(a):
         if estado.atrasada:
             print(f"  Fazendo agora a leitura das {estado.atrasada}, que não rodou na hora (computador desligado ou em repouso).", flush=True)
     estado.comecar(manter_parada=bool(getattr(a, "origem", None)))
+    _app.parar_fontes(AQUI, ceder=True)  # 0.7.58: a etapa do CNJ de uma leitura anterior cede a vez a esta
+    estado.cnj_depois = bool(radar.regras_da_fila(cfg["radar"]))
+    inicio_tudo = time.monotonic()
     try:
         com_hora = estado.aviso  # janela preta com a hora e andamento para a tela (barra de progresso)
         situacao = radar.executar(cfg, banco, com_hora, AQUI, dias=a.dias, sem_cnpj=a.sem_cnpj, pasta_diag=pasta_diag, versao=VERSAO,
                                   caminho_config=a.config, origem=estado.origem, parar=estado.parar, plano=estado.definir_plano)
+        acabou = dt.datetime.now().isoformat()  # com a fração do segundo: o pedido de vez feito no começo desta leitura não vale mais
         estado.terminar(situacao)
         if cfg["radar"].get("avisar_ao_terminar", True):
             from lexsuite import agendar, app
             m = app.marca(AQUI)
             agendar.notificar(m.get("nome", "RADAR JUDICIAL"), agendar.texto_aviso(situacao, m.get("curto", "RADAR")))
-        if getattr(a, "agendado", False):
+        # 0.7.58 (decisão 77 do dono): a leitura acabou para a pessoa; o CNJ e o histórico do Diário seguem agora, com a tela livre
+        cedeu = _app.completar_depois(AQUI, cfg, banco, desde=acabou, situacao=situacao)
+        if getattr(a, "agendado", False) and not cedeu:
             # 0.7.33 (dono): à noite, depois da leitura agendada, termina a fila das estatísticas antigas (só totais), em lotes,
-            # com a pausa. Revisão da 0.7.33: só depois de terminar a leitura e avisar, e com limite: para às 7h ou após 3 horas
+            # com a pausa. Revisão da 0.7.33: só depois de terminar a leitura e avisar, e com limite: para às 7h ou 3h30 depois do começo de tudo
             # (não ocupa a leitura da manhã nem esbarra no limite de 4 horas do Agendador)
             try:
                 from lexsuite import historico
-                inicio_h = time.monotonic()
                 hora = dt.datetime.now().hour
                 sit_h = historico.situacao(banco)
                 def parar_h():
                     h_ = dt.datetime.now().hour
-                    return estado.parar() or (7 <= h_ < 18) or time.monotonic() - inicio_h > 3 * 3600
+                    return estado.parar() or (7 <= h_ < 18) or time.monotonic() - inicio_tudo > 3.5 * 3600
                 if (hora >= 18 or hora < 7) and (sit_h["na_fila"] or sit_h["erros"]):
                     historico.processar_tudo(banco, aviso=print, parar=parar_h,
                                              lote=int(cfg["radar"].get("estatisticas_por_vez") or historico.POR_VEZ))
@@ -574,7 +580,20 @@ def cmd_radar(a):
 def cmd_estatisticas(a):
     """0.7.57: busca das estatísticas dos meses anteriores em processo à parte (a tela abre e acompanha)."""
     from lexsuite import app as _app
+    if a.recalcular:  # 0.7.58 (suporte): refaz os totais de todos os dias guardados; dia fechado pela limpeza não muda
+        banco = bd.Banco(os.path.join(AQUI, "lexsuite.db"))
+        n = banco.atualizar_estatisticas(completo=True) + banco.atualizar_estatisticas_leves(radar.setor_do_lead, completo=True)
+        print(f"  Estatísticas refeitas: {n} linha(s). / Statistics rebuilt: {n} row(s).")
+        return
     _app.processo_estatisticas(AQUI, carregar_config(os.path.join(AQUI, "config.json")), a.pai)
+
+
+def cmd_limpeza(a):
+    """0.7.58: "Limpar o banco agora" em processo à parte (a tela abre e acompanha)."""
+    from lexsuite import app as _app
+    cfg = carregar_config(os.path.join(AQUI, "config.json"))
+    cfg.setdefault("radar", {}).update({"resumir_meses": a.resumir, "apagar_meses": a.apagar})  # só nesta limpeza
+    _app.processo_limpeza(AQUI, cfg)
 
 
 def cmd_atualizar(a):
@@ -684,6 +703,7 @@ def cmd_diagnostico(a):
     if not leads:
         raise SystemExit("  O banco ainda não tem ações guardadas. Rode o RODAR.bat (radar) primeiro.")
     texto = dg.relatorio_radar(leads, amostras=a.amostras)
+    texto += "\n\n== Programa e fila do CNJ (só contagens) ==\n" + "\n".join(dg.linhas_do_programa(banco.caminho, dg.fila_do_cnj(banco)))
     texto += "\n\n== Registro do programa (últimas linhas, sem CPF, e-mail nem nome da pasta do usuário) ==\n" + mascarar_registro(dg.mascarar(ultimas_linhas_registro(200)))  # 0.7.29
     with open(caminho, "w", encoding="utf-8") as f:
         f.write(texto)
@@ -739,7 +759,12 @@ def main(argv=None):
     s.set_defaults(f=cmd_radar)
     s = sub.add_parser("estatisticas", help="0.7.57: busca das estatísticas dos meses anteriores (aberta pela tela, em processo à parte)")
     s.add_argument("--pai", type=int, help="processo da tela: se ele terminar, a busca para")
+    s.add_argument("--recalcular", action="store_true", help="0.7.58 (suporte): refaz os totais de todos os dias guardados")
     s.set_defaults(f=cmd_estatisticas)
+    s = sub.add_parser("limpeza", help="0.7.58: limpa e compacta os dados do programa (aberta pela tela, em processo à parte)")
+    s.add_argument("--resumir", type=int, default=6)
+    s.add_argument("--apagar", type=int, default=24)
+    s.set_defaults(f=cmd_limpeza)
     s = sub.add_parser("app", help="abre a tela do Radar no navegador (escolher tribunais, rodar, ver a lista)")
     s.add_argument("--porta", type=int, help="porta local (padrão: a do config.json ou 8765)")
     s.add_argument("--sem-navegador", action="store_true", help="não abrir o navegador sozinho")

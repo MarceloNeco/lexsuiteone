@@ -93,6 +93,8 @@ def _processos_en(n):
 
 ETAPAS = ("diarios", "receita", "cnj", "historico", "gravacao")  # 0.7.57: as etapas de uma leitura, na ordem
 FAIXAS = {"diarios": (5, 50), "receita": (50, 60), "cnj": (60, 80), "historico": (81, 92), "gravacao": (93, 98)}  # % da barra em cada etapa
+# 0.7.58 (decisão 77): com a fila do CNJ depois da leitura, ela tem três etapas
+FAIXAS_SEM_CNJ = {"diarios": (5, 68), "receita": (68, 88), "gravacao": (89, 98)}
 ETAPA_DO_PLANO = {"diarios": "diarios", "receita": "receita", "cnj": "fontes", "historico": "fontes", "gravacao": "gravacao"}
 
 
@@ -126,6 +128,10 @@ class Estado:
         self.erro_info = None  # 0.7.13: {causa, pt, en, detalhe}: a tela mostra o texto claro e esconde o técnico
         self.consulta = None  # 0.7.48: andamento da leitura pela consulta pública (cena 2 da faixa)
         self.manter_parada = False
+        self.cnj_depois = False  # 0.7.58: o CNJ segue depois desta leitura, fora da barra dela
+
+    def _faixas(self):
+        return FAIXAS_SEM_CNJ if self.cnj_depois else FAIXAS
 
     def _zerar_andamento(self):
         """0.7.57: tribunais desta leitura, processos já gravados, etapa e tempo previsto."""
@@ -165,7 +171,7 @@ class Estado:
                 d = {"rodando": self.rodando, "progresso": self.progresso, "inicio": self.inicio, "fim": self.fim,
                      "mensagens": self.mensagens[-6:], "pid": os.getpid(), "origem": self.origem, "atrasada": self.atrasada,
                      "consulta": getattr(self, "consulta", None), "tribunais": self.tribunais, "gravados": self.gravados,
-                     "etapa": self.etapa, "previsao": self._previsao(),
+                     "etapa": self.etapa, "etapas": list(self._faixas()), "previsao": self._previsao(),
                      "batida": dt.datetime.now().isoformat(timespec="seconds")}
                 if not self.rodando and self.fim:  # 0.7.56 (parte A): o resultado final, para a tela que abriu a leitura em processo à parte
                     d.update({"situacao": self.situacao, "erro": self.erro, "erro_info": self.erro_info})
@@ -245,7 +251,7 @@ class Estado:
             if ETAPA_DO_PLANO[nome] != ETAPA_DO_PLANO.get(self.etapa):
                 self.etapa_desde = time.monotonic()
             self.etapa = nome
-        de, ate = FAIXAS[nome]
+        de, ate = self._faixas().get(nome) or FAIXAS[nome]
         self.progresso = max(self.progresso, de + int((ate - de) * fracao))
 
     def definir_plano(self, plano):
@@ -282,7 +288,7 @@ class Estado:
                     "fim": self.fim, "situacao": self.situacao, "erro": self.erro, "erro_info": self.erro_info,
                     "origem": self.origem, "atrasada": self.atrasada, "parando": self.parar() if self.rodando else False,
                     "consulta": dict(self.consulta) if self.rodando and getattr(self, "consulta", None) else None,
-                    "tribunais": list(self.tribunais), "gravados": self.gravados, "etapa": self.etapa,
+                    "tribunais": list(self.tribunais), "gravados": self.gravados, "etapa": self.etapa, "etapas": list(self._faixas()),
                     "faltam_min": minutos_que_faltam(self._previsao())}
 
     def comecar(self, manter_parada=False):
@@ -499,13 +505,24 @@ def leitura_em_outro_processo(arquivo, minutos=45):
     return d
 
 
+def _trocar_arquivo(novo, arquivo):
+    """`os.replace` com insistência curta: no Windows ele falha se outro processo está lendo o arquivo naquele instante."""
+    for falta in (4, 3, 2, 1, 0):
+        try:
+            return os.replace(novo, arquivo)
+        except OSError:
+            if not falta:
+                raise
+            time.sleep(0.05)
+
+
 def gravar_andamento_estatisticas(arquivo, d, pid=None):
     """0.7.57: andamento da busca de estatísticas em processo à parte (saida/estatisticas.json), lido pela tela."""
     try:
         os.makedirs(os.path.dirname(arquivo), exist_ok=True)
         with open(arquivo + ".tmp", "w", encoding="utf-8") as f:
             json.dump(dict(d, pid=pid or os.getpid(), batida=dt.datetime.now().isoformat(timespec="seconds")), f, ensure_ascii=False)
-        os.replace(arquivo + ".tmp", arquivo)
+        _trocar_arquivo(arquivo + ".tmp", arquivo)
     except (OSError, ValueError):
         pass
 
@@ -549,6 +566,150 @@ def processo_estatisticas(pasta, cfg, pai=None):
     guardar({"fim": dt.datetime.now().isoformat(timespec="seconds")})
 
 
+# --- 0.7.58 (decisão 77 do dono): a etapa do CNJ e do histórico do Diário, depois da leitura ---
+ESPERA_FONTES_S = 40.0  # quanto Atualizar e Limpar esperam a etapa ceder a vez (o pedido em andamento leva até 30 s)
+
+
+def _arquivos_fontes(pasta):
+    return os.path.join(pasta, "saida", "fontes.json"), os.path.join(pasta, "saida", "parar-fontes.json")
+
+
+def etapa_fontes(pasta):
+    """O andamento da etapa do CNJ (saida/fontes.json), deste processo ou de outro; `rodando` só se quem escreveu está vivo e deu
+    notícia nos últimos 5 minutos."""
+    try:
+        with open(_arquivos_fontes(pasta)[0], encoding="utf-8") as f:
+            d = json.load(f)
+        if not isinstance(d, dict):
+            return {}
+        parada = (dt.datetime.now() - dt.datetime.fromisoformat(str(d.get("batida")))).total_seconds() > 300
+    except (OSError, ValueError):
+        return {}
+    d["rodando"] = bool(d.get("rodando")) and not parada and processo_vivo(d.get("pid"))
+    return d
+
+
+def etapa_fontes_aqui(pasta):
+    """A etapa anda neste programa (a leitura foi feita na própria tela)? Fechar a janela cortaria a etapa."""
+    d = etapa_fontes(pasta)
+    return bool(d.get("rodando")) and int(d.get("pid") or 0) == os.getpid()
+
+
+def parar_fontes(pasta, ceder):
+    """Pede à etapa do CNJ que pare antes do próximo pedido. `ceder`: outra tarefa precisa da vez (ela não grava a planilha);
+    senão é o Interromper (grava a planilha com o que já veio)."""
+    arq = _arquivos_fontes(pasta)[1]
+    try:
+        os.makedirs(os.path.dirname(arq), exist_ok=True)
+        with open(arq + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"quando": dt.datetime.now().isoformat(), "ceder": bool(ceder)}, f)
+        _trocar_arquivo(arq + ".tmp", arq)
+    except OSError:
+        pass
+
+
+def _pedido_de_parar(pasta, desde):
+    """O pedido feito de `desde` para cá, ou None."""
+    try:
+        with open(_arquivos_fontes(pasta)[1], encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) and str(d.get("quando") or "") >= str(desde or "") else None
+    except (OSError, ValueError):
+        return None
+
+
+def esperar_fontes(pasta, limite_s=None):
+    """Pede a vez e espera a etapa parar. Devolve False se ela ainda anda depois do limite."""
+    fim = time.monotonic() + (ESPERA_FONTES_S if limite_s is None else limite_s)
+    parar_fontes(pasta, ceder=True)
+    while etapa_fontes(pasta).get("rodando"):
+        if time.monotonic() >= fim:
+            return False
+        time.sleep(0.2)
+    return True
+
+
+def completar_depois(pasta, cfg, banco, aviso=print, desde=None, situacao=None, consultar=None, historico=None):
+    """A leitura já terminou e a tela está livre: completa os processos com o CNJ e o histórico do Diário, com o andamento em
+    saida/fontes.json, e no fim grava a planilha de novo com o que veio. Para no Interromper e cede a vez a outra tarefa (o que falta
+    fica na fila). `desde`: a hora em que a leitura terminou. Devolve True se cedeu a vez. Nunca levanta."""
+    r = cfg.get("radar") or {}
+    regras = radar.regras_da_fila(r) if r.get("fontes_publicas", True) else None
+    if not regras:
+        return False
+    inicio = desde or dt.datetime.now().isoformat()
+    d, arquivo, pedido = {"rodando": True, "etapa": "cnj", "feitos": 0, "total": 0, "inicio": inicio, "completados": 0}, _arquivos_fontes(pasta)[0], {}
+
+    def guardar(**novo):
+        d.update(novo)
+        gravar_andamento_estatisticas(arquivo, d)
+
+    def parar():
+        pedido.update(_pedido_de_parar(pasta, inicio) or {})
+        return bool(pedido)
+    if parar():  # pediram a vez entre o fim da leitura e agora: nem monta a fila
+        return bool(pedido.get("ceder"))
+    try:
+        guardar()
+        est = radar.completar_fontes(banco, dt.datetime.now(), aviso=aviso, parar=parar, regras=regras, consultar=consultar, historico=historico,
+                                     andamento=lambda etapa, feitos, total: guardar(etapa=etapa, feitos=feitos, total=total))
+        guardar(completados=est.get("cnj_ok", 0) + est.get("hist_achados", 0))
+        if est.get("fora_classe"):  # o que saiu da Lista pela classe também sai dos totais
+            banco.atualizar_estatisticas()
+            banco.atualizar_estatisticas_leves(radar.setor_do_lead)
+        if d["completados"] and not (parar() and pedido.get("ceder")):
+            guardar(etapa="gravacao")
+            pagina = radar.gravar_saida(cfg, banco, os.path.join(pasta, "saida", "radar"), dt.datetime.now(), situacao, aviso, VERSAO)
+            if compartilhar.pasta_base(cfg) and (cfg.get("compartilhar") or {}).get("planilha", True):
+                guardar(planilha_pendente=not radar.gravar_planilha(cfg, pagina, banco, VERSAO, pasta, aviso))
+    except Exception as e:  # noqa: BLE001 - as fontes extras nunca derrubam nada: a próxima leitura continua a fila
+        aviso(f"  Fontes públicas: não completei agora ({e.__class__.__name__}); a próxima leitura tenta de novo.")
+    finally:
+        guardar(rodando=False, fim=dt.datetime.now().isoformat(timespec="seconds"))
+    return bool(pedido.get("ceder"))
+
+
+def processo_limpeza(pasta, cfg):
+    """0.7.58: "Limpar o banco agora" em processo à parte (`lexsuite_robo.py limpeza`): é onde compactar pode ocupar o banco sem
+    prender um pedido da tela."""
+    arquivo = os.path.join(pasta, "saida", "limpeza.json")
+    gravar_andamento_estatisticas(arquivo, {"rodando": True})
+    try:
+        banco = bd.Banco(os.path.join(pasta, "lexsuite.db"))
+        try:
+            r = radar.limpar_banco(banco, cfg.get("radar") or {}, "Limpar agora", compactar=True)
+        finally:
+            banco.con.close()
+    except Exception as e:  # noqa: BLE001 - a tela mostra que não deu
+        r = {"erro": e.__class__.__name__}
+    gravar_andamento_estatisticas(arquivo, {"rodando": False, "resultado": r})
+
+
+def esperar_limpeza(pasta, limite_s=900):
+    """0.7.58: a leitura agendada não começa no meio de um "Limpar o banco agora" (compactar ocupa o banco)."""
+    fim, arquivo = time.monotonic() + limite_s, os.path.join(pasta, "saida", "limpeza.json")
+    while os.path.exists(arquivo) and leitura_em_outro_processo(arquivo, minutos=30) and time.monotonic() < fim:
+        time.sleep(2)
+
+
+REGISTRO_LEITURA_MAX = 1_000_000  # 0.7.58: bytes de cada saida/leitura.log (fica o atual e o anterior)
+
+
+def _registro_leitura(pasta):
+    """0.7.58: arquivo que recebe o erro técnico do processo da leitura (antes ia para o nada); None se não der para abrir."""
+    arq = os.path.join(pasta, "saida", "leitura.log")
+    try:
+        os.makedirs(os.path.dirname(arq), exist_ok=True)
+        if os.path.exists(arq) and os.path.getsize(arq) > REGISTRO_LEITURA_MAX:
+            os.replace(arq, arq + ".1")
+    except OSError:  # outro processo está com ele aberto (Windows): troca na próxima
+        pass
+    try:
+        return open(arq, "ab")
+    except OSError:
+        return None
+
+
 FILA_HORAS = 12  # 0.7.57: quanto vale um pedido que ficou na fila
 
 
@@ -558,7 +719,7 @@ def conferir_fila(s):
     with s.fila_trava:
         for k in [k for k, p in s.fila.items() if p["quando"] < limite]:
             s.fila.pop(k)
-        if not s.fila or s.leitura_ativa() or s.hist.get("rodando"):
+        if not s.fila or s.leitura_ativa() or s.hist.get("rodando") or getattr(s, "limpando", False):  # 0.7.58: nem durante a limpeza
             return
         item = "leitura" if "leitura" in s.fila else "estatisticas"
         pedido = s.fila[item]
@@ -607,6 +768,9 @@ class Servidor(ThreadingHTTPServer):
         self.hist_trava = threading.Lock()
         self.medidas = {}  # {(dias, visão): quando medir de novo}
         self.arquivo_estatisticas = os.path.join(pasta, "saida", "estatisticas.json")  # 0.7.57: a busca em processo à parte
+        self.arquivo_fontes = _arquivos_fontes(pasta)[0]  # 0.7.58: a etapa do CNJ, depois da leitura
+        self.arquivo_limpeza = os.path.join(pasta, "saida", "limpeza.json")  # 0.7.58: "Limpar o banco agora" em processo à parte
+        self._contagem = None  # 0.7.58: a contagem do Armazenamento, até uma leitura ou limpeza mudar
         self.arquivo_parar_estatisticas = os.path.join(pasta, "saida", "parar-estatisticas.json")
         self.fila, self.fila_trava = {}, threading.Lock()  # 0.7.57: uma leitura e uma busca de estatísticas que esperam a leitura de agora
         self._fixo, self.fixo_versao, self._fixo_trava = None, 0, threading.Lock()  # 0.7.56 (parte D): o que não depende do período
@@ -638,11 +802,8 @@ class Servidor(ThreadingHTTPServer):
         with self._fixo_trava:
             self.fixo_versao += 1
 
-    def parte_fixa(self, cfg, banco):
-        """0.7.56 (parte D): o que o /dados manda e não depende do período (armazenamento, tamanho do banco, sazonalidade, totais
-        de 90 dias, última tentativa, Agendador do Windows), guardado 5 minutos ou até mudar. Chave `radar.dados_fixos_guardados`
-        (ligada por padrão) para o suporte desligar."""
-        import time as _tm
+    def _chave_fixa(self):
+        """Muda quando algo gravado muda: Configuração, leitura (daqui ou de outro processo), estatísticas, limpeza."""
         fora = {}
         try:
             with open(self.arquivo_andamento, encoding="utf-8") as f_:
@@ -650,8 +811,28 @@ class Servidor(ThreadingHTTPServer):
         except (OSError, ValueError):
             pass
         fora = fora if isinstance(fora, dict) else {}
-        chave = (self.fixo_versao, self.estado.fim, fora.get("inicio"), fora.get("fim"), bool(fora.get("rodando")),
-                 bool(self.hist.get("rodando")), bool(getattr(self, "limpando", False)))
+        return (self.fixo_versao, self.estado.fim, fora.get("inicio"), fora.get("fim"), bool(fora.get("rodando")),
+                bool(self.hist.get("rodando")), bool(getattr(self, "limpando", False)))
+
+    def contagem(self, cfg, banco):
+        """0.7.58: quantos processos há e desde quando, com o retrato do armazenamento. Varre a tabela inteira, então só é feita quando a
+        pessoa abre o Armazenamento ou o Arquivo, e fica guardada até algo mudar."""
+        chave = self._chave_fixa()
+        with self._fixo_trava:
+            if self._contagem and self._contagem[0] == chave:
+                return self._contagem[1]
+        esp = banco.espaco()
+        d = {"espaco": esp, "armazenamento": _armazenamento(self, cfg, banco, esp)}
+        with self._fixo_trava:
+            self._contagem = (chave, d)
+        return d
+
+    def parte_fixa(self, cfg, banco):
+        """0.7.56 (parte D): o que o /dados manda e não depende do período (armazenamento, tamanho do banco, sazonalidade, totais
+        de 90 dias, última tentativa, Agendador do Windows), guardado 5 minutos ou até mudar. Chave `radar.dados_fixos_guardados`
+        (ligada por padrão) para o suporte desligar."""
+        import time as _tm
+        chave = self._chave_fixa()
         guardar = (cfg.get("radar") or {}).get("dados_fixos_guardados", True) is not False
         with self._fixo_trava:
             if guardar and self._fixo and self._fixo[0] == chave and _tm.monotonic() - self._fixo[1] < 300:
@@ -696,7 +877,11 @@ class Servidor(ThreadingHTTPServer):
                           "progresso": min(99, int(fora.get("progresso") or 1)), "mensagens": fora.get("mensagens") or [],
                           "consulta": fora.get("consulta") if isinstance(fora.get("consulta"), dict) else None,
                           "tribunais": fora.get("tribunais") or [], "gravados": int(fora.get("gravados") or 0),
-                          "etapa": fora.get("etapa") or "", "faltam_min": minutos_que_faltam(fora.get("previsao"))})
+                          "etapa": fora.get("etapa") or "", "etapas": fora.get("etapas") or list(ETAPAS), "faltam_min": minutos_que_faltam(fora.get("previsao"))})
+        ft = etapa_fontes(self.pasta)  # 0.7.58: a etapa do CNJ: só o andamento, com a tela e o "Ler agora" livres
+        if ft:
+            d["fontes"] = {k: ft.get(k) for k in ("rodando", "etapa", "feitos", "total", "completados", "inicio", "fim")}
+            d["fontes"]["parando"] = bool(ft["rodando"] and _pedido_de_parar(self.pasta, ft.get("inicio")))
         fila = dict(self.fila)
         if fila:
             if "leitura" in fila:  # a leitura da fila usa a configuração da hora em que começar
@@ -798,6 +983,7 @@ class Servidor(ThreadingHTTPServer):
         do jeito de antes, aqui (sinal "processo_morto"). Chave `radar.leitura_em_processo` (ligada por padrão)."""
         if not _TRAVA_REGRAS.acquire(blocking=False):  # 0.7.29: não começa enquanto as regras estão sendo gravadas
             return False
+        parar_fontes(self.pasta, ceder=True)  # 0.7.58: a etapa do CNJ da leitura anterior cede a vez; ela continua depois desta
         try:  # dentro da trava: o "Salvar regras" não pode passar entre a conferência e o começo da leitura
             if leitura_em_outro_processo(self.arquivo_andamento) or self.estado.rodando or self.processo_leitura is not None:
                 return False
@@ -814,10 +1000,55 @@ class Servidor(ThreadingHTTPServer):
         """0.7.56: abre `lexsuite_robo.py <argumentos>` sem janela e com prioridade abaixo do normal. Levanta OSError se não abrir."""
         import sys as _sys
         cmd = [agendar.executavel_oculto(self.pasta) or _sys.executable, os.path.join(self.pasta, "lexsuite_robo.py")] + argumentos
-        opcoes = {"cwd": self.pasta, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "close_fds": True}
+        erros = _registro_leitura(self.pasta)
+        opcoes = {"cwd": self.pasta, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": erros or subprocess.DEVNULL, "close_fds": True}
         if os.name == "nt":
             opcoes["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0x4000)
-        return subprocess.Popen(cmd, **opcoes)  # nosec B603 - lista fixa, sem shell
+        try:
+            return subprocess.Popen(cmd, **opcoes)  # nosec B603 - lista fixa, sem shell
+        finally:
+            if erros:
+                erros.close()  # o processo aberto tem a cópia dele
+
+    def limpar_agora(self, r):
+        """0.7.58: "Limpar o banco agora" (os prazos em `r`), em processo à parte, que também compacta. Se ele não abrir ou parar sem
+        resultado, limpa aqui, sem compactar."""
+        self.limpando, self.limpeza_resultado = True, None
+        parar_fontes(self.pasta, ceder=True)
+        threading.Thread(target=self._limpar_agora, args=(r,), daemon=True, name="limpeza").start()
+
+    def _limpar_agora(self, r):
+        res = None
+        try:
+            esperar_fontes(self.pasta)  # 0.7.58: compactar precisa do banco só para ela
+            if (r.get("leitura_em_processo", True) is not False) and _pode_processo():
+                res = self._limpeza_em_processo(r)
+            if res is None:
+                banco = bd.Banco(self.caminho_db)
+                try:
+                    res = radar.limpar_banco(banco, r, "Limpar agora")
+                finally:
+                    banco.con.close()
+        except Exception as e:  # noqa: BLE001 - a tela mostra que não deu
+            res = {"erro": e.__class__.__name__}
+        finally:
+            self.limpeza_resultado, self.limpando = res, False
+
+    def _limpeza_em_processo(self, r):
+        resumir, apagar = radar.prazos_limpeza(r)
+        try:
+            proc = self._abrir_processo(["limpeza", "--resumir", str(resumir), "--apagar", str(apagar)])
+        except OSError:
+            return None
+        inicio = time.monotonic()
+        while proc.poll() is None:
+            if time.monotonic() - inicio > ESPERA_PROCESSO_S and not _andamento_do(self.arquivo_limpeza, proc.pid):
+                _matar(proc)  # não começou (antivírus)
+            try:
+                proc.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
+        return _andamento_do(self.arquivo_limpeza, proc.pid).get("resultado")
 
     def buscar_estatisticas(self):
         """Começa a busca das estatísticas dos meses anteriores (a fila inteira). Devolve False se já há uma. 0.7.57: em processo à
@@ -910,11 +1141,15 @@ class Servidor(ThreadingHTTPServer):
                 if not comecou and proc.poll() is None:
                     _matar(proc)
                 pendurado = _SemBatida(self.arquivo_andamento, proc.pid)
+                voltas = 0
                 while comecou and proc.poll() is None:  # revisão: processo pendurado (45 min acordado sem batida nova) é encerrado
+                    if _andamento_do(self.arquivo_andamento, proc.pid).get("fim"):
+                        break  # 0.7.58: a leitura acabou; o processo segue com a etapa do CNJ e a tela fica livre
                     try:
-                        proc.wait(timeout=30)
+                        proc.wait(timeout=1)
                     except subprocess.TimeoutExpired:
-                        if pendurado.passou_do_limite():
+                        voltas += 1
+                        if voltas % 30 == 0 and pendurado.passou_do_limite():
                             travou = True
                             _matar(proc)
                             break
@@ -936,6 +1171,12 @@ class Servidor(ThreadingHTTPServer):
                 self.planilha_depois()
             if info_.get("causa") == "governo_fora" or info_.get("origem") in ("cnj_aplicacao", "cnj_borda", "caderno_fora"):
                 self.estado_cnj_solverone()
+            try:
+                proc.wait(timeout=2 * 3600)  # 0.7.58: espera a etapa do CNJ
+            except subprocess.TimeoutExpired:
+                return
+            if _andamento_do(self.arquivo_fontes, proc.pid).get("planilha_pendente"):  # aberta no Excel: grava quando fechar
+                self.planilha_depois()
         threading.Thread(target=acompanhar, daemon=True, name="radar-processo").start()
         return True
 
@@ -962,13 +1203,18 @@ class Servidor(ThreadingHTTPServer):
             try:
                 cfg = self.config()
                 banco = bd.Banco(self.caminho_db)
+                self.estado.cnj_depois = bool(radar.regras_da_fila(cfg["radar"]))
                 situacao = radar.executar(cfg, banco, self.estado.aviso, self.pasta, dias=dias, versao=VERSAO, plano=self.estado.definir_plano,
                                           caminho_config=self.caminho_config, parar=self.estado.parar, origem=origem)
+                acabou = dt.datetime.now().isoformat()
                 self.estado.terminar(situacao)
                 if situacao.get("aviso_planilha"):
                     self.planilha_depois()
                 if cfg["radar"].get("avisar_ao_terminar", True):
                     agendar.notificar(marca(self.pasta).get("nome", "RADAR JUDICIAL"), agendar.texto_aviso(situacao, marca(self.pasta).get("curto", "RADAR")))
+                completar_depois(self.pasta, cfg, banco, desde=acabou, situacao=situacao)
+                if _andamento_do(self.arquivo_fontes, os.getpid()).get("planilha_pendente"):  # aberta no Excel: grava quando fechar
+                    self.planilha_depois()
             except radar.RoboDesligado as e:
                 self.estado.aviso(str(e))
                 self.estado.terminar(erro=str(e), info={"causa": "desligado", "pt": str(e), "en": str(e), "detalhe": ""})
@@ -1140,6 +1386,11 @@ class Tratador(BaseHTTPRequestHandler):
             self._responder(pagina)
             _medir_dados(s, banco, pedido_dias, visao, t_dados, getattr(self, "_tamanho_resposta", 0), len(pagina.get("itens") or []))
             return None
+        if u.path == "/armazenamento":  # 0.7.58: a contagem dos processos, só quando a pessoa abre a seção
+            return self._responder(s.contagem(s.config(), bd.Banco(s.caminho_db)))
+        if u.path == "/diagnostico/cnj":  # 0.7.58: Sobre este computador → números da fila do CNJ (só contagens)
+            from . import diagnostico
+            return self._responder(diagnostico.fila_do_cnj(bd.Banco(s.caminho_db)))
         if u.path == "/cnpj":
             # Preenche o nome do escritório pelo CNPJ (cadastro público da Receita, pelas mesmas fontes da ficha).
             numero = conta.limpar_cnpj((qs.get("n") or [""])[0])
@@ -1472,20 +1723,7 @@ class Tratador(BaseHTTPRequestHandler):
                 except OSError:
                     return self._responder({"ok": False, "motivo": "Não consegui gravar os prazos novos; nada foi limpo.",
                                             "motivo_en": "Could not save the new periods; nothing was cleaned."})
-            s.limpando, s.limpeza_resultado = True, None
-
-            def limpar_():
-                try:
-                    b_ = bd.Banco(s.caminho_db)
-                    try:
-                        s.limpeza_resultado = radar.limpar_banco(b_, r_lp, "Limpar agora")
-                    finally:
-                        b_.con.close()
-                except Exception as e:  # noqa: BLE001
-                    s.limpeza_resultado = {"erro": e.__class__.__name__}
-                finally:
-                    s.limpando = False
-            threading.Thread(target=limpar_, daemon=True, name="limpeza").start()
+            s.limpar_agora(r_lp)
             return self._responder({"ok": True, "iniciado": True, "prazos_salvos": prazos_salvos_})
         if caminho == "/limpeza/estado":
             return self._responder({"ok": True, "rodando": bool(getattr(s, "limpando", False)), "resultado": getattr(s, "limpeza_resultado", None)})
@@ -1493,6 +1731,9 @@ class Tratador(BaseHTTPRequestHandler):
             s.tirar_da_fila(corpo.get("item") if corpo.get("item") in ("leitura", "estatisticas") else None)
             return self._responder({"ok": True})
         if caminho == "/interromper":  # 0.7.15: pede para a leitura (desta tela ou a agendada) parar no próximo ponto seguro
+            if not s.leitura_ativa() and etapa_fontes(s.pasta).get("rodando"):  # 0.7.58: só a etapa do CNJ está andando
+                parar_fontes(s.pasta, ceder=False)
+                return self._responder({"ok": True})
             if not s.leitura_ativa():
                 return self._responder({"ok": False, "motivo": "Nenhuma leitura em andamento."})
             s.tirar_da_fila()  # 0.7.57: interromper cancela também o que esperava esta leitura
@@ -1545,8 +1786,7 @@ class Tratador(BaseHTTPRequestHandler):
                 meses = max(1, min(120, int(corpo.get("meses") or 12)))
             except (TypeError, ValueError):
                 return self._responder({"ok": False, "motivo": "meses inválido"}, status=400)
-            feitas = banco.limpar_detalhe(meses, perfil=s.config()["usuario"].get("email", ""))
-            banco.compactar()
+            feitas = banco.limpar_detalhe(meses, perfil=s.config()["usuario"].get("email", ""))  # 0.7.58: não compacta aqui
             return self._responder({"ok": True, "resumidas": feitas, "espaco": banco.espaco()})
         if caminho in ("/armazenamento/limpar", "/armazenamento/copia", "/armazenamento/exportar"):  # 0.7.16
             if s.leitura_ativa():
@@ -1569,6 +1809,8 @@ class Tratador(BaseHTTPRequestHandler):
                     with open(s.arquivo_parar_estatisticas, "w", encoding="utf-8") as f:
                         f.write("{}")
                 return self._responder({"ok": True})
+            if getattr(s, "limpando", False):  # 0.7.58
+                return self._responder({"ok": False, "motivo": "Os dados do programa estão sendo limpos e compactados: tente de novo em instantes. / The program data is being cleaned up and compacted: try again in a moment."})
             depois = bool(corpo.get("em_seguida")) and s.leitura_ativa()  # 0.7.57 (dono): a busca espera a leitura do Diário terminar
             if depois and caminho.endswith("ler"):
                 s.enfileirar("estatisticas")
@@ -1740,6 +1982,7 @@ class Tratador(BaseHTTPRequestHandler):
             if s.leitura_ativa():  # 0.7.56 (revisão): também a leitura em processo à parte
                 return self._responder({"ok": False, "motivo": "Espere a leitura terminar. / Wait for the reading to finish."})
             try:
+                parar_fontes(s.pasta, ceder=True)  # 0.7.58
                 b_ = bd.Banco(s.caminho_db)
                 with _TRAVA_TROCA:
                     n = troca.juntar(b_, s.config())
@@ -1752,21 +1995,24 @@ class Tratador(BaseHTTPRequestHandler):
             procs_ = [str(x)[:40] for x in (corpo.get("processos") or []) if x][:200]
             if not procs_:
                 return self._responder({"ok": False, "motivo": "Nenhum processo.", "motivo_en": "No case."})
-            banco = bd.Banco(s.caminho_db)
+            banco, regras_ = bd.Banco(s.caminho_db), radar.regras_da_fila(s.config()["radar"])
             try:
                 banco.pedir_de_novo(procs_)
+                esp_ = radar.espera_do_cnj(banco, dt.datetime.now(), regras_, procs_)
             finally:
                 banco.con.close()
+            extra_ = {"espera": esp_[0], "espera_en": esp_[1]} if esp_ else {}  # 0.7.58: o histórico do Diário é consultado mesmo assim
             if s.leitura_ativa():
-                return self._responder({"ok": True, "na_leitura": True})  # a leitura em andamento pega o pedido
+                return self._responder(dict(extra_, ok=True, na_leitura=True))  # a leitura em andamento pega o pedido
             if not _TRAVA_FONTES.acquire(blocking=False):
-                return self._responder({"ok": True, "na_fila": True})
+                return self._responder(dict(extra_, ok=True, na_fila=True))
 
             def _completar():
                 try:
                     b_ = bd.Banco(s.caminho_db)
                     try:
-                        radar.completar_fontes(b_, dt.datetime.now(), procs_, aviso=lambda *_: None, tempo_max=60)
+                        radar.completar_fontes(b_, dt.datetime.now(), procs_, aviso=lambda *_: None, tempo_max=60,
+                                               regras=regras_, so=procs_)
                     finally:
                         b_.con.close()
                 except Exception:  # noqa: BLE001 - fica para a próxima leitura
@@ -1774,7 +2020,7 @@ class Tratador(BaseHTTPRequestHandler):
                 finally:
                     _TRAVA_FONTES.release()
             threading.Thread(target=_completar, daemon=True).start()
-            return self._responder({"ok": True, "comecou": True})
+            return self._responder(dict(extra_, ok=True, comecou=True))
         if caminho == "/regras/excluir-uma":  # 0.7.50 (decisão 49): "Excluir esta empresa" no cabeçalho do bloco
             area_ = corpo.get("area") if corpo.get("area") in preferencias.AREAS else "trabalhista"
             nome_, cnpj_ = str(corpo.get("nome") or "").strip()[:200], str(corpo.get("cnpj") or "").strip()[:20]
@@ -1915,6 +2161,9 @@ class Tratador(BaseHTTPRequestHandler):
         if caminho == "/atualizar":
             if s.leitura_ativa():  # 0.7.56 (revisão): também a leitura em processo à parte
                 return self._responder({"ok": False, "motivo": "espere a rodada terminar"})
+            if not esperar_fontes(s.pasta):  # 0.7.58: não troca os arquivos com a etapa do CNJ andando
+                return self._responder({"ok": False, "motivo": "O CNJ ainda está respondendo a um pedido: tente de novo em instantes.",
+                                        "motivo_en": "The CNJ is still answering a request: try again in a moment."})
             recados = []
             resultado = atualizar.atualizar(s.pasta, s.config(), VERSAO, recados.append, instalar_agora=bool(corpo.get("instalar", True)))
             resultado["recados"] = recados
@@ -1923,6 +2172,9 @@ class Tratador(BaseHTTPRequestHandler):
             if s.hist.get("rodando"):  # 0.7.18 (revisão): não lê o Diário de hoje com as estatísticas antigas baixando
                 return self._responder({"ok": False, "motivo": "As estatísticas dos meses anteriores estão sendo lidas: clique em Parar no Painel "
                                                                 "ou espere terminar. / Previous months' statistics are being read: stop them or wait."})
+            if getattr(s, "limpando", False):  # 0.7.58: "Limpar o banco agora" compacta, e a leitura não teria como gravar
+                return self._responder({"ok": False, "motivo": "Os dados do programa estão sendo limpos e compactados: tente de novo em instantes.",
+                                        "motivo_en": "The program data is being cleaned up and compacted: try again in a moment."})
             if not tribunais.validar(s.config()["radar"].get("tribunais")):
                 return self._responder({"ok": False, "motivo": "nenhum tribunal escolhido", "motivo_en": "no court chosen"})
             try:
@@ -2040,19 +2292,24 @@ _NAO_MUDA_FIXO = {"/situacao", "/fila/cancelar", "/desfazer", "/valor", "/abrir"
                   "/limpeza/estado", "/estatisticas/parar", "/interromper", "/troca/estado"}
 
 
+def _armazenamento(s, cfg, banco, esp):
+    try:
+        sit = armazenamento.situacao(cfg, banco, s.pasta, esp=esp)
+        ult_ = banco.execucoes("limpeza", 1)  # 0.7.48: a última limpeza (automática ou "Limpar o banco agora")
+        sit["limpeza"] = {"ultima": ult_[0] if ult_ else {}, "rodando": bool(getattr(s, "limpando", False))}
+        return sit
+    except Exception:  # noqa: BLE001 - o retrato do armazenamento nunca derruba a tela
+        return {}
+
+
 def _montar_parte_fixa(s, cfg, banco):
     """0.7.56 (parte D): a parte do /dados que não depende do período (o mesmo conteúdo de antes, montado num lugar só)."""
     from . import historico as _hist
     r = cfg["radar"]
     fixo = {"totais_dia": totais_por_dia(banco, 90)}  # 0.7.40 (dono): "Processos por dia" com o "Último mês"
-    fixo["espaco"] = banco.espaco()  # a contagem da tabela inteira, uma vez só (antes, duas)
-    try:
-        sit = armazenamento.situacao(cfg, banco, s.pasta, esp=fixo["espaco"])
-        ult_ = banco.execucoes("limpeza", 1)  # 0.7.48: a última limpeza (automática ou "Limpar o banco agora")
-        sit["limpeza"] = {"ultima": ult_[0] if ult_ else {}, "rodando": False}
-        fixo["armazenamento"] = sit
-    except Exception:  # noqa: BLE001 - o retrato do armazenamento nunca derruba a tela
-        fixo["armazenamento"] = {}
+    # 0.7.58: só o tamanho do arquivo; contar a tabela (1,4 milhão de processos) fica para quem abre o Armazenamento ou o Arquivo
+    fixo["espaco"] = {"bytes": banco.tamanho(), "tem": bool(banco.con.execute("SELECT 1 FROM leads LIMIT 1").fetchone())}
+    fixo["armazenamento"] = _armazenamento(s, cfg, banco, fixo["espaco"])
     hs = _hist.situacao(banco)  # 0.7.18: estatísticas dos meses anteriores (sazonalidade)
     escolhidos = tribunais.validar(r.get("tribunais"))
     hs.update({"por_mes": _hist.por_mes(banco, escolhidos), "por_semana": _hist.por_dia_da_semana(banco, escolhidos),
@@ -2798,7 +3055,7 @@ def _com_origem(s, tentativas):
 def _computador_para_tela(s):
     from . import computador
     try:
-        return computador.para_tela(s.computador())
+        return dict(computador.para_tela(s.computador()), programa=computador.programa(s.caminho_db))
     except Exception:  # noqa: BLE001
         return {}
 
@@ -2927,7 +3184,7 @@ def vigiar_tela(servidor, aviso=print, limite_s=FECHAR_SEM_TELA_S, passo_s=15, r
             servidor.ultimo_pedido = agora
         anterior = agora
         ocupado = _leitura_ativa(servidor) or getattr(servidor, "_planilha_tentando", False) or (getattr(servidor, "hist", {}) or {}).get("rodando") \
-            or getattr(servidor, "fila", None)  # 0.7.57: o que está na fila ainda vai começar
+            or getattr(servidor, "fila", None) or etapa_fontes_aqui(getattr(servidor, "pasta", ""))  # 0.7.57: o que está na fila ainda vai começar
         if ocupado:
             servidor.ultimo_pedido = agora
             continue
@@ -2960,6 +3217,8 @@ def servir(pasta, porta=None, abrir=True, aviso=print, espera=False):
     db_existia = os.path.exists(os.path.join(pasta, "lexsuite.db"))  # 0.7.47: o antivírus pode ter posto o banco em quarentena
     tinha_saida = os.path.exists(os.path.join(pasta, "saida", "radar", "radar.html"))
     servidor = criar(pasta, porta, espera=20 if espera else 0)
+    if db_existia and not leitura_em_outro_processo(servidor.arquivo_andamento):  # 0.7.58: chave `radar.wal`, desligada por padrão
+        bd.ajustar_wal(servidor.caminho_db, servidor.config().get("radar"))
     url = f"http://127.0.0.1:{servidor.server_address[1]}/"
     aviso(f"  LexSuiteONE aberto em {url}")
     aviso("  Para encerrar: menu ☰ → Sair (ou feche a tela: o programa se encerra sozinho 3 minutos depois).")

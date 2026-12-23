@@ -37,6 +37,7 @@ def pedir(banco, meses, tribunais, hoje=None, perfil=""):
     tribs = [str(t).upper() for t in tribunais or []]
     ja = {(t, d) for t, d in banco.con.execute("SELECT tribunal, data FROM historico")}
     ja |= {(t or "", d) for t, d in banco.con.execute("SELECT DISTINCT tribunal, data FROM leads WHERE data <> ''")}
+    ja |= {(t, d) for t, d in banco.con.execute("SELECT tribunal, data FROM estatisticas_fechadas WHERE tipo = 'dia'")}  # 0.7.58: total já guardado
     novos = []
     for d in _dias_uteis_entre(inicio, hoje - dt.timedelta(days=1)):
         for t in tribs:
