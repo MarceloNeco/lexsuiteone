@@ -173,13 +173,18 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 23/Dez: **0.7.57 pronta para publicar, FORA da `main`** (`b472844`, na branch `claude/lexsuiteone-judicial-product-22f871`): os 7 ajustes do
+  diagnóstico de 23/Dez, estatísticas em processo à parte e o tracejado vermelho da Sazonalidade. Entra na `main` só depois de a 0.7.56
+  ser publicada, para não sair no lugar dela. `test_v0757.py` 36; `unittest` 774 OK; `rodar_tudo.sh` TUDO OK; revisor: 4 bloqueios
+  corrigidos (o principal: dezembro lido inteiro ficava vermelho por causa do recesso), aprovado na segunda leitura. Folha
+  `documentacao/dod/0.7.57.md`. Parei aqui.
 - 23/Dez: **0.7.56 corrigida e pronta para publicar de novo** (`4a1db5f`): os 5 bloqueios da Operação (B1 a B5), os médios e quatro pontos da
   Arquitetura (item c do complemento), cada um com teste escrito antes. `test_v0756.py` 39, `fluxos.js` parte 15; `unittest` 738 OK;
   `rodar_tudo.sh` TUDO OK; Bandit do GitHub verde (falhava desde `3956a7e`, falso alarme); revisor: 1 bloqueio (o código 75 se perdia no `main`), corrigido e aprovado na segunda leitura. Pedido à Operação
   abaixo. A 0.7.57 vem logo depois, em envio separado.
 - 23/Dez: **diagnóstico do teste do dono na 0.7.55** (`documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`): troca de tribunal durante a leitura,
   filtro TRT9 preso, barra parada, aviso de 2 minutos, Interromper desalinhado, recesso tratado como Diário incompleto. Nada implementado;
-  pergunta 74 respondida ("Pode, as duas coisas"): **0.7.57 em andamento**, escopo nas 7 propostas do diagnóstico mais a busca de
+  pergunta 74 respondida ("Pode, as duas coisas"): **0.7.57 feita (acima)**, escopo nas 7 propostas do diagnóstico mais a busca de
   estatísticas em processo à parte. Arquivos: `robo/`, `paginas/`, `docs/` gerado, `documentacao/dod/0.7.57.md`. Prompt da Arquitetura em `documentacao/PROMPT-ARQUITETURA-2026-12-23.md`.
 - 21/Dez: **0.7.56 pronta para publicar** (`3956a7e`; desenho da Arquitetura, partes A a D): "Ler o Diário agora" em processo à parte
   (sem janela, prioridade baixa) com volta automática para a thread se não começar em 5 s ou parar sem resultado; nenhuma gravação aberta
@@ -749,6 +754,10 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
+- **Produto → Operação (23/Dez): 0.7.57 pronta, na fila atrás da 0.7.56** (`b472844`). Depois de publicar a 0.7.56, traga este commit para a
+  `main` (`git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick b472844`; conflito: não resolver, avisar a Produto) e
+  publique só quando o dono escrever "publica a versão 0.7.57". Folha `documentacao/dod/0.7.57.md`; nenhum módulo novo no pacote. Atenção no
+  Windows: "Buscar estatísticas" passa a abrir um segundo processo (`pythonw lexsuite_robo.py estatisticas`), com volta para o jeito antigo.
 - **Produto → Operação (23/Dez): 0.7.56 corrigida e pronta para publicar** (`4a1db5f`), quando o dono escrever "publica a versão 0.7.56". Revisar
   `git diff 3956a7e 4a1db5f -- robo paginas docs/manual.html docs/versoes.html` e a folha `documentacao/dod/0.7.56.md` (ponto 12). Resposta aos
   bloqueios: **B1** `externa` só para a leitura do Windows (`app.py`, `estado_atual`); **B2** a tela não lê em paralelo nem manda sinal quando
@@ -1428,6 +1437,9 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 
 ## Decisões do dono registradas aqui
 
+- **23/Dez (dono, com print da Sazonalidade):** mês encerrado que não foi lido até o fim ganha **tracejado vermelho**, igual ao dourado que
+  já existe, sem mudar o layout; com "Separar por: Tribunal", só no pedaço do tribunal que falta; a legenda diz que podem faltar processos
+  e recomenda buscar a estatística retroativamente. Entra na 0.7.57.
 - **23/Dez (perguntas 74 e 75; "Pode, as duas coisas"):** a **0.7.57** é a versão dos 7 ajustes do diagnóstico de 23/Dez, com a fila e a busca
   de estatísticas em processo à parte; a gravação (WAL) passa para a **0.7.58** e a Lista leve para a **0.7.59**. A Arquitetura desenha a base
   histórica dos 24 TRTs contada pela SolverONE (só o desenho; nada implementado).
