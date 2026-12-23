@@ -346,16 +346,49 @@ def _montar_radar(cfg, banco, agora=None, exemplo=False, situacao=None, dias=Non
 
 def texto_a_conferir(tentativas):
     """0.7.55: frase da faixa para os cadernos que vieram vazios ou incompletos ("TRT9 18/12"), em PT e EN; ("", "") se nenhum."""
-    pares = [(t.get("tribunal") or "", d) for t in tentativas or [] for d in (t.get("a_conferir") or [])]
+    todos = [(t.get("tribunal") or "", d) for t in tentativas or [] for d in (t.get("a_conferir") or [])]
+    no_recesso = [(tr, d) for tr, d in todos if prazos.recesso_forense(dt.date.fromisoformat(str(d)[:10]))]  # 0.7.57
+    pares = [x for x in todos if x not in no_recesso]
+    rec_pt = rec_en = ""
+    if no_recesso:
+        um_r = len(no_recesso) == 1
+        rec_pt = ("Recesso forense (20/DEZ a 06/JAN): poucas ou nenhuma publicação " + ("no Diário " if um_r else "nos Diários ")
+                  + ", ".join(f"{tr} {config.data_curta(d, False)}" for tr, d in no_recesso) + "; a próxima leitura confere de novo.")
+        rec_en = ("Year-end court recess (20/DEC to 06/JAN): few or no notices in the Court Journal" + (" " if um_r else "s ")
+                  + ", ".join(f"{tr} {config.data_curta(d, False, en=True)}" for tr, d in no_recesso) + "; the next reading checks again.")
     if not pares:
-        return "", ""
+        return rec_pt, rec_en
     pt = ", ".join(f"{tr} {config.data_curta(d, False)}" for tr, d in pares)
     en = ", ".join(f"{tr} {config.data_curta(d, False, en=True)}" for tr, d in pares)
     um = len(pares) == 1
-    return ((f"O Diário {pt} veio vazio ou incompleto e será lido de novo na próxima leitura." if um
-             else f"Os Diários {pt} vieram vazios ou incompletos e serão lidos de novo na próxima leitura."),
-            (f"The Court Journal {en} came empty or incomplete and will be read again in the next reading." if um
-             else f"The Court Journals {en} came empty or incomplete and will be read again in the next reading."))
+    pt = (f"O Diário {pt} veio vazio ou incompleto e será lido de novo na próxima leitura." if um
+          else f"Os Diários {pt} vieram vazios ou incompletos e serão lidos de novo na próxima leitura.")
+    en = (f"The Court Journal {en} came empty or incomplete and will be read again in the next reading." if um
+          else f"The Court Journals {en} came empty or incomplete and will be read again in the next reading.")
+    return (pt + " " + rec_pt).strip(), (en + " " + rec_en).strip()
+
+
+def estimar_tempo(banco, tribs, dias, hoje=None):
+    """0.7.57: segundos previstos de cada etapa ({diarios, receita, fontes, gravacao}), pelas leituras completas anteriores DESTE
+    computador e pelos Diários que ainda faltam baixar. None sem histórico suficiente (menos de 2 leituras medidas, ou um
+    tribunal a baixar que nunca foi medido): a tela não mostra tempo em vez de inventar."""
+    from statistics import median
+    hoje = hoje or dt.date.today()
+    medidas = banco.execucoes("tempo_leitura", 20)
+    if len(medidas) < 2:
+        return None
+    por_diario = {}
+    for m in medidas:
+        for sigla, (n, s) in (m.get("tribunais") or {}).items():
+            if n:
+                por_diario.setdefault(sigla, []).append(float(s) / n)
+    diarios = 0
+    for sigla in tribs:
+        faltam = sum(1 for d in monitor.dias_uteis(hoje, dias) if d != hoje and not banco.versao_caderno(sigla, d.isoformat()))
+        if faltam and sigla not in por_diario:
+            return None
+        diarios += faltam * median(por_diario[sigla]) if faltam else 0
+    return dict({k: median(float(m.get(k) or 0) for m in medidas) for k in ("receita", "fontes", "gravacao")}, diarios=diarios)
 
 
 def _antivirus(pasta_base):
@@ -418,10 +451,10 @@ def dias_do_periodo(periodo, banco, hoje):
 
 
 def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False, pasta_diag=None, agora=None, versao="",
-             caminho_config=None, origem="botão", parar=None):
+             caminho_config=None, origem="botão", parar=None, plano=None):
     """Uma rodada do radar: confere o controle do escritório, baixa o caderno de cada tribunal escolhido, separa as
     ações novas contra empresa, consulta a Receita quando há CNPJ, guarda, avalia a saúde, registra no log e grava
-    a saída local e a planilha compartilhada. Devolve a situação. Pode levantar RoboDesligado e rede.BloqueadoForaDoBrasil."""
+    a saída local e a planilha compartilhada. `plano` recebe o tempo previsto de cada etapa, quando há (0.7.57). Devolve a situação. Pode levantar RoboDesligado e rede.BloqueadoForaDoBrasil."""
     versao = versao or _versao()
     r = cfg.get("radar") or {}
     escolhidos = tribunais.validar(r.get("tribunais") or ["TRT2", "TRT15"])
@@ -462,6 +495,13 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
         raise RoboDesligado(motivo)
     rodada_id = agora.strftime("%Y-%m-%dT%H:%M")
     aviso(f"Radar: lista de distribuição de {', '.join(escolhidos)} (últimos {dias} dia(s) úteis)")
+    if plano:
+        try:
+            previsto = estimar_tempo(banco, escolhidos, dias, agora.date())
+            if previsto:
+                plano(previsto)
+        except Exception:  # nosec B110 - a estimativa nunca impede a leitura
+            pass
     registro = {"versao": versao, "tribunais": escolhidos, "lidas": 0, "novas": 0, "com_cnpj": 0, "duracao": 0, "resultado": "", "erro": ""}
     tentativas = []
     # 0.7.48 (decisão 37): leitura pela consulta pública quando o caderno cai; ligada por padrão (Configurações → Leitura do Diário)
@@ -476,6 +516,7 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
                 registrar_tentativas(banco, tentativas, origem, versao)
             except Exception as e:  # noqa: BLE001 - o histórico nunca esconde o erro da leitura
                 aviso(f"  Não consegui gravar o histórico de leituras ({e.__class__.__name__}).")
+        t_receita = time.perf_counter()
         ano_min = agora.year - 1 if agora.month <= 2 else agora.year
         if not banco.execucoes("criterio", 1):  # 0.7.17: data em que o critério de "ação nova" mudou (estatísticas antes e depois não se comparam)
             banco.registrar("criterio", {"desde": CRITERIO_DESDE, "versao": versao or _versao(), "regra": CRITERIO_REGRA})
@@ -534,11 +575,15 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
                     aviso(f"  Receita: {feitas} de {com_cnpj}")
             banco.guardar_lead(n, agora.date().isoformat())
         novos = novos_feitos
+        if novos:  # 0.7.57 (dono): a tela já pode mostrar estes processos; CNJ e histórico seguem depois
+            aviso(f"  Processos gravados: {len(novos)}")
+        t_fontes = time.perf_counter()
         if not interrompida and r.get("fontes_publicas", True):  # 0.7.51 (decisão do dono): cada leitura completa com o CNJ e o histórico do Diário
             try:
                 registro["fontes"] = completar_fontes(banco, agora, [n.get("processo") for n in novos], aviso, parar=parar)
             except Exception as e:  # noqa: BLE001 - as fontes extras nunca derrubam a leitura do Diário
                 aviso(f"  Fontes públicas: não completei agora ({e.__class__.__name__}); a próxima leitura tenta de novo.")
+        t_gravacao = time.perf_counter()
         info_consulta = registrar_consulta(banco, consulta, novos, agora, origem) if not interrompida else {}
         if not interrompida:  # Diário interrompido não fica marcado como lido: a próxima leitura baixa de novo os Diários desta leitura
             monitor.guardar([], banco, lidos)
@@ -652,6 +697,12 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
         if base_compartilhada and (cfg.get("compartilhar") or {}).get("planilha", True):
             if not gravar_planilha(cfg, pagina, banco, versao, pasta_base, aviso):
                 situacao["aviso_planilha"] = True
+    if not interrompida:  # 0.7.57: tempo de cada etapa nesta leitura completa, só neste computador (estimativa das próximas)
+        por_trib = {t["tribunal"]: [t["baixados"], t["duracao"]] for t in tentativas
+                    if t.get("baixados") and t.get("causa") in ("ok", "ainda_nao_liberado_3h") and not t.get("consulta") and not t.get("origem_falha")}
+        if por_trib:
+            banco.registrar("tempo_leitura", {"tribunais": por_trib, "receita": round(t_fontes - t_receita, 1),
+                                              "fontes": round(t_gravacao - t_fontes, 1), "gravacao": round(time.perf_counter() - t_gravacao, 1)})
     if interrompida:  # tudo já foi fechado (contagem, estatísticas, planilha); avisa quem chamou que foi a pedido
         e = Interrompida("interrompida")
         e.situacao = situacao

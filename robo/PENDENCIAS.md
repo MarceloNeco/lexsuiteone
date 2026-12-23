@@ -167,6 +167,12 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Varredura pela área logada (PJe e Astrea) dos processos recentes sem contato ou valor no Diário, com o RADAR escolhendo os
   processos e montando os lotes: `documentacao/PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md` (Arquitetura, 15/Nov). Não entra na 0.7.48.
 
+## 0.7.57 (23/Dez; diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`, 7 ajustes, e tracejado vermelho da Sazonalidade) — pronta para publicar, depois da 0.7.56
+
+- Feito: filtro de tribunais, tela vazia com o motivo, etapas e tempo, "Mostrar", fila, Interromper alinhado, recesso, estatísticas
+  em processo à parte, mês incompleto por tribunal. Folha `documentacao/dod/0.7.57.md`.
+- A fila fica na memória do programa: fechar o programa cancela (dito no manual). Guardar em arquivo só se o dono pedir.
+
 ## 0.7.56 (21/Dez; desenho da Arquitetura, partes A a D) — corrigida em 23/Dez (5 bloqueios e médios da Operação), pronta para publicar
 
 - Feito: leitura do botão em processo à parte com volta; gravação confirmada antes de cada pedido à internet; três índices e
@@ -174,7 +180,7 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Volume (Linux): com 600 mil, tudo dentro do orçamento; com 1,4 milhão (3 anos), passam do limite a 1ª abertura (6,3 s: 2,7 s da
   cópia de antes e 3,5 s dos índices; limite 5 s), a parte fixa na 1ª vez (1,6 s, da contagem do banco; limite 1 s) e os totais
   diários (2,6 s; limite 2 s; já previsto para a 0.7.58). Propostas à Arquitetura no quadro.
-- Próximas: 0.7.57 (diagnóstico de 23/Dez), 0.7.58 (WAL, lotes, cópia por `backup()`, totais só dos dias lidos), 0.7.59 (Lista leve),
+- Próximas: 0.7.58 (WAL, lotes, cópia por `backup()`, totais só dos dias lidos), 0.7.59 (Lista leve),
   AssistONE 1.3.0 com "Perguntar ao assistente" desligado (pergunta 70, respondida).
 
 ## 0.7.55 (20/Dez; diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-20.md`, propostas 1, 2 e 5) — publicada (tag v0.7.55)

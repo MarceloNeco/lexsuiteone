@@ -11,7 +11,7 @@ Se o CNJ não entregar um Diário antigo, o dia fica marcado "sem Diário" e a f
 import datetime as dt
 import time
 
-from . import djen, frentes
+from . import djen, frentes, prazos
 
 POR_VEZ = 30  # tamanho de cada lote (a leitura pedida pela tela emenda lotes até acabar a fila; 0.7.33)
 TUDO = 100000  # 0.7.33 (dono, 12/Nov): "Buscar estatísticas" e a leitura da noite leem a fila inteira, com a mesma pausa
@@ -207,24 +207,49 @@ def por_mes(banco, tribunais=None):
         if tr:  # 0.7.36 (dono): barras empilhadas por tribunal (o único atributo que as estatísticas mensais guardam sempre)
             por_trib.setdefault(mes, {})[tr] = por_trib.setdefault(mes, {}).get(tr, 0) + int(e["novas"] or 0)
             dias.setdefault(mes, {}).setdefault(tr, set()).add(e["data"][:10])
-    # 0.7.53 (decisão 67): quantos dias de cada tribunal têm dados no mês e quantos dias úteis o mês teve (até hoje), para o
-    # Painel marcar o mês parcial com asterisco
-    return [{"mes": m, "novas": n, "por_tribunal": por_trib.get(m, {}), "dias_uteis": dias_uteis_do_mes(m),
-             "dias_por_tribunal": {t_: len(v) for t_, v in dias.get(m, {}).items()}} for m, n in sorted(saida.items())]
+    # 0.7.57 (dono): os dias lidos sem Diário ou sem processo também contam como lidos (não são falta de leitura)
+    for tr, d in _dias_lidos(banco):
+        if d[:7] in saida and (not tribs or tr in tribs):
+            dias.setdefault(d[:7], {}).setdefault(tr, set()).add(d)
+    # 0.7.53 (decisão 67): quantos dias úteis de cada tribunal foram lidos no mês e quantos dias úteis o mês teve (até hoje), para
+    # o Painel marcar o mês parcial; 0.7.57: e até que dia cada tribunal foi lido
+    saida_ = []
+    for m, n in sorted(saida.items()):
+        uteis, lidos = dias_uteis_do_mes(m), dias.get(m, {})
+        saida_.append({"mes": m, "novas": n, "por_tribunal": por_trib.get(m, {}), "dias_uteis": len(uteis), "ultimo_util": _ultimo_util(m),
+                       "ate_por_tribunal": {t_: max(v) for t_, v in lidos.items()},
+                       "dias_por_tribunal": {t_: len(v & uteis) for t_, v in lidos.items()}})
+    return saida_
+
+
+def _dias_lidos(banco):
+    """0.7.57: [(tribunal, dia)] já lidos, com ou sem processo: meses anteriores (lido ou sem Diário) e a leitura de todo dia."""
+    con = getattr(banco, "con", None)
+    if con is None:
+        return []
+    return [((t or "").upper(), d) for t, d in con.execute(
+        "SELECT tribunal, substr(data, 1, 10) FROM historico WHERE situacao IN ('lido', 'sem_diario') "
+        "UNION SELECT tribunal, substr(data, 1, 10) FROM cadernos") if d]
 
 
 def dias_uteis_do_mes(mes, hoje=None):
-    """Segunda a sexta do mês 'AAAA-MM' até hoje (feriados não descontados: o asterisco usa 80 %, com folga)."""
+    """Os dias do mês 'AAAA-MM' em que se espera Diário, até hoje: sem fim de semana, feriado nacional nem recesso forense
+    (0.7.57: com o recesso na conta, dezembro lido inteiro parecia incompleto). Feriado local fica na folga dos 80 %."""
     hoje = hoje or dt.date.today()
     try:
         d = dt.date.fromisoformat(mes + "-01")
     except ValueError:
-        return 0
-    n = 0
+        return set()
+    dias = set()
     while d.strftime("%Y-%m") == mes and d <= hoje:
-        n += d.weekday() < 5
+        if prazos.dia_util(d) and not prazos.recesso_forense(d):
+            dias.add(d.isoformat())
         d += dt.timedelta(days=1)
-    return n
+    return dias
+
+
+def _ultimo_util(mes):
+    return max(dias_uteis_do_mes(mes, dt.date.max), default="")
 
 
 def outros_tribunais(banco, escolhidos):
