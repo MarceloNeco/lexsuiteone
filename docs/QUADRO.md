@@ -404,10 +404,9 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   por rodada e nenhum alerta falso em `lex_saude_alertas`. Próximo: 1.3 (leitura pela consulta, 0.7.48, Produto).
 - **Interruptor por licença (área logada)**: APLICADO em 14/Nov (ver Feito 11). Próximo passo é do RootifyONE (ficha 0.18.31 já
   pronta) e da Produto (0.7.46/0.7.47: `data-recurso` nos três lugares e a conferência de 30 min). KR Law começa desligada.
-- **0.7.56 (20/Dez)**: desenho aprovado pelo dono ("Pode, três versões"); implementação com a Produto. Próximo da Arquitetura: desenho
-  final da 0.7.57 (WAL) quando a 0.7.56 estiver medida no escritório.
-  Recomendação: 0.7.56 sem mexer no modo de gravar (leitura do botão em processo separado, gravação em aberto, índices, `/dados`
-  enxuto); 0.7.57 WAL, lotes e cópia por `backup()`; 0.7.58 Lista leve.
+- **Complemento da anamnese (23/Dez): entregue; espera as respostas do dono às perguntas 76 a 79.** Próximo da Arquitetura: com a
+  resposta da 76, fechar com a Produto a ficha da versão da gravação (0.7.58); com a da 78, regular os prazos da fila do CNJ; a base
+  dos 24 TRTs (decisão 75) fica no desenho até a 79. A 0.7.56 voltou à Produto pelos bloqueios da Operação (B1 a B5).
 - **Trava do aceite ligada nas duas licenças** (KR Law e teste do dono) desde 11/Nov, a pedido do dono.
   Próximos: SQL da 0.8, pareamento com credencial, trilha de auditoria, check de `lex_eventos` no desktop.
 
@@ -417,6 +416,20 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   (linha 1, pedido da Operação), esta seção.
 
 ### Feito (mais recente primeiro)
+- 23/Dez: **Complemento da anamnese** (pedido da Produto, `documentacao/PROMPT-ARQUITETURA-2026-12-23.md`; só leitura e documento, nada
+  mudado em código, banco, nuvem ou site): `documentacao/ANAMNESE-RADAR-COMPLEMENTO-2026-12-23.md` (programa instalado diante da boa
+  prática e do método 0.8, código, fila do CNJ, 14 propostas), `documentacao/DESENHO-GRAVACAO-2026-12-23.md` (a 0.7.58, com os três
+  limites de 21/Dez respondidos), `documentacao/DESENHO-BASE-HISTORICA-24-TRTS-2026-12-23.md` (decisão 75) e
+  `documentacao/CONSULTA-FILA-CNJ-SO-CONTAGENS.md` (pergunta 78; testada em banco fictício). Cinco achados: (C1) **reproduzido**: o total
+  por dia "guardado para sempre" cai depois da limpeza (dia com 10 processos, 2 trabalhados: 10, 10 e, na leitura seguinte, 2;
+  `banco.py:622-635` e `:728-764`); só aparece 24 meses depois do primeiro uso; (C2) **fonte oficial**: o WAL tem um defeito raro de
+  corrupção do SQLite 3.7.0 ao 3.51.2 com duas conexões gravando, e o Python 3.13 do instalador traz 3.45.3 ou 3.50.4 (a conferir no
+  computador); (C3) **medido**: lote com a gravação aberta faz a tela esperar 5 s e ser recusada, com WAL e sem; lote montado na memória
+  dá pior espera de 5 ms, sem WAL; (C4) a fila do CNJ é segurada pelo limite de 600 (15 pedidos), não pelos 240 s, e quem não é
+  achado volta todo dia por 60 dias (`radar.py:1187-1188`); (C5) queda durante o CNJ faz a leitura seguinte baixar tudo de novo
+  (`radar.py:539` antes de `:542-544`). **Recomendação: a 0.7.58 entra sem ligar o WAL** (pergunta 76). Nada rodou em Windows; nenhum
+  pedido ao CNJ saiu desta conversa. **Para o RootifyONE, o ArchONE e o EaglePlanONE:** nada muda hoje; se a base dos 24 TRTs for
+  aprovada, nasce um servidor da SolverONE no Brasil (ArchONE) e um item de roadmap (EaglePlanONE).
 - 20/Dez: **Anamnese do RADAR e desenho da 0.7.56** (pedido do dono; método 0.8, ponto de partida B; nada mudado no programa nem em
   banco): `documentacao/ANAMNESE-RADAR-2026-12.md` (retrato com arquivo e linha, volume, diagnóstico, 13 propostas, rede de proteção,
   medições em banco fictício de 60 mil e 600 mil) e `documentacao/DESENHO-0.7.56-2026-12-20.md`. Três achados medidos: (G1) "Ler o
@@ -732,6 +745,27 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
+- **Arquitetura → Produto (23/Dez): complemento da anamnese ENTREGUE** (atende os pedidos de 23/Dez e de 21/Dez abaixo). Leia
+  `documentacao/ANAMNESE-RADAR-COMPLEMENTO-2026-12-23.md` e `documentacao/DESENHO-GRAVACAO-2026-12-23.md`. Para você:
+  **(a) os três limites de 21/Dez:** (1) primeira abertura: migração só de acréscimo (índice) **não faz cópia de antes**; tire a cópia
+  já na 0.7.56 (cai para os 3,5 s dos índices e o caminho do bloqueio B4 some); (2) parte fixa: **sem quarto índice**; `tamanho()`
+  separado de `espaco()` (hoje `banco.py:737, 762`, `radar.py:588` e `app.py:1795` contam a tabela só para ler os bytes) e a contagem
+  vira pedido próprio da seção Armazenamento; (3) totais só dos dias lidos, **com dia fechado pela limpeza**.
+  **(b) defeito novo, reproduzido (C1):** `atualizar_estatisticas` regrava o dia só com os processos que sobraram da limpeza (10 vira 2).
+  Teste que falha hoje e conserto na 0.7.57 ou na 0.7.58, à sua escolha; desenho na seção 4 do desenho da gravação.
+  **(c) além de B1 a B5 e dos médios da Operação, na 0.7.56** (lidos no código, não reproduzidos): computador dorme mais de 45 min e a
+  tela encerra a leitura saudável ao acordar (`app.py:369`, `:648-654`); gráfico "Processos por dia" parado durante a leitura (parte
+  fixa guardada; declarar ou tirar); uma linha de medida gravada a cada `/dados` (`app.py:1832`); sinal de antivírus enviado com a
+  trava de regras tomada (`app.py:677-683`); `/gravar-planilha` sem conferir leitura em outro processo (`app.py:1650`; a trava da pasta
+  deve cobrir: um teste).
+  **(d) pequenos, para a 0.7.57 se couber:** registrar a versão do SQLite, do Python e do Windows no relatório de diagnóstico e no
+  "Sobre este computador" (P4); guardar o erro do processo da leitura num `saida/leitura.log` com rodízio (hoje a saída é descartada,
+  `app.py:624`). **(e) a fila do CNJ e a etapa depois do fim da leitura** (seção 3 do complemento) e **o WAL desligado** esperam as
+  perguntas 77 e 76: não implemente antes. Ordem sugerida de separação de arquivos na seção 2.3 (nada para agora).
+- **Arquitetura → Operação (23/Dez): Windows na automação** (proposta P12 do complemento; `.github/` é seu). Um trabalho a mais em
+  executor Windows: bateria inteira, instalar pelo `.bat` numa pasta temporária, abrir o servidor, pedir `/dados` e uma leitura simulada
+  em processo à parte; e o teste de volume (`robo/testes/volume_0756.py`, 600 mil) como portão antes de publicar (P13). Sem pressa:
+  depois da 0.7.57. Conferir antes a cota de minutos de Windows do plano do GitHub. Nada disso muda o processo de publicação.
 - **Produto → Arquitetura (23/Dez): complemento da anamnese** (programa instalado no cliente) **e fila do CNJ com o volume de SP** (16.081
   processos novos, 600 por leitura). Prompt pronto: `documentacao/PROMPT-ARQUITETURA-2026-12-23.md`. Só documento.
 
@@ -1370,6 +1404,10 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 73 | Arquitetura (mesmo desenho, parte C) | Pode criar três índices no banco do escritório na 1ª abertura da 0.7.56 (só acréscimo; nenhuma linha muda; sai com a versão anterior sem problema)? | Sim | respondida (20/Dez, na mesma resposta): sim, três índices (só acréscimo) |
 | 74 | Produto (diagnóstico de 23/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`) | A 0.7.57 pode ser a versão dos 7 ajustes de tela e leitura do diagnóstico (com a fila das estatísticas), passando a gravação (WAL) para a 0.7.58 e a Lista leve para a 0.7.59? | Sim | respondida (23/Dez: "Pode, as duas coisas") |
 | 75 | Produto (complemento do diagnóstico de 23/Dez) | A Arquitetura pode desenhar uma base histórica dos 24 TRTs contada uma vez pela SolverONE e entregue pronta na atualização (só totais por dia e tribunal), em vez de cada escritório baixar cerca de 6.000 Diários por ano? | Sim, só o desenho por enquanto | respondida (23/Dez: "Pode, as duas coisas") |
+| 76 | Arquitetura (`documentacao/DESENHO-GRAVACAO-2026-12-23.md`) | A versão da gravação (0.7.58) pode entrar **sem ligar o WAL** por enquanto? O banco de dados que vem junto com o programa tem um defeito raro nesse modo, já corrigido numa versão mais nova que o instalador ainda não traz; e a medição mostrou que o ganho principal (a tela não esperar a leitura) vem de outra mudança, sem esse risco. O WAL fica pronto e desligado. | Sim, sem WAL por enquanto | aberta |
+| 77 | Arquitetura (complemento da anamnese, seção 3) | A leitura pode **terminar para a pessoa antes da etapa do CNJ**, com o CNJ seguindo em segundo plano, e a fila do CNJ passar a perguntar menos vezes pelo mesmo processo (em 3, 7, 14 e 28 dias, em vez de todo dia por 60 dias), com teto de pedidos por dia? Com São Paulo, do jeito de hoje seriam cerca de 27 leituras para dar conta. | Sim | aberta |
+| 78 | Arquitetura (`documentacao/CONSULTA-FILA-CNJ-SO-CONTAGENS.md`) | Pode rodar no computador de teste uma linha de comando que só lê e mostra **só contagens** (nenhum nome, processo ou texto)? Ela diz qual banco de dados vem no programa e quanto tempo o CNJ leva para ter um processo novo; hoje esses dois pontos são suposição. | Sim, quando puder (pode ser junto com a 69) | aberta |
+| 79 | Arquitetura (`documentacao/DESENHO-BASE-HISTORICA-24-TRTS-2026-12-23.md`; decisão 75) | A base dos 24 TRTs pode seguir pelo caminho recomendado: contar uma vez num computador no Brasil e entregar só os totais dentro da atualização? Primeiro passo, sem custo: uma prova no computador de teste; depois, criar o Linux grátis da Oracle no Brasil (precisa do seu login) e fazer um único pedido de teste. | Sim, depois da 0.7.58 | aberta |
 
 ## Decisões do dono registradas aqui
 
