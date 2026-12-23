@@ -174,7 +174,8 @@ Arquitetura (pedido no quadro).
 ### Fazendo agora
 - 23/Dez: **diagnóstico do teste do dono na 0.7.55** (`documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`): troca de tribunal durante a leitura,
   filtro TRT9 preso, barra parada, aviso de 2 minutos, Interromper desalinhado, recesso tratado como Diário incompleto. Nada implementado;
-  espera a pergunta 74. Prompt da Arquitetura em `documentacao/PROMPT-ARQUITETURA-2026-12-23.md`.
+  pergunta 74 respondida ("Pode, as duas coisas"): **0.7.57 em andamento**, escopo nas 7 propostas do diagnóstico mais a busca de
+  estatísticas em processo à parte. Arquivos: `robo/`, `paginas/`, `docs/` gerado, `documentacao/dod/0.7.57.md`. Prompt da Arquitetura em `documentacao/PROMPT-ARQUITETURA-2026-12-23.md`.
 - 21/Dez: **0.7.56 pronta para publicar** (`3956a7e`; desenho da Arquitetura, partes A a D): "Ler o Diário agora" em processo à parte
   (sem janela, prioridade baixa) com volta automática para a thread se não começar em 5 s ou parar sem resultado; nenhuma gravação aberta
   durante pedido à internet (tela espera 5 s e diz "A leitura está gravando"); três índices e período pela data com o mesmo resultado e a
@@ -1345,10 +1346,14 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 71 | Arquitetura (anamnese de 20/Dez, `documentacao/DESENHO-0.7.56-2026-12-20.md`) | A velocidade em três versões: 0.7.56 sem mexer no modo de gravar (leitura do botão em processo à parte, conserto da gravação em aberto, índices, `/dados` enxuto); 0.7.57 com WAL, lotes e cópia por `backup()`; 0.7.58 com a Lista leve? Ou tudo na 0.7.56? | Três versões (uma mudança de risco por vez) | respondida (20/Dez: "Pode, três versões"): 0.7.56 sem mexer no modo de gravar; 0.7.57 WAL, lotes e cópia por `backup()`; 0.7.58 Lista leve |
 | 72 | Arquitetura (mesmo desenho, parte A) | O botão "Ler o Diário agora" pode passar a abrir um processo à parte, como a leitura agendada, com volta automática para o jeito de hoje se o antivírus barrar? | Sim (é o que mais pesa: 14,7 s × 0,09 s na medição) | respondida (20/Dez, na mesma resposta): sim, com a volta automática para o jeito de hoje |
 | 73 | Arquitetura (mesmo desenho, parte C) | Pode criar três índices no banco do escritório na 1ª abertura da 0.7.56 (só acréscimo; nenhuma linha muda; sai com a versão anterior sem problema)? | Sim | respondida (20/Dez, na mesma resposta): sim, três índices (só acréscimo) |
-| 74 | Produto (diagnóstico de 23/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`) | A 0.7.57 pode ser a versão dos 7 ajustes de tela e leitura do diagnóstico (com a fila das estatísticas), passando a gravação (WAL) para a 0.7.58 e a Lista leve para a 0.7.59? | Sim | aberta |
-| 75 | Produto (complemento do diagnóstico de 23/Dez) | A Arquitetura pode desenhar uma base histórica dos 24 TRTs contada uma vez pela SolverONE e entregue pronta na atualização (só totais por dia e tribunal), em vez de cada escritório baixar cerca de 6.000 Diários por ano? | Sim, só o desenho por enquanto | aberta |
+| 74 | Produto (diagnóstico de 23/Dez, `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`) | A 0.7.57 pode ser a versão dos 7 ajustes de tela e leitura do diagnóstico (com a fila das estatísticas), passando a gravação (WAL) para a 0.7.58 e a Lista leve para a 0.7.59? | Sim | respondida (23/Dez: "Pode, as duas coisas") |
+| 75 | Produto (complemento do diagnóstico de 23/Dez) | A Arquitetura pode desenhar uma base histórica dos 24 TRTs contada uma vez pela SolverONE e entregue pronta na atualização (só totais por dia e tribunal), em vez de cada escritório baixar cerca de 6.000 Diários por ano? | Sim, só o desenho por enquanto | respondida (23/Dez: "Pode, as duas coisas") |
 
 ## Decisões do dono registradas aqui
+
+- **23/Dez (perguntas 74 e 75; "Pode, as duas coisas"):** a **0.7.57** é a versão dos 7 ajustes do diagnóstico de 23/Dez, com a fila e a busca
+  de estatísticas em processo à parte; a gravação (WAL) passa para a **0.7.58** e a Lista leve para a **0.7.59**. A Arquitetura desenha a base
+  histórica dos 24 TRTs contada pela SolverONE (só o desenho; nada implementado).
 
 - **24/Nov (perguntas 59 a 67; desenho `documentacao/DESENHO-AMOSTRA-E-PLANILHA-EM-REDE.md`):** (59/60) amostra anonimizada é
   melhoria do produto: envio automático à SolverONE, **sempre ligado, sem chave nas Configurações**, transparente para o advogado (sem
