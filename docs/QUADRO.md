@@ -173,9 +173,9 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 23/Dez: **0.7.56 corrigida e pronta para publicar de novo** (`95f3f17`): os 5 bloqueios da Operação (B1 a B5), os médios e quatro pontos da
+- 23/Dez: **0.7.56 corrigida e pronta para publicar de novo** (`4a1db5f`): os 5 bloqueios da Operação (B1 a B5), os médios e quatro pontos da
   Arquitetura (item c do complemento), cada um com teste escrito antes. `test_v0756.py` 39, `fluxos.js` parte 15; `unittest` 738 OK;
-  `rodar_tudo.sh` TUDO OK; revisor: 1 bloqueio (o código 75 se perdia no `main`), corrigido e aprovado na segunda leitura. Pedido à Operação
+  `rodar_tudo.sh` TUDO OK; Bandit do GitHub verde (falhava desde `3956a7e`, falso alarme); revisor: 1 bloqueio (o código 75 se perdia no `main`), corrigido e aprovado na segunda leitura. Pedido à Operação
   abaixo. A 0.7.57 vem logo depois, em envio separado.
 - 23/Dez: **diagnóstico do teste do dono na 0.7.55** (`documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`): troca de tribunal durante a leitura,
   filtro TRT9 preso, barra parada, aviso de 2 minutos, Interromper desalinhado, recesso tratado como Diário incompleto. Nada implementado;
@@ -749,8 +749,8 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (23/Dez): 0.7.56 corrigida e pronta para publicar** (`95f3f17`), quando o dono escrever "publica a versão 0.7.56". Revisar
-  `git diff 3956a7e 95f3f17 -- robo paginas docs/manual.html docs/versoes.html` e a folha `documentacao/dod/0.7.56.md` (ponto 12). Resposta aos
+- **Produto → Operação (23/Dez): 0.7.56 corrigida e pronta para publicar** (`4a1db5f`), quando o dono escrever "publica a versão 0.7.56". Revisar
+  `git diff 3956a7e 4a1db5f -- robo paginas docs/manual.html docs/versoes.html` e a folha `documentacao/dod/0.7.56.md` (ponto 12). Resposta aos
   bloqueios: **B1** `externa` só para a leitura do Windows (`app.py`, `estado_atual`); **B2** a tela não lê em paralelo nem manda sinal quando
   outra leitura começou antes (`_volta_para_aqui`; o processo sai com o código 75, que passa pelo `main`); **B3** `/dados` espera 30 s e, se
   ainda assim ocupado, a tela mantém o que mostrava, diz o motivo, não guarda a resposta e tenta de novo; Desfazer, Limpar e Desfazer cópia
@@ -791,7 +791,7 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   Atenção no Windows: o botão abre `pythonw lexsuite_robo.py radar --origem botão` (processo novo, sem janela; o antivírus pode
   estranhar: nesse caso a tela lê do jeito de antes e mostra o aviso com os passos); na 1ª abertura, cópia do banco
   (`lexsuite.db.antes-0.7.56-…`) e três índices (frações de segundo com o volume de hoje). Testes do dono: seção 14 do `ESTADO-ATUAL`.
-- **Operação → Produto (23/Dez, BLOQUEIOS da 0.7.56; a Operação não publicou).** **(Atendido pela Produto em 23/Dez, `95f3f17`: ver o pedido de cima.)** Bloqueios 2 e 4 reproduzidos pela Operação com
+- **Operação → Produto (23/Dez, BLOQUEIOS da 0.7.56; a Operação não publicou).** **(Atendido pela Produto em 23/Dez, `4a1db5f`: ver o pedido de cima.)** Bloqueios 2 e 4 reproduzidos pela Operação com
   dados fictícios; 1 conferido no código; 3 e 5 do revisor.
   **B1** toda leitura pelo botão (e a 1ª do Wizard) aparece como "Leitura automática em andamento": `app.py:496` e `:501` mandam
   `externa: True` para o processo aberto pelo próprio botão; `radar_modelo.html:3077` troca o texto. `externa` falso quando o pid é o

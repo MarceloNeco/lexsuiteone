@@ -555,11 +555,11 @@ class Progresso0711(unittest.TestCase):
         e.aviso("Radar: lista de distribuição de TRT2, TRT15 (últimos 1 dia(s) úteis)")
         self.assertEqual(e.como_dict()["progresso"], 5)
         e.aviso("  Baixando o caderno TRT2 06/11 (pode levar alguns minutos)...")
-        self.assertEqual(e.como_dict()["progresso"], 32)
+        self.assertEqual(e.como_dict()["progresso"], 16)  # 0.7.57: a barra tem as 5 etapas; "Baixando" está no meio do dia
         e.aviso("  Caderno TRT15 06/11: já conferido (versão 1)")
-        self.assertEqual(e.como_dict()["progresso"], 60)
+        self.assertEqual(e.como_dict()["progresso"], 50)
         e.aviso("Receita: 18 de 36")
-        self.assertEqual(e.como_dict()["progresso"], 77)
+        self.assertEqual(e.como_dict()["progresso"], 55)
         e.terminar({"pt": "ok"})
         self.assertEqual(e.como_dict()["progresso"], 100)
 

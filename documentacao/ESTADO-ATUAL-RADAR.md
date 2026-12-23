@@ -23,7 +23,7 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 - **0.7.56** (21/Dez, corrigida em 23/Dez; desenho da Arquitetura, partes A a D; espera um novo "publica a versão 0.7.56"): "Ler o Diário agora" roda à parte e a
   tela fica livre durante a leitura; marcar situação durante a leitura não trava; Lista e Painel mais rápidos com muitos processos.
   Testes do dono: seção 14.
-- **0.7.57** (em andamento; diagnóstico de 23/Dez): filtro de tribunais sem os que saíram da leitura, tela vazia com o motivo certo,
+- **0.7.57** (23/Dez, pronta para publicar depois da 0.7.56; testes do dono: seção 15): filtro de tribunais sem os que saíram da leitura, tela vazia com o motivo certo,
   etapas e "aprox. X min", "Mostrar" antes do fim, fila de leitura e de estatísticas, Interromper alinhado, texto do recesso e tracejado
   vermelho por tribunal nos meses incompletos da sazonalidade.
 - **Depois:** 0.7.58 (jeito de gravar o banco: WAL e lotes), 0.7.59 (Lista leve),
@@ -65,6 +65,7 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 2d. Testar a 0.7.54 (seção 12, ~10 min).
 2e. Testar a 0.7.55 (seção 13, ~5 min).
 2f. Publicar a 0.7.56 ("publica a versão 0.7.56" na Operação) e testar (seção 14, ~10 min).
+2g. Depois da 0.7.56 no ar: publicar a 0.7.57 ("publica a versão 0.7.57" na Operação) e testar (seção 15, ~10 min).
 3. Quando quiser: teste de 5 min no PJe com advogado logado (`visita-kr-law/PROMPT-TESTE-GAP-PJE-2026-11-15.md`).
 4. Supabase (Central): TOTP, desligar signups, usuários da equipe; repositório `central-lexsuiteone`.
 5. RootifyONE: "aplicado" (recursos por licença) e os prompts pendentes de lá.
@@ -176,3 +177,12 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
    cadastre a exceção da pasta com os passos do aviso e avise a SolverONE.
 4. "Interromper" continua parando a leitura, inclusive clicado logo no começo; no fim, a faixa mostra o resultado como antes.
 5. Durante a leitura pelo botão, a faixa diz "Lendo o Diário...", não "Leitura automática em andamento".
+
+## 15. Testes da 0.7.57 (depois de publicada; ~10 min)
+1. Comece uma leitura do TRT9 e, no meio, troque para TRT2 e TRT15 em "Alterar configuração": o botão deve dizer "Salvar e ler em
+   seguida"; a faixa continua dizendo TRT9 e mostra o que está na fila; no fim, a leitura do TRT2 e do TRT15 começa sozinha.
+2. A Lista não pode ficar filtrada no TRT9. Com TRT2 e TRT15 nunca lidos, a tela vazia diz isso pelo nome, com o botão para ler.
+3. A faixa mostra "Etapa X de 5". O tempo ("aprox. X min") só aparece depois de duas leituras completas na versão nova.
+4. "Mostrar" traz os processos novos antes de a leitura acabar. "Interromper" fica na mesma linha dos outros dois botões.
+5. Painel, Sazonalidade, "Separar por: Tribunal": mês encerrado que não foi lido até o fim com tracejado vermelho só no TRT que falta;
+   depois de "Buscar estatísticas" daquele período, o vermelho some.

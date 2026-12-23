@@ -165,12 +165,13 @@ class Tela0755(unittest.TestCase):
         i = self.h.index("function desenharPainel_(itens)")
         corpo = self.h[i:self.h.index("var min = minimo(), comCnpj", i)]
         self.assertIn("cabPainel(itens)", corpo, "os botões do período são desenhados antes da frase de vazio")
-        self.assertIn("vazioDoPeriodo()", corpo)
+        self.assertIn("vazioLista(", corpo)  # 0.7.57: o motivo (período ou tribunal ainda não lido) sai de um lugar só
         for chave in ("vazio_per_1", "vazio_per_n"):
             self.assertEqual(len(re.findall(chave + r': "', self.h)), 2, chave + " em PT e EN")
 
     def test_lista_vazia_diz_o_periodo(self):
-        self.assertIn('(D.itens || []).length ? t("vazio") : vazioDoPeriodo()', self.h)
+        self.assertIn('vazioLista((D.itens || []).length ? t("vazio") : "")', self.h)
+        self.assertIn("comItens || vazioDoPeriodo()", self.h)
 
     def test_atualizado_em_nos_quadros(self):
         self.assertEqual(len(re.findall(r'atualizado_em: "', self.h)), 2)

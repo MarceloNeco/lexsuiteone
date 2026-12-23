@@ -306,7 +306,7 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
         # mais dias (até 10 dias úteis) e o dia fica pendente, lido sozinho nas próximas leituras
         pendentes = set(getattr(banco, "cadernos_pendentes", lambda _s: set())(sigla))
         falhou, seguidas, erro_cnj = [], 0, None
-        n_consulta, a_conferir = 0, []
+        n_consulta, a_conferir, baixados = 0, [], 0  # 0.7.57: quantos Diários foram baixados (para estimar o tempo das próximas)
         if hasattr(banco, "reconferir_dias_sem_processo"):  # 0.7.55: uma vez, os dias já dados por lidos sem nenhum processo
             for dia_ in banco.reconferir_dias_sem_processo(sigla, min(dias_uteis(hoje, 10)).isoformat(), hoje.isoformat()):  # 0.7.56 (ressalva 1): só os dias que a leitura percorre
                 pendentes.add(dia_)
@@ -357,6 +357,7 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
                 lote = djen.baixar_caderno(sigla, d.isoformat(), diagnostico, aviso, meta=meta)
                 if lote is None:
                     continue
+                baixados += 1
                 # 0.7.55 (diagnóstico de 20/Dez): caderno de dia útil vazio, ou muito menor que o normal do tribunal, não vira
                 # "lido" para sempre (caso do TRT9 em 18/12): fica a conferir e é baixado de novo nas próximas leituras, até 3 vezes
                 if hasattr(banco, "marcar_caderno_pendente") and hasattr(banco, "execucoes"):
@@ -365,7 +366,7 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
                         banco.marcar_caderno_pendente(sigla, d.isoformat())
                         a_conferir.append(d.isoformat())
                         aviso(f"  Caderno {sigla} {config.data_curta(d, False)}: veio " + ("vazio" if not lote else f"com só {len(lote)} publicações")
-                              + "; fica a conferir e é lido de novo na próxima leitura")
+                              + (" (recesso forense)" if prazos.recesso_forense(d) else "") + "; fica a conferir e é lido de novo na próxima leitura")
                         pubs += lote
                         continue
                     banco.registrar("caderno_lido", {"tribunal": sigla, "data": d.isoformat(), "publicacoes": len(lote)})
@@ -430,9 +431,15 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
             else (f"read up to {ate_en}; the CNJ did not deliver " + ", ".join(config.data_curta(x, False, en=True) for x in sorted(falhou)) + " (read automatically next time)" if falhou
                   else (f"read up to {ate_en}" if ate else "no new Court Journal")))
         if a_conferir:  # 0.7.55
-            dias_c = ", ".join(config.data_curta(x, False) for x in sorted(a_conferir))
-            fez += f"; {dias_c} a conferir (veio vazio ou incompleto; é lido de novo na próxima leitura)"
-            fez_en += "; " + ", ".join(config.data_curta(x, False, en=True) for x in sorted(a_conferir)) + " to be checked (empty or incomplete; read again next time)"
+            for recesso in (False, True):  # 0.7.57: no recesso forense, poucas ou nenhuma publicação é o esperado
+                dias_ = [x for x in sorted(a_conferir) if prazos.recesso_forense(dt.date.fromisoformat(x)) == recesso]
+                if dias_:
+                    fez += "; " + ", ".join(config.data_curta(x, False) for x in dias_) + (
+                        " com poucas ou nenhuma publicação (recesso forense; é conferido de novo na próxima leitura)" if recesso
+                        else " a conferir (veio vazio ou incompleto; é lido de novo na próxima leitura)")
+                    fez_en += "; " + ", ".join(config.data_curta(x, False, en=True) for x in dias_) + (
+                        " with few or no notices (year-end court recess; checked again next time)" if recesso
+                        else " to be checked (empty or incomplete; read again next time)")
         if n_consulta:  # 0.7.48
             fez += f"; leu pela consulta pública ({n_consulta} comunicações; o caderno confere depois)"
             fez_en += f"; read through the public search ({n_consulta} notices; the Court Journal checks later)"
@@ -440,7 +447,7 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
             diagnosticar(erro_cnj) if (erro_cnj is not None and falhou) else ("", ""))
         tentativas.append({"tribunal": sigla, "dias_pedidos": ", ".join(sorted(set(pedidas))), "http": http, "causa": causa,
                            "origem_falha": org_, "tecnico": tec_, "consulta": n_consulta,
-                           "fez": fez, "fez_en": fez_en, "duracao": round(time.perf_counter() - inicio, 1), "ja_conferidos": ja_conferidos, "a_conferir": sorted(a_conferir),
+                           "fez": fez, "fez_en": fez_en, "duracao": round(time.perf_counter() - inicio, 1), "ja_conferidos": ja_conferidos, "baixados": baixados, "a_conferir": sorted(a_conferir),
                            "leu_ate": str(max(lidos_trib))[:10] if lidos_trib else "",  # revisão da 0.7.28: ISO; a tela mostra no idioma dela
                            "detalhe": f"{erro.__class__.__name__}: {erro}"[:300] if erro else ""})
     if primeiro_erro is not None and not lidos_consulta and all(t["causa"] not in ("ok", "ainda_nao_liberado_3h") for t in tentativas[-len(tribunais):]):
