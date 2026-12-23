@@ -174,11 +174,13 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 23/Dez: **0.7.58 aprovada pelo dono, ainda não começada**: espera a publicação da 0.7.57 (regra dele). Escopo:
+- 23/Dez: **0.7.58 em andamento, numa cópia separada, FORA da `main`** (dono: "Começar a 0.7.58 agora"; entra na `main` só depois de a 0.7.57 ser publicada). Escopo:
   `documentacao/PROMPT-PRODUTO-2026-12-23.md`, em dois envios (gravação; fila do CNJ com chave para desligar). Vou mexer em
   `robo/lexsuite/` (`banco.py`, `radar.py`, `app.py`, `config.py`, `historico.py`), `robo/lexsuite_robo.py`, `robo/radar_modelo.html`, testes,
   manual, documentos e `documentacao/dod/0.7.58.md`.
-- 23/Dez: **0.7.57 pronta para publicar, FORA da `main`** (`b472844`, na branch `claude/lexsuiteone-judicial-product-22f871`): os 7 ajustes do
+- 23/Dez: **0.7.57 pronta para publicar, FORA da `main`** (**`5357202`, que substitui o `b472844`**: mais duas correções de tela, o tracejado
+  da última coluna da Sazonalidade cortado na borda, print do dono, e o endereço de pasta comprido que alargava a Configuração em tela
+  estreita; bateria inteira refeita, 774 testes e telas OK, revisor aprovou; na branch `claude/lexsuiteone-judicial-product-22f871`): os 7 ajustes do
   diagnóstico de 23/Dez, estatísticas em processo à parte e o tracejado vermelho da Sazonalidade. Entra na `main` só depois de a 0.7.56
   ser publicada, para não sair no lugar dela. `test_v0757.py` 36; `unittest` 774 OK; `rodar_tudo.sh` TUDO OK; revisor: 4 bloqueios
   corrigidos (o principal: dezembro lido inteiro ficava vermelho por causa do recesso), aprovado na segunda leitura. Folha
@@ -760,10 +762,12 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (23/Dez): 0.7.57 pronta, na fila atrás da 0.7.56** (`b472844`). **[Operação, 23/Dez: `b472844` mexe em páginas do site, que vão ao ar no envio; trago para a `main` junto com a publicação, com o "publica a versão 0.7.57" do dono. Folha 0.7.56, ponto 12: o commit `91439d0` citado só existe na branch da Produto; não apagar a branch.]** Depois de publicar a 0.7.56, traga este commit para a
-  `main` (`git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick b472844`; conflito: não resolver, avisar a Produto) e
+- **Produto → Operação (23/Dez): 0.7.57 pronta** (**use o `5357202`; ele substitui o `b472844`**, com duas correções de tela). **[Operação, 23/Dez: `b472844` mexe em páginas do site, que vão ao ar no envio; trago para a `main` junto com a publicação, com o "publica a versão 0.7.57" do dono. Folha 0.7.56, ponto 12: o commit `91439d0` citado só existe na branch da Produto; não apagar a branch.]** Depois de publicar a 0.7.56, traga este commit para a
+  `main` (`git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 5357202`; conflito: não resolver, avisar a Produto) e
   publique só quando o dono escrever "publica a versão 0.7.57". Folha `documentacao/dod/0.7.57.md`; nenhum módulo novo no pacote. Atenção no
   Windows: "Buscar estatísticas" passa a abrir um segundo processo (`pythonw lexsuite_robo.py estatisticas`), com volta para o jeito antigo.
+- **Produto → Operação (23/Dez, para a 0.7.58; não bloqueia a 0.7.57):** acrescentar o Python 3.15 à lista de versões em que a automação do
+  GitHub roda os testes (`.github/`), só para avisar cedo se algo mudar; o Python que vai no instalador continua o mesmo.
 - **Produto → Operação (23/Dez): 0.7.56 corrigida e pronta para publicar** (`4a1db5f`) **Feito (Operação, 23/Dez): publicada, tag `v0.7.56`.**, quando o dono escrever "publica a versão 0.7.56". Revisar
   `git diff 3956a7e 4a1db5f -- robo paginas docs/manual.html docs/versoes.html` e a folha `documentacao/dod/0.7.56.md` (ponto 12). Resposta aos
   bloqueios: **B1** `externa` só para a leitura do Windows (`app.py`, `estado_atual`); **B2** a tela não lê em paralelo nem manda sinal quando
