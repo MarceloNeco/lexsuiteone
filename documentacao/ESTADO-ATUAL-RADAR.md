@@ -1,6 +1,6 @@
 # Estado atual do RADAR JUDICIAL (uma página; toda sessão lê antes de responder ao dono)
 
-Atualizado em 21/Dez/2026 pela Produto, com a 0.7.56 pronta para publicar depois da revisão (a 0.7.55 está no ar; site novo publicado em 01/Dez) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
+Atualizado em 23/Dez/2026 pela Produto, com a 0.7.56 corrigida depois dos 5 bloqueios da Operação e pronta para publicar (a 0.7.55 está no ar; site novo publicado em 01/Dez) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
 que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" sai DAQUI, não da memória da conversa.
 
 ## 1. No ar
@@ -20,10 +20,13 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 - Filtro de cidade: Lista e Painel, não na planilha. Tarefa agendada sempre por `C:\LexSuiteONE\tarefa.xml`.
 
 ## 3. Planejado
-- **0.7.56** (21/Dez; desenho da Arquitetura, partes A a D; espera o "publica a versão 0.7.56"): "Ler o Diário agora" roda à parte e a
+- **0.7.56** (21/Dez, corrigida em 23/Dez; desenho da Arquitetura, partes A a D; espera um novo "publica a versão 0.7.56"): "Ler o Diário agora" roda à parte e a
   tela fica livre durante a leitura; marcar situação durante a leitura não trava; Lista e Painel mais rápidos com muitos processos.
   Testes do dono: seção 14.
-- **Depois:** 0.7.57 (jeito de gravar o banco: WAL e lotes), 0.7.58 (Lista leve), "Buscar estatísticas" na sequência da leitura,
+- **0.7.57** (em andamento; diagnóstico de 23/Dez): filtro de tribunais sem os que saíram da leitura, tela vazia com o motivo certo,
+  etapas e "aprox. X min", "Mostrar" antes do fim, fila de leitura e de estatísticas, Interromper alinhado, texto do recesso e tracejado
+  vermelho por tribunal nos meses incompletos da sazonalidade.
+- **Depois:** 0.7.58 (jeito de gravar o banco: WAL e lotes), 0.7.59 (Lista leve),
   AssistONE 1.3.0 com "Perguntar ao assistente" desligado (pergunta 70, respondida).
 - **0.7.55 publicada** (20/Dez, tag v0.7.55): Painel com período vazio, Diário vazio ou incompleto relido, "Atualizado em". Testes: seção 13.
 - **0.7.54** (26/Nov; feedback do dono com a 0.7.53 no escritório; espera o "publica a versão 0.7.54"): Lista, Arquivo e limpeza da
@@ -171,4 +174,5 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
    instantes", clique de novo.
 3. Se aparecer "A leitura em segundo plano não começou neste computador…", o antivírus barrou: a leitura foi feita do jeito de antes;
    cadastre a exceção da pasta com os passos do aviso e avise a SolverONE.
-4. "Interromper" continua parando a leitura; no fim, a faixa mostra o resultado como antes.
+4. "Interromper" continua parando a leitura, inclusive clicado logo no começo; no fim, a faixa mostra o resultado como antes.
+5. Durante a leitura pelo botão, a faixa diz "Lendo o Diário...", não "Leitura automática em andamento".

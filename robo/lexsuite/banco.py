@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sqlite3
+import time
 
 # 0.7.13: situações do processo para o escritório (decisão do dono, 09/Nov). A chave fica no banco; o texto, na tela.
 SITUACOES = ("novo", "visto", "em_analise", "em_contato", "virou_cliente", "descartado", "arquivado")
@@ -67,12 +68,19 @@ def _tam(caminho):
         return 0
 
 
-# 0.7.56 (desenho, parte B): quem espera a vez no banco. A leitura espera até 30 s; um pedido da tela espera até 5 s (a tela
+# 0.7.56 (desenho, parte B): quem espera a vez no banco. A leitura espera até 30 s; uma gravação da tela (POST) espera até 5 s (ela
 # marca a sua thread com ESPERA.segundos = 5) e, se não entrar, a pessoa vê "A leitura está gravando; tente de novo em instantes."
 ESPERA = threading.local()
 
 INDICES_0756 = (("leads_data", "leads (data)"), ("leads_primeira_vez", "leads (primeira_vez)"),
                 ("execucoes_tipo_quando", "execucoes (tipo, quando)"))
+# 0.7.56 (Operação, B4): preparo do banco na 1ª abertura. Falhou (disco cheio)? O programa segue sem os índices e só tenta de
+# novo depois de um tempo (a cópia e os índices levam segundos; a tela abre o banco a cada pedido)
+PREPARANDO = False
+PREPARO_FALHOU = {}  # {caminho do banco: hora (monotonic) a partir da qual tenta de novo}
+PREPARO_DE_NOVO_S = 1800
+PREPARO_OCUPADO_S = 30  # o banco só estava ocupado (a leitura gravando): tenta logo
+_TRAVA_PREPARO = threading.Lock()
 FILTRO_POR_DATA = True  # 0.7.56 (parte C): o período pela coluna data, com índice; False volta ao filtro antigo (CASE)
 _DATA_OK = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*"
 
@@ -163,18 +171,51 @@ class Banco:
             self.con.commit()
         # 0.7.56 (desenho, parte C; pergunta 73 do dono): três índices, só acréscimo (nenhuma linha muda; a versão anterior abre o
         # banco igual). Antes da 1ª vez, a cópia de sempre ao lado do banco. Desfazer: DROP INDEX dos três.
-        if (self.con.execute("PRAGMA user_version").fetchone()[0] or 0) < 756:
-            if caminho and os.path.exists(caminho) and self.con.execute("SELECT count(*) FROM leads").fetchone()[0]:
-                self._copia_antes(caminho, "0.7.56")
-            self.con.execute("PRAGMA user_version = 756")
-        for nome_, sql_ in INDICES_0756:
-            self.con.execute(f"CREATE INDEX IF NOT EXISTS {nome_} ON {sql_}")  # nosec B608 - nomes fixos abaixo
+        self.tem_indices = self._indices_prontos() or self._preparar_indices(caminho)
         self.con.commit()
         self.caminho = caminho
 
+    def _indices_prontos(self):
+        nomes = {r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
+        return all(n in nomes for n, _ in INDICES_0756) and (self.con.execute("PRAGMA user_version").fetchone()[0] or 0) >= 756
+
+    def _preparar_indices(self, caminho):
+        """Cópia de antes e os três índices; a versão 756 só é marcada depois de dar certo. Devolve False se não deu (disco
+        cheio, banco ocupado): nenhuma linha muda, o período usa o filtro antigo e a próxima tentativa completa o que faltou."""
+        global PREPARANDO
+        chave = os.path.abspath(caminho) if caminho else ""
+        with _TRAVA_PREPARO:
+            try:
+                if self._indices_prontos():  # outro pedido da tela preparou enquanto este esperava
+                    return True
+                if time.monotonic() < PREPARO_FALHOU.get(chave, 0):
+                    return False
+                PREPARANDO = True
+                if (self.con.execute("PRAGMA user_version").fetchone()[0] or 0) < 756:
+                    if caminho and os.path.exists(caminho) and self.con.execute("SELECT 1 FROM leads LIMIT 1").fetchone():
+                        if not self._copia_antes(caminho, "0.7.56"):
+                            raise OSError("sem espaço para a cópia de antes")
+                for nome_, sql_ in INDICES_0756:
+                    self.con.execute(f"CREATE INDEX IF NOT EXISTS {nome_} ON {sql_}")  # nosec B608 - nomes fixos acima
+                self.con.execute("PRAGMA user_version = 756")
+                self.con.commit()
+                PREPARO_FALHOU.pop(chave, None)
+                return True
+            except (sqlite3.Error, OSError) as e:
+                try:
+                    self.con.rollback()
+                except sqlite3.Error:
+                    pass
+                ocupado = "locked" in str(e).lower() or "busy" in str(e).lower()
+                PREPARO_FALHOU[chave] = time.monotonic() + (PREPARO_OCUPADO_S if ocupado else PREPARO_DE_NOVO_S)
+                return False
+            finally:
+                PREPARANDO = False
+
     def _copia_antes(self, caminho, versao):
         """Cópia do banco antes de uma mudança única, ao lado dele, com data no nome (lexsuite.db.antes-0.7.18-AAAA-MM-DD).
-        Grava num arquivo temporário e só então dá o nome final: cópia pela metade (disco cheio) nunca passa por boa."""
+        Grava num arquivo temporário e só então dá o nome final: cópia pela metade (disco cheio) nunca passa por boa.
+        Devolve True se há cópia pronta, False se não deu."""
         import shutil
         destino = f"{caminho}.antes-{versao}-{dt.date.today().isoformat()}"
         tmp = destino + ".tmp"
@@ -182,15 +223,17 @@ class Banco:
             # revisão da 0.7.19: cópia pela metade (.tmp de uma queda de energia) não conta como pronta
             if any(n.startswith(os.path.basename(caminho) + f".antes-{versao}") and not n.endswith(".tmp")
                    for n in os.listdir(os.path.dirname(caminho) or ".")):
-                return
+                return True
             self.con.commit()
             shutil.copyfile(caminho, tmp)
             os.replace(tmp, destino)
+            return True
         except OSError:
             try:
                 os.remove(tmp)
             except OSError:
                 pass
+            return False
 
     def _reclassificar_0718(self):
         """0.7.18, uma vez: o que foi guardado pela regra antiga e não é ação nova sai da Lista, do Arquivo, da planilha e
@@ -780,7 +823,7 @@ class Banco:
             sql, args = sql + " AND vara = ?", args + (vara,)
         if desde:
             sql, args = sql + " AND primeira_vez >= ?", args + (desde,)
-        if desde_diario and (FILTRO_POR_DATA if por_indice is None else por_indice) and not vara and not desde:  # 0.7.56 (parte C): o mesmo resultado, pelo índice
+        if desde_diario and (FILTRO_POR_DATA if por_indice is None else por_indice) and self.tem_indices and not vara and not desde:  # 0.7.56 (parte C): o mesmo resultado, pelo índice
             sql_p, args_p = self.sql_periodo()
             return self._leads_sql("", (), sql_completo=sql_p, args_completos=args_p(desde_diario))
         if desde_diario:  # 0.7.30 (dono): pela data do processo no Diário (sem data, vale quando o programa o viu)

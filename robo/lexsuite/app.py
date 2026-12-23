@@ -12,6 +12,7 @@ import sqlite3
 import subprocess  # nosec B404 - 0.7.56: só o Python do próprio programa (leitura em processo à parte), sem shell
 import threading
 import re
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -107,6 +108,7 @@ class Estado:
         self.erro = None
         self.erro_info = None  # 0.7.13: {causa, pt, en, detalhe}: a tela mostra o texto claro e esconde o técnico
         self.consulta = None  # 0.7.48: andamento da leitura pela consulta pública (cena 2 da faixa)
+        self.manter_parada = False
 
     def arquivo_parar(self):
         return os.path.join(os.path.dirname(self.arquivo), "parar.json") if self.arquivo else ""
@@ -119,7 +121,7 @@ class Estado:
         try:
             with open(caminho, encoding="utf-8") as f:
                 pedido = json.load(f)
-            return str(pedido.get("quando") or "") >= str(self.inicio or "")
+            return self.manter_parada or str(pedido.get("quando") or "") >= str(self.inicio or "")
         except (OSError, ValueError, AttributeError):
             return False
 
@@ -148,7 +150,14 @@ class Estado:
             tmp = self.arquivo + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(d, f, ensure_ascii=False)
-            os.replace(tmp, self.arquivo)
+            for vez in range(6):  # 0.7.56 (Operação): no Windows, a troca falha enquanto a tela está com o arquivo aberto
+                try:
+                    os.replace(tmp, self.arquivo)
+                    break
+                except PermissionError:
+                    if vez == 5:
+                        raise
+                    time.sleep(0.05)
         except (OSError, ValueError):
             pass
 
@@ -206,16 +215,19 @@ class Estado:
                     "origem": self.origem, "atrasada": self.atrasada, "parando": self.parar() if self.rodando else False,
                     "consulta": dict(self.consulta) if self.rodando and getattr(self, "consulta", None) else None}
 
-    def comecar(self):
+    def comecar(self, manter_parada=False):
+        """`manter_parada` (0.7.56, Operação): na leitura aberta pela tela, quem limpa o pedido antigo é a tela, antes de abrir o
+        processo; o "Interromper" clicado nos primeiros segundos continua valendo."""
         with self.lock:
             if self.rodando:
                 return False
             self.rodando, self.mensagens, self.erro, self.erro_info = True, [], None, None
+            self.manter_parada = bool(manter_parada)
             self.progresso, self.total_trib, self.tribs_vistos = 1, 0, set()
             self.consulta = None
             self.inicio, self.fim = dt.datetime.now().isoformat(timespec="seconds"), None
         try:  # um pedido de parada antigo não vale para esta leitura
-            if self.arquivo_parar() and os.path.exists(self.arquivo_parar()):
+            if not manter_parada and self.arquivo_parar() and os.path.exists(self.arquivo_parar()):
                 os.remove(self.arquivo_parar())
         except OSError:
             pass
@@ -342,7 +354,10 @@ def enviar_pendentes(pasta, cfg, enviar=None):
         return len(resto)
 
 
-ESPERA_PROCESSO_S = 5.0  # 0.7.56 (parte A): quanto a tela espera o processo da leitura começar antes de ler do jeito de antes
+# 0.7.56 (parte A): quanto a tela espera o processo da leitura começar antes de ler do jeito de antes. Só conta quando o processo
+# fica vivo sem dar notícia (se ele sai, a tela sabe na hora); 5 s era pouco num computador lento com antivírus (Operação)
+ESPERA_PROCESSO_S = 20.0
+SAIDA_OUTRA_LEITURA = 75  # o processo aberto pela tela saiu sem ler porque já havia outra leitura (a agendada)
 
 
 def _pode_processo():
@@ -366,13 +381,23 @@ def _matar(proc):
         pass
 
 
-def _batida_velha(arquivo, pid, segundos):
-    """0.7.56 (revisão): o processo da leitura não escreve no arquivo de andamento há mais de `segundos`?"""
-    d = _andamento_do(arquivo, pid)
-    try:
-        return (dt.datetime.now() - dt.datetime.fromisoformat(str(d.get("batida")))).total_seconds() > segundos
-    except ValueError:
-        return True
+class _NaoAbriu:
+    """0.7.56: ocupa o lugar do processo que o computador não deixou abrir, até a leitura começar aqui (sem segundo clique no meio)."""
+    pid, returncode = 0, None
+
+
+class _SemBatida:
+    """0.7.56: o processo da leitura está pendurado? Conta as esperas seguidas (de `passo_s`) em que a batida do arquivo de
+    andamento não mudou; não usa o relógio: um computador que dormiu horas acorda com a batida velha e a leitura viva."""
+
+    def __init__(self, arquivo, pid, limite_s=45 * 60, passo_s=30):
+        self.arquivo, self.pid, self.limite, self.ultima, self.esperas = arquivo, pid, limite_s // passo_s, None, 0
+
+    def passou_do_limite(self):
+        batida = _andamento_do(self.arquivo, self.pid).get("batida")
+        self.esperas = self.esperas + 1 if batida == self.ultima else 1
+        self.ultima = batida
+        return self.esperas >= self.limite
 
 
 def _andamento_do(arquivo, pid):
@@ -431,6 +456,7 @@ class Servidor(ThreadingHTTPServer):
         self.sinais = {}  # 0.7.47: sinais de bloqueio do antivírus nesta abertura (a tela mostra com o link dos passos)
         self._ultima_cache = None  # 0.7.19: (data do arquivo do banco, última leitura) para a tela
         self.hist_trava = threading.Lock()
+        self.medidas = {}  # {(dias, visão): quando medir de novo}
         self._fixo, self.fixo_versao, self._fixo_trava = None, 0, threading.Lock()  # 0.7.56 (parte D): o que não depende do período
         self.processo_leitura = None  # 0.7.56 (parte A): a leitura do botão em processo à parte
         import time as _t
@@ -493,15 +519,20 @@ class Servidor(ThreadingHTTPServer):
         processo, mostra essa leitura (a tela exibe a barra e desliga "Ler o Diário agora")."""
         d = self.estado.como_dict()
         if not d["rodando"] and self.processo_leitura is not None and not leitura_em_outro_processo(self.arquivo_andamento):
-            d.update({"rodando": True, "externa": True, "origem": "botão", "progresso": 1, "inicio": getattr(self.estado, "inicio_externo", None),
+            d.update({"rodando": True, "externa": False, "origem": "botão", "progresso": 1,
+                      "parando": os.path.exists(os.path.join(os.path.dirname(self.arquivo_andamento), "parar.json")), "inicio": getattr(self.estado, "inicio_externo", None),
                       "mensagens": [{"hora": dt.datetime.now().strftime("%H:%M:%S"), "texto": "Começando a leitura… / Starting the reading…"}]})
         if not d["rodando"]:
             fora = leitura_em_outro_processo(self.arquivo_andamento)
             if fora:
-                d.update({"rodando": True, "externa": True, "origem": fora.get("origem", ""), "inicio": fora.get("inicio"),
+                # 0.7.56 (Operação, B1): "externa" = "Leitura automática em andamento": nem a que esta tela abriu, nem a do botão de outra janela
+                minha = self.processo_leitura is not None and int(fora.get("pid") or 0) == int(getattr(self.processo_leitura, "pid", 0) or 0)
+                d.update({"rodando": True, "externa": not minha and fora.get("origem") != "botão", "origem": fora.get("origem", ""), "inicio": fora.get("inicio"),
                           "atrasada": fora.get("atrasada", ""), "parando": os.path.exists(os.path.join(os.path.dirname(self.arquivo_andamento), "parar.json")),
                           "progresso": min(99, int(fora.get("progresso") or 1)), "mensagens": fora.get("mensagens") or [],
                           "consulta": fora.get("consulta") if isinstance(fora.get("consulta"), dict) else None})
+        if bd.PREPARANDO:
+            d["preparando"] = True  # 0.7.56: 1ª abertura (cópia e índices); a tela de abertura diz "Preparando o banco…"
         if self.cnj:
             d["cnj"] = dict(self.cnj)
         if self.cnj_solverone:
@@ -592,7 +623,7 @@ class Servidor(ThreadingHTTPServer):
     def rodar(self, dias=None, origem="botão"):
         """Começa uma rodada. Devolve False se já há uma rodando (aqui, em processo à parte ou agendada).
         0.7.56 (desenho, parte A; pergunta 72 do dono): a leitura roda num processo à parte, com prioridade abaixo do normal,
-        para a tela continuar livre; se o processo não começar em 5 s ou terminar sem resultado (antivírus), a leitura é feita
+        para a tela continuar livre; se o processo não começar em 20 s ou terminar sem resultado (antivírus), a leitura é feita
         do jeito de antes, aqui (sinal "processo_morto"). Chave `radar.leitura_em_processo` (ligada por padrão)."""
         if not _TRAVA_REGRAS.acquire(blocking=False):  # 0.7.29: não começa enquanto as regras estão sendo gravadas
             return False
@@ -627,7 +658,10 @@ class Servidor(ThreadingHTTPServer):
         try:
             proc = subprocess.Popen(cmd, **opcoes)  # nosec B603 - lista fixa, sem shell
         except OSError:
-            self._volta_para_aqui(dias, origem)
+            # fora da trava das regras (o `rodar` está com ela): o sinal vai pela internet e não pode segurar o "Salvar regras"
+            self.estado.inicio_externo = dt.datetime.now().isoformat(timespec="seconds")
+            self.processo_leitura = _NaoAbriu()
+            threading.Thread(target=self._volta_para_aqui, args=(dias, origem), daemon=True, name="radar-volta").start()
             return True
         self.processo_leitura = proc
         self.estado.inicio_externo = dt.datetime.now().isoformat(timespec="seconds")
@@ -645,11 +679,12 @@ class Servidor(ThreadingHTTPServer):
                     _tm.sleep(0.2)
                 if not comecou and proc.poll() is None:
                     _matar(proc)
-                while comecou and proc.poll() is None:  # revisão: processo pendurado (45 min sem batida) é encerrado
+                pendurado = _SemBatida(self.arquivo_andamento, proc.pid)
+                while comecou and proc.poll() is None:  # revisão: processo pendurado (45 min acordado sem batida nova) é encerrado
                     try:
                         proc.wait(timeout=30)
                     except subprocess.TimeoutExpired:
-                        if _batida_velha(self.arquivo_andamento, proc.pid, 45 * 60):
+                        if pendurado.passou_do_limite():
                             travou = True
                             _matar(proc)
                             break
@@ -661,7 +696,7 @@ class Servidor(ThreadingHTTPServer):
                     self.processo_leitura = None
                     return
                 if not comecou or fim.get("rodando") or not fim.get("fim"):
-                    self._volta_para_aqui(dias, origem)  # revisão: libera o processo só depois de a volta começar (sem segundo clique no meio)
+                    self._volta_para_aqui(dias, origem, proc, comecou)  # revisão: libera o processo só depois de a volta começar (sem segundo clique no meio)
                     return
                 self.estado.resultado_externo(fim)
             finally:
@@ -674,13 +709,18 @@ class Servidor(ThreadingHTTPServer):
         threading.Thread(target=acompanhar, daemon=True, name="radar-processo").start()
         return True
 
-    def _volta_para_aqui(self, dias, origem):
-        """0.7.56 (parte A): o processo à parte não começou ou parou sem resultado: avisa (sinal com o antivírus) e lê aqui."""
+    def _volta_para_aqui(self, dias, origem, proc=None, comecou=False):
+        """0.7.56 (parte A): o processo à parte não começou ou parou sem resultado: avisa (sinal com o antivírus) e lê aqui.
+        Operação, B2: se ele saiu porque outra leitura (a agendada) começou antes, não há falha: não lê em paralelo nem avisa."""
+        outra = leitura_em_outro_processo(self.arquivo_andamento)
+        if (outra and int(outra.get("pid") or 0) != int(getattr(proc, "pid", 0) or 0)) or getattr(proc, "returncode", None) == SAIDA_OUTRA_LEITURA:
+            self.processo_leitura = None
+            return
         try:
-            sinal_do_computador(self, "leitura_processo")
+            sinal_do_computador(self, "leitura_parou" if comecou else "leitura_processo")
         except Exception:  # noqa: BLE001 - o aviso nunca impede a leitura
             pass
-        ok_ = self.estado.comecar()
+        ok_ = self.estado.comecar(manter_parada=True)
         self.processo_leitura = None
         if ok_:
             self._rodar_aqui(dias, origem)
@@ -773,7 +813,8 @@ class Tratador(BaseHTTPRequestHandler):
         return self.headers.get("X-LexSuite") == "1" and (origem == "" or origem.startswith("http://" + host))
 
     def do_GET(self):
-        """0.7.56 (revisão): a espera curta da tela vale só para este pedido; "/dados" com o banco ocupado pela leitura diz isso."""
+        """0.7.56: a leitura dos dados espera o banco até 30 s (a espera curta é só das gravações, no `do_POST`); se ainda assim
+        estiver ocupado, responde 503 com o motivo, e a tela mantém o que mostrava e tenta de novo."""
         try:
             return self._do_get()
         except sqlite3.OperationalError as e:
@@ -798,8 +839,7 @@ class Tratador(BaseHTTPRequestHandler):
                 return self._responder(f.read(), "text/html; charset=utf-8")
         if u.path == "/dados":
             import time as _tm
-            t_dados = _tm.perf_counter()
-            bd.ESPERA.segundos = 5
+            t_dados = _tm.perf_counter()  # 0.7.56 (Operação, B3): espera o banco até 30 s, como antes (5 s davam erro com a leitura gravando)
             cfg = s.config()
             r = cfg["radar"]
             dias = config.inteiro(qs.get("dias", [r.get("dias_na_pagina", 1)])[0], 1, 1, 90)  # 0.7.25: Infinity não derruba
@@ -808,8 +848,6 @@ class Tratador(BaseHTTPRequestHandler):
             banco = bd.Banco(s.caminho_db)
             visao = "arquivo" if qs.get("visao", [""])[0] == "arquivo" else "lista"
             pagina = radar.montar_radar(cfg, banco, situacao=s.estado.situacao, dias=dias, visao=visao)
-            if visao == "lista":  # 0.7.40 (dono): totais por dia e por tribunal dos últimos 90 dias, para "Processos por dia" com o "Último mês"
-                pagina["totais_dia"] = totais_por_dia(banco, 90)
             if visao == "arquivo":  # 0.7.16: com dezenas de milhares de ações, a tela recebe as 5 mil mais recentes; a busca vai ao programa
                 q = cl.sem_acento(str(qs.get("q", [""])[0] or "")).lower().strip()[:80]
                 if q:
@@ -818,6 +856,7 @@ class Tratador(BaseHTTPRequestHandler):
                         (i.get("empresa") or {}).get("razao_social"), (i.get("empresa") or {}).get("municipio")))).lower()]
                 pagina["arquivo_total"], pagina["arquivo_busca"] = len(pagina["itens"]), q
                 pagina["itens"] = pagina["itens"][:ARQUIVO_NA_TELA]
+            pedido_dias = dias  # `dias` é usado de novo abaixo (os dias da semana da tarefa do Windows)
             pagina["versao"] = VERSAO
             fixo = s.parte_fixa(cfg, banco)  # 0.7.56 (parte D): guardada 5 minutos ou até algo mudar
             for k_, v_ in fixo.items():
@@ -866,7 +905,7 @@ class Tratador(BaseHTTPRequestHandler):
                 "computador": _computador_para_tela(s),  # 0.7.47: Configuração → Sobre este computador
             }
             self._responder(pagina)
-            _medir_dados(banco, dias, visao, t_dados, getattr(self, "_tamanho_resposta", 0), len(pagina.get("itens") or []))
+            _medir_dados(s, banco, pedido_dias, visao, t_dados, getattr(self, "_tamanho_resposta", 0), len(pagina.get("itens") or []))
             return None
         if u.path == "/cnpj":
             # Preenche o nome do escritório pelo CNPJ (cadastro público da Receita, pelas mesmas fontes da ficha).
@@ -985,6 +1024,7 @@ class Tratador(BaseHTTPRequestHandler):
     def do_POST(self):
         """0.7.56 (parte B): a tela espera até 5 s pela vez no banco; se a leitura estiver gravando, diz isso em vez do erro técnico."""
         bd.ESPERA.segundos = 5
+        caminho_ = urlparse(self.path).path
         try:
             return self._do_post()
         except sqlite3.OperationalError as e:
@@ -994,6 +1034,8 @@ class Tratador(BaseHTTPRequestHandler):
                                                                             "/ The reading is saving; try again in a moment."})
         finally:
             bd.ESPERA.segundos = None
+            if caminho_ not in _NAO_MUDA_FIXO and hasattr(self.server, "invalidar_fixo"):
+                self.server.invalidar_fixo()  # Operação: um /dados montado no meio da gravação não fica guardado
 
     def _do_post(self):
         caminho = urlparse(self.path).path
@@ -1829,11 +1871,16 @@ def _montar_parte_fixa(s, cfg, banco):
     return fixo
 
 
-def _medir_dados(banco, dias, visao, t0, tamanho, itens):
+def _medir_dados(s, banco, dias, visao, t0, tamanho, itens):
     """0.7.56 (desenho, parte D): tempo de montagem e tamanho de cada /dados no registro técnico (só números), para desenhar a
-    0.7.58 com dado real. Gravação ocupada não atrapalha a tela: fica sem a medida."""
+    0.7.58 com dado real. Gravação ocupada não atrapalha a tela: fica sem a medida. No máximo uma a cada 10 minutos por período
+    e visão (Arquitetura, 23/Dez), para o registro técnico não crescer a cada pedido."""
     import time as _tm
+    if _tm.monotonic() < s.medidas.get((dias, visao), 0):
+        return
+    s.medidas[(dias, visao)] = _tm.monotonic() + 600
     try:
+        banco.con.execute("PRAGMA busy_timeout = 1000")
         banco.registrar("dados_medida", {"dias": dias, "visao": visao, "ms": round((_tm.perf_counter() - t0) * 1000),
                                          "kb": round(tamanho / 1024), "itens": itens})
     except Exception:  # noqa: BLE001
@@ -2371,6 +2418,11 @@ TEXTOS_SINAL = {
         "(a tela pode ficar mais lenta durante a leitura). Cadastre a exceção da pasta {pasta}.",
         "The background reading did not start on this computer. {quem_en} may have blocked it. The program read the old way "
         "(the screen may be slower during the reading). Add the exception for the folder {pasta}."),
+    "leitura_parou": ("processo_morto",  # 0.7.56 (Operação): começou e parou no meio, sem resultado
+        "A leitura em segundo plano parou no meio neste computador. {quem} pode ter encerrado o programa da leitura. O programa leu o "
+        "que faltava do jeito de antes (a tela pode ficar mais lenta durante a leitura). Cadastre a exceção da pasta {pasta}.",
+        "The background reading stopped halfway on this computer. {quem_en} may have ended the reading program. The program read what "
+        "was missing the old way (the screen may be slower during the reading). Add the exception for the folder {pasta}."),
     "tarefa_nao_criada": ("tarefa_falhou",
         "A leitura automática não foi criada neste computador. {quem} pode ter impedido. Cadastre a exceção da pasta {pasta} e, "
         "depois, em Configurações → Leitura do Diário, clique em Salvar. Enquanto isso, o programa lê sozinho com a tela aberta.",
