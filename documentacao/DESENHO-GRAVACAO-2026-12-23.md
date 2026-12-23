@@ -3,7 +3,8 @@
 Substitui a seção 6 de `documentacao/DESENHO-0.7.56-2026-12-20.md`. Pela decisão 74 do dono (23/Dez), esta é a **0.7.58** (a 0.7.57 são os
 ajustes de tela do diagnóstico de 23/Dez; a Lista leve passa a 0.7.59). **Só desenho: nada foi mudado.** Medições em
 `documentacao/ANAMNESE-RADAR-COMPLEMENTO-2026-12-23.md` (banco fictício, Linux, Python 3.13.18, SQLite 3.53.1: valem as proporções).
-Dona da implementação: Produto (`robo/`). Precisa do "pode" do dono para começar, e da resposta à pergunta 76.
+Dona da implementação: Produto (`robo/`). **Pergunta 76 respondida pelo dono em 23/Dez: sem WAL por enquanto, com o compromisso da
+solução definitiva (seção 6).** Prompt da Produto: `documentacao/PROMPT-PRODUTO-2026-12-23.md`.
 
 ## 0. Em uma página
 
@@ -178,7 +179,20 @@ de 4,6 a 6,4 MB numa leitura de 16.000 processos, e 73,6 MB com um cursor esquec
 banco em disco livre. Ligar e desligar custam 1 ms num banco de 4,1 GB (medido; não reescreve o arquivo); desligar é
 `PRAGMA journal_mode=DELETE`, com todas as outras conexões fechadas.
 
-Quando o Python embutido trouxer o SQLite corrigido, a decisão volta ao dono com a medida do item 4.
+**Compromisso com o dono (23/Dez: "sem WAL por enquanto, com o compromisso da solução ótima").** O defeito não é do RADAR e não
+se conserta no RADAR: conserta-se trazendo um SQLite mais novo, que vem dentro do Python. **Fonte** (conferida em 23/Dez): o
+Python 3.15 para Windows já traz o SQLite 3.53 (registro de mudanças do 3.15), e os pacotes embutidos 3.15.0 a 3.15.2 existem no
+python.org; o 3.13 e o 3.14 pararam no 3.50.4. Caminho:
+
+1. A bateria inteira roda também no Python 3.15 (sem trocar nada no cliente).
+2. Passando, o instalador novo traz o 3.15; quem já tem o programa continua no 3.13 até reinstalar (a atualização troca o programa,
+   não o Python).
+3. O WAL liga sozinho só onde as quatro condições valem; onde não valem, o programa segue no modo de hoje, com os lotes.
+4. A Arquitetura reavalia a cada versão e traz ao dono a medida do computador de teste antes de ligar.
+
+**A espera que o dono viu** (buscar novembro e dezembro levou mais de 10 minutos) não vem do WAL: o tempo é o de baixar os Diários,
+e a lentidão da tela vinha de a busca rodar dentro do programa da tela. A 0.7.56 (publicada em 23/Dez) tirou a leitura do Diário de
+dentro da tela; a 0.7.57 (pronta, esperando o "publica") faz o mesmo com "Buscar estatísticas"; a 0.7.58 traz os lotes.
 
 ## 7. Orçamento de desempenho (o que a folha da versão confere)
 
@@ -214,7 +228,8 @@ Em commit próprio, falhando antes e passando depois:
 ## 9. O que não entra e como voltar
 
 - Não entra: WAL ligado; mudança no que é gravado ou no formato do banco, além da tabela pequena dos dias fechados; a fila do CNJ
-  (pergunta 77; pode vir junto se o dono aprovar, mas é outra fatia); a Lista leve (0.7.59).
+  (pergunta 77, aprovada em 23/Dez: é a segunda fatia da 0.7.58, em envio próprio e com chave para desligar; se não ficar firme, sai na
+  versão seguinte); a Lista leve (0.7.59).
 - Volta de versão: a 0.7.57 abre o banco da 0.7.58 sem mudança (a tabela nova é ignorada). As chaves `lote_na_memoria` e a dos
   totais parciais voltam ao comportamento antigo sem versão nova.
 

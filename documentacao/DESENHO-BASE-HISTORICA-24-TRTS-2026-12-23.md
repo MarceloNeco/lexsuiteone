@@ -1,8 +1,17 @@
 # Desenho: base histórica dos 24 TRTs contada uma vez pela SolverONE (Arquitetura, 23/Dez/2026)
 
-Decisão 75 do dono (23/Dez): "só o desenho por enquanto". **Nada foi criado**: nenhum servidor, nenhuma integração, nenhum código.
+Decisão 75 do dono (23/Dez): "só o desenho por enquanto". **Estado em 23/Dez (noite): desenho guardado, sem data.** O dono não quer servidor com
+dado de cliente nem a Oracle; a base não usa nenhum dos dois, mas fica parada até ele pedir. **Nada foi criado**: nenhum servidor, nenhuma integração, nenhum código.
 Números de partida: complemento "Buscar estatísticas" de `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md` (Produto). "Lido" = está no
 arquivo e na linha; "conta" = aritmética sobre números da Produto; "hipótese" = ainda sem prova.
+
+## 0. Regra que o dono fixou (23/Dez): o RADAR nunca depende de servidor
+
+O funcionamento do RADAR **não é condicionado** à VPS nem a nenhum servidor da SolverONE. A VPS da Hostinger, se um dia for usada,
+serve só para **teste** e para **contar o Diário público**; nela não entra dado de cliente nem dado pessoal. O programa nunca fala com
+ela: os totais viajam dentro da atualização assinada, como qualquer outro arquivo do pacote. Se a VPS sair do ar ou deixar de existir,
+o RADAR funciona igual; só os totais dos tribunais que o escritório não lê param de ganhar meses novos. **Hoje o plano para a VPS é:
+nada.** O desenho fica guardado até o dono pedir.
 
 ## 1. As duas opções
 
@@ -46,12 +55,13 @@ em `historico` como lido (`:162-163`). O texto do Diário, as partes e os valore
 | Onde | Custo | A favor | Contra |
 |---|---|---|---|
 | **Computador de teste do dono** (o próprio RADAR, com o comando novo) | Zero | Funciona com certeza (é o mesmo caminho do escritório); nenhuma estrutura nova | Depende de o computador ficar ligado; não serve como rotina |
-| **Linux grátis da Oracle no Brasil** (já previsto no quadro, "depois da KR Law, com o pode") | Zero (**hipótese**: conta aprovada e máquina grátis disponível em São Paulo) | Rotina automática; serve também aos testes que precisam de IP do país | **Hipótese a testar:** o Diário pode recusar endereço de datacenter mesmo no Brasil; precisa do login do dono para criar |
-| **VPS da Hostinger que a SolverONE já tem** | Zero a mais | Já existe | É de outras conversas (pedido na Ponte); localização não conferida; divide a máquina com o AssistONE |
+| **VPS da Hostinger que a SolverONE já tem** | Zero a mais | **Conferido em 23/Dez** (só leitura, pelo conector): fica em **Campinas, Brasil**; 2 processadores, 8 GB de memória, 100 GB de disco, com Docker. O dono ofereceu um compartimento separado nela para testes do jurídico. | Divide a máquina com o AssistONE (a conversa ASSISTONE e a HOSTINGER cuidam dela: pedir na Ponte antes); **hipótese a testar:** o Diário pode recusar endereço de datacenter mesmo no Brasil |
+| Linux grátis da Oracle | Zero | — | **Descartado pelo dono em 23/Dez** (sai do ar, login difícil, sem suporte) |
 | Função do Supabase em São Paulo | Zero | Já existe | **Não serve** (hipótese forte): um Diário chega a 150 MB e a contagem pede cerca de 300 MB de memória e horas de execução |
 
-**Recomendação:** a prova no computador de teste do dono; a rotina no Linux da Oracle, **depois de um teste de um único pedido** a
-partir dele. Se o Diário recusar o datacenter, a rotina fica no computador de teste até haver alternativa.
+**Recomendação:** quando chegar a hora, a prova no computador de teste do dono e a rotina num compartimento separado da VPS da
+Hostinger, **depois de um teste de um único pedido** a partir dela. Se o Diário recusar o datacenter, a rotina fica no computador de
+teste. **Nada foi criado na VPS.**
 
 **Custo e tempo (conta sobre os números da Produto):** primeira carga de 12 meses: 6.000 Diários; a 30 s cada, cerca de 50 horas,
 repartidas em noites. Depois, 24 Diários por noite: de 10 a 20 minutos. Download: 30 GB na primeira carga e cerca de 2,5 GB por
@@ -93,11 +103,19 @@ mês. Em dinheiro: zero nas três primeiras opções.
 
 ## 7. Segurança, LGPD e termos
 
-- Do servidor para o escritório vão **só totais**. Do escritório para a SolverONE continua não indo nada das estatísticas
-  (`historico.py:6-7`). Os termos não mudam: nenhum dado novo é coletado do cliente.
+**Posição do dono (23/Dez):** o RADAR é um programa na casa do cliente; o escritório é o controlador dos dados dele e a SolverONE
+**não quer** passar a guardar nem tratar dado de cliente. Uma versão em nuvem (SaaS) é assunto futuro, com as obrigações que traz.
+Este desenho respeita isso:
+
+- **Nenhum dado de escritório entra na base.** O contador lê só o Diário público. Do escritório para a SolverONE continua não indo
+  nada das estatísticas (`historico.py:6-7`). Do servidor para o escritório vão **só totais**. Os termos não mudam.
+- **O ponto que precisa de advogado antes da fase 2:** hoje toda leitura do Diário acontece no computador do cliente. Com a base,
+  a SolverONE passaria a ler o Diário público **em nome próprio**, num servidor dela. O Diário traz nomes de partes; o contador não
+  guarda nomes nem texto (só números de processo e totais), mas a leitura passa por eles. É dado público e nada de cliente, porém é
+  uma atividade nova da SolverONE, e não do escritório. Por isso a fase 2 só começa com a opinião de um advogado.
 - O servidor guarda números de processo (públicos) e totais; nenhum nome, parte, valor ou texto. Acesso só por chave que fica no
   servidor; nenhum segredo no repositório nem no chat.
-- O termo de uso do Diário e a carga sobre o CNJ **melhoram**: 24 pedidos por dia no total, em vez de 24 por escritório.
+- A carga sobre o CNJ **melhora**: 24 pedidos por dia no total, em vez de 24 por escritório.
 - Manual, ajuda do AssistONE e Novidades passam a dizer de onde vêm os totais dos tribunais não lidos.
 
 ## 8. Fases (cada uma com o seu "pode")
@@ -106,7 +124,7 @@ mês. Em dinheiro: zero nas três primeiras opções.
 |---|---|---|
 | 0 | Este desenho | Feito |
 | 1 | Prova: comando "contar base" no computador de teste, dois tribunais, um mês; comparar com a contagem do próprio programa | "Pode" (é funcionalidade nova, só para a SolverONE) |
-| 2 | Servidor no Brasil: criar a máquina e fazer **um** pedido de teste ao Diário | "Pode" e o login dele na Oracle |
+| 2 | Compartimento separado na VPS da Hostinger (Campinas) e **um** pedido de teste ao Diário | "Pode", a opinião do advogado (seção 7) e o aviso na Ponte às conversas que cuidam da VPS |
 | 3 | Primeira carga de 12 meses e a conferência da seção 5 | — |
 | 4 | Entrega no pacote e a regra da seção 4 no programa, com a folha da Definition of done | "Pode" |
 | 5 | Rotina mensal | — |
@@ -120,4 +138,4 @@ por licença é necessário.
 - Se o Diário aceita pedidos de um datacenter no Brasil (fase 2 responde com um pedido).
 - O tamanho do erro de fronteira da seção 4 (a fase 1 mede).
 - Quanto tempo leva de verdade cada Diário num servidor (a conta usa 30 s).
-- Se a máquina grátis da Oracle está disponível para a conta do dono.
+- Se a memória da VPS dá para o contador junto com o que já roda nela (8 GB; o contador pede cerca de 300 MB).
