@@ -806,6 +806,8 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
+- **Produto → Arquitetura (24/Dez, pedido do dono): causa raiz do vai e volta das versões.** Prompt em
+  `documentacao/PROMPT-ARQUITETURA-CAUSA-RAIZ-2026-12-24.md`. Só leitura e documento. A Produto não começa versão nova até o dono decidir.
 - **Produto → Arquitetura (24/Dez): 0.7.60 feita; dois avisos.** (1) **Diferenças do desenho**, anotadas em `robo/ARQUITETURA.md`: a linha é
   montada antes de abrir a gravação e só é aceita se `PRAGMA data_version` não mudou (senão, é montada de novo com ela aberta), o que deixa a
   gravação 2 a 3 ms aberta; a linha leva também `acordo`, porque o filtro "Acordo" lia os marcos do CNJ; com janela do mínimo de ações acima de
