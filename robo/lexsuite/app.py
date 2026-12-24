@@ -1947,7 +1947,9 @@ class Tratador(BaseHTTPRequestHandler):
             banco = bd.Banco(s.caminho_db)
             try:
                 emp_ = corpo.get("empresas") if isinstance(corpo.get("empresas"), list) else []
-                chaves = [c for c in emp_[:40] if isinstance(c, dict)]
+                if len(emp_) > 40:  # 0.7.60: a tela pede em blocos; nada é cortado sem dizer
+                    return self._responder({"ok": False, "motivo": f"São {len(emp_)} empresas de uma vez; o máximo é 40.", "motivo_en": f"That is {len(emp_)} companies at once; the maximum is 40."})
+                chaves = [c for c in emp_ if isinstance(c, dict)]
                 return self._responder({"ok": True, "empresas": radar.processos_das_empresas(s.config(), banco, chaves, str(corpo.get("alcance") or "hibrido"))})
             finally:
                 banco.con.close()

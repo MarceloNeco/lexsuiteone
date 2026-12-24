@@ -830,18 +830,37 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
       const av = await texto(p, '.aviso-desfazer'), sobra = await p.evaluate(() => (document.querySelector('#lote b') || {}).textContent);
       confere(ids.length === 3 && /^2 de 3 processos agora em/.test(av), '0.7.60: parou no meio, a tela diz 2 de 3 (' + av.slice(0, 120) + ')');
       confere(sobra === '1', '0.7.60: o que não mudou continua marcado para repetir (' + sobra + ')');
-      let pedido = null; await p.route('**/desfazer', r => { pedido = JSON.parse(r.request().postData()).antes; const k = Object.keys(pedido); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(k.length === 2 ? { ok: true, quantos: 1, pedidos: 2, parou: true, restam: { [k[1]]: 'novo' } } : { ok: true, quantos: 1, pedidos: 1, parou: false, restam: {} }) }); });
+      // repetir para o que faltou: o Desfazer passa a cobrir os três, com a situação de antes do primeiro
+      await p.unroute('**/situacao'); await p.route('**/situacao', r => { const x = JSON.parse(r.request().postData()).processos; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, quantos: 1, pedidos: x.length, parou: true, antes: { [ids[2]]: 'visto', [ids[1]]: 'arquivado' } }) }); });
+      confere(await p.evaluate(() => !!document.querySelector('.aviso-desfazer .fecha')), '0.7.60: o aviso de "2 de 3" fica até a pessoa fechar');
+      await p.evaluate(() => { const s = document.querySelector('#lote select'); s.value = 'arquivado'; s.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('#lote button.forte').click(); }); await espera(400);
+      await p.evaluate(() => document.querySelector('#janela .botoes .primario').click()); await espera(900);
+      let pedido = null; await p.route('**/desfazer', r => { pedido = JSON.parse(r.request().postData()).antes; const k = Object.keys(pedido); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(k.length === 3 ? { ok: true, quantos: 2, pedidos: 3, parou: true, restam: { [ids[1]]: 'novo' } } : { ok: true, quantos: 1, pedidos: 1, parou: false, restam: {} }) }); });
       await p.click('.aviso-desfazer button'); await espera(700); const dv = await texto(p, '.aviso-desfazer');
-      confere(Object.keys(pedido).length === 2 && /^1 de 2 processos voltaram/.test(dv), '0.7.60: o Desfazer cobre só os que mudaram e diz 1 de 2 (' + dv.slice(0, 120) + ')');
+      confere(Object.keys(pedido).length === 3 && pedido[ids[1]] === 'novo' && pedido[ids[2]] === 'visto' && /^2 de 3 processos voltaram/.test(dv), '0.7.60: o Desfazer cobre os que mudaram nas duas vezes e diz 2 de 3 (' + dv.slice(0, 120) + ')');
       await p.click('.aviso-desfazer button'); await espera(700);
       confere(Object.keys(pedido).join() === ids[1] && await p.evaluate(() => !document.querySelector('.aviso-desfazer')), '0.7.60: Desfazer de novo pede só o que faltava');
       await p.route('**/area-logada/simular', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, quantos: 25, lotes: 1, limite: 25, com_falta: 4000, fora_do_limite: 3975, minutos: 8, pedidos: 25000, na_conta: 5000, cortados: 20000 }) }));
+      await p.evaluate(() => { const c = document.querySelector('#lista article.item input[type=checkbox]'); if (!c.checked) c.click(); }); await espera(400);
       await p.evaluate(() => { [...document.querySelectorAll('#lote button')].find(b => /área logada|Preparar|Trazer/i.test(b.textContent)).click(); }); await espera(1200);
       const al = await texto(p, '.al-resumo');
       confere(/Você marcou 25\.000; entram na conta os 5\.000 primeiros\./.test(al), '0.7.60: a área logada diz o teto (' + al.replace(/\n/g, ' ').slice(0, 160) + ')');
       await p.unroute('**/area-logada/simular'); await p.route('**/area-logada/simular', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, quantos: 0, lotes: 0, limite: 25, com_falta: 0, fora_do_limite: 0, minutos: 0, pedidos: 25000, na_conta: 5000, cortados: 20000 }) }));
       await p.evaluate(() => { const c = document.querySelector('.al-dados input'); c.click(); }); await espera(900); const an = await texto(p, '.al-resumo');
       confere(/5\.000 primeiros/.test(an) && /Nenhum processo com dado faltando/.test(an), '0.7.60: o teto aparece também quando nada falta nos primeiros (' + an.replace(/\n/g, ' ').slice(0, 160) + ')');
+      await p.evaluate(() => { const j = document.getElementById('janela'); if (j.open) j.close(); });
+      confere(p._erros.length === 0, '0.7.60 j: nenhum erro ' + p._erros.join(' | ')); await p.close(); }
+
+    // k) 0.7.60: agrupar por empresa com mais de 40 empresas à vista: pede em blocos de 40, sem deixar nenhuma de fora
+    { estado = null; mudar = null;
+      const letras = n => String.fromCharCode(65 + n % 26) + String.fromCharCode(65 + Math.floor(n / 26) % 26) + 'ora';
+      mudar = j => { const m0 = j.itens || []; j.itens = m0.length ? Array.from({ length: 120 }, (_, n) => Object.assign({}, m0[n % m0.length], { id: m0[n % m0.length].id + '-' + n })) : m0; j.itens.forEach((i, n) => { i.empresas = ['Loja ' + letras(n) + ' Fictícia']; i.cnpj_inferido = ''; i.empresa = Object.assign({}, i.empresa, { cnpj: '', razao_social: i.empresas[0], nome_fantasia: '' }); }); }; p = await abrir();
+      const blocos = [], pedidas = new Set(); await p.route('**/empresas/processos', r => { const e = JSON.parse(r.request().postData()).empresas; blocos.push(e.length); e.forEach(x => pedidas.add(x.chave)); return r.continue(); });
+      await p.evaluate(() => { document.getElementById('v-lista').click(); const s = document.getElementById('agrupar'); s.value = 'empresa'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await espera(1500);
+      await p.evaluate(() => document.getElementById('b-mais50').click()); await espera(3500);
+      const vistas = await p.evaluate(() => [...document.querySelectorAll('section.grupo-emp')].map(x => x.getAttribute('data-k')));
+      confere(vistas.length > 50 && blocos.every(n => n <= 40) && vistas.every(k => pedidas.has(k)), '0.7.60: ' + vistas.length + ' empresas à vista, todas pedidas, em blocos de até 40 (' + blocos.join(' + ') + ')');
+      confere(blocos.length <= 6, '0.7.60: a pergunta do CNPJ provável não faz a tela pedir as mesmas empresas de novo (' + blocos.length + ' pedidos)'); mudar = null;
       confere(p._erros.length === 0, '0.7.60 j: nenhum erro ' + p._erros.join(' | ')); await p.close(); }
   }
 

@@ -700,8 +700,8 @@ class Banco:
 
     def _em_lotes(self, itens, gravar, valeu, tamanho=500):
         """0.7.60: uma gravação curta por lote, sem cortar nada; entre um lote e outro, a vez é de quem espera. `gravar(parte)` roda
-        dentro da gravação e `valeu(resultado)` só depois de ela entrar no banco. Banco ocupado no primeiro lote: o erro sobe, como
-        antes; no meio: para ali, e o que entrou fica. Devolve True se parou no meio."""
+        dentro da gravação e `valeu(resultado)` só depois de ela entrar no banco. Banco ocupado (ou disco cheio) no primeiro lote: o
+        erro sobe, como antes; no meio: para ali, e o que entrou fica. Devolve True se parou no meio."""
         self.con.commit()
         for i in range(0, len(itens), tamanho):
             if i:
@@ -711,9 +711,9 @@ class Banco:
                 self.con.execute("BEGIN IMMEDIATE")
                 r = gravar(itens[i:i + tamanho])
                 self.con.commit()
-            except sqlite3.OperationalError as e:
+            except BaseException as e:
                 self.con.rollback()
-                if i and banco_ocupado(e):
+                if i and isinstance(e, sqlite3.OperationalError):
                     return True
                 raise
             valeu(r)
@@ -724,8 +724,8 @@ class Banco:
         if ident is None:
             self.registrar_acao(*campos)
             return self.con.execute("SELECT last_insert_rowid()").fetchone()[0]
-        _perfil, _acao, _alvo, antes, depois, quantos = campos
-        self.con.execute("UPDATE acoes SET antes = ?, depois = ?, quantos = ? WHERE rowid = ?", (antes, depois, quantos, ident))
+        _perfil, _acao, alvo, antes, depois, quantos = campos
+        self.con.execute("UPDATE acoes SET alvo = ?, antes = ?, depois = ?, quantos = ? WHERE rowid = ?", (alvo[:2000], antes, depois, quantos, ident))
         return ident
 
     def mudar_situacao(self, processos, situacao, perfil="", motivo="", por=""):
@@ -1568,11 +1568,6 @@ class Banco:
 
     def publicacoes_desde(self, desde):
         return [p for p in self.publicacoes(5000) if (p.get("visto_em") or "") >= desde]
-
-
-def banco_ocupado(erro):
-    """Outro processo está com a vez de gravar?"""
-    return "locked" in str(erro).lower() or "busy" in str(erro).lower()
 
 
 MAXIMO_POR_PEDIDO = 200_000  # 0.7.60: acima disso o programa recusa e diz o número; abaixo, faz tudo

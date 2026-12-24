@@ -3,6 +3,7 @@ Dados FICTÍCIOS, sem internet."""
 
 import json
 import os
+import sqlite3
 import sys
 import unittest
 from unittest import mock
@@ -84,8 +85,40 @@ class NovoTetosNoBanco(unittest.TestCase):
         self.assertEqual(b.desfazer_situacao(d["restam"]), 500)
         self.assertEqual(_situacoes(b), {"novo": 1600})
 
+    def _falhar_no_lote(self, b, qual, erro):
+        """`registrar_acao`/a soma do registro levanta `erro` no lote `qual` (1 = o primeiro)."""
+        vezes, certo = [], b._acao_em_lotes
+
+        def as_vezes(*a):
+            vezes.append(1)
+            if len(vezes) == qual:
+                raise erro
+            return certo(*a)
+        return mock.patch.object(b, "_acao_em_lotes", as_vezes)
+
+    def test_disco_cheio_no_meio_tambem_diz_n_de_m(self):
+        b = _novo()
+        b.guardar_leads([_lead(k) for k in range(1, 1601)])
+        with self._falhar_no_lote(b, 3, sqlite3.OperationalError("database or disk is full")):
+            r = b.mudar_situacao(_nums(1600), "em_contato")
+        self.assertEqual((r["quantos"], r["parou"], b.con.in_transaction), (1000, True, False))
+        self.assertEqual(_situacoes(b), {"em_contato": 1000, "novo": 600})
+
+    def test_erro_inesperado_nao_deixa_gravacao_aberta(self):
+        b = _novo()
+        b.guardar_leads([_lead(1)])
+        with self._falhar_no_lote(b, 1, ZeroDivisionError()), self.assertRaises(ZeroDivisionError):
+            b.mudar_situacao(_nums(1), "visto")
+        self.assertFalse(b.con.in_transaction)
+        self.assertEqual(_situacoes(b), {"novo": 1})
+
+    def test_registro_tem_os_numeros_mesmo_se_o_primeiro_lote_nao_existe(self):
+        b = _novo()
+        b.guardar_leads([_lead(1)])
+        b.mudar_situacao([f"x{k}" for k in range(500)] + _nums(1), "visto")
+        self.assertEqual(tuple(b.con.execute("SELECT alvo, quantos FROM acoes").fetchone()), (_nums(1)[0], 1))
+
     def test_banco_ocupado_desde_o_comeco_continua_sendo_erro(self):
-        import sqlite3
         b = _novo()
         b.guardar_leads([_lead(1)])
         outro = bd.Banco(b.con.execute("PRAGMA database_list").fetchone()[2])
