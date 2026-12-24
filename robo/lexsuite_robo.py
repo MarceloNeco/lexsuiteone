@@ -494,9 +494,10 @@ def cmd_monitor(a):
 def cmd_radar(a):
     """Radar sem tela: uma rodada nos tribunais do config.json (serve para o Agendador de Tarefas)."""
     cfg = carregar_config(a.config)
+    from lexsuite import agendar as _ag, app as _app
+    _app.esperar_limpeza(AQUI)
     banco = bd.Banco(os.path.join(AQUI, "lexsuite.db"))
     pasta_diag = os.path.join(AQUI, "diagnostico") if a.diagnostico else None
-    from lexsuite import agendar as _ag, app as _app
     arquivo = os.path.join(AQUI, "saida", "leitura.json")
     if _app.leitura_em_outro_processo(arquivo):  # 0.7.14: não roda duas leituras ao mesmo tempo
         print("  Já há uma leitura em andamento neste computador (pela tela ou agendada). Esta não roda.", flush=True)
@@ -574,7 +575,20 @@ def cmd_radar(a):
 def cmd_estatisticas(a):
     """0.7.57: busca das estatísticas dos meses anteriores em processo à parte (a tela abre e acompanha)."""
     from lexsuite import app as _app
+    if a.recalcular:  # 0.7.58 (suporte): refaz os totais de todos os dias guardados; dia fechado pela limpeza não muda
+        banco = bd.Banco(os.path.join(AQUI, "lexsuite.db"))
+        n = banco.atualizar_estatisticas(completo=True) + banco.atualizar_estatisticas_leves(radar.setor_do_lead, completo=True)
+        print(f"  Estatísticas refeitas: {n} linha(s). / Statistics rebuilt: {n} row(s).")
+        return
     _app.processo_estatisticas(AQUI, carregar_config(os.path.join(AQUI, "config.json")), a.pai)
+
+
+def cmd_limpeza(a):
+    """0.7.58: "Limpar o banco agora" em processo à parte (a tela abre e acompanha)."""
+    from lexsuite import app as _app
+    cfg = carregar_config(os.path.join(AQUI, "config.json"))
+    cfg.setdefault("radar", {}).update({"resumir_meses": a.resumir, "apagar_meses": a.apagar})  # só nesta limpeza
+    _app.processo_limpeza(AQUI, cfg)
 
 
 def cmd_atualizar(a):
@@ -684,6 +698,7 @@ def cmd_diagnostico(a):
     if not leads:
         raise SystemExit("  O banco ainda não tem ações guardadas. Rode o RODAR.bat (radar) primeiro.")
     texto = dg.relatorio_radar(leads, amostras=a.amostras)
+    texto += "\n\n== Programa e fila do CNJ (só contagens) ==\n" + "\n".join(dg.linhas_do_programa(banco.caminho, dg.fila_do_cnj(banco)))
     texto += "\n\n== Registro do programa (últimas linhas, sem CPF, e-mail nem nome da pasta do usuário) ==\n" + mascarar_registro(dg.mascarar(ultimas_linhas_registro(200)))  # 0.7.29
     with open(caminho, "w", encoding="utf-8") as f:
         f.write(texto)
@@ -739,7 +754,12 @@ def main(argv=None):
     s.set_defaults(f=cmd_radar)
     s = sub.add_parser("estatisticas", help="0.7.57: busca das estatísticas dos meses anteriores (aberta pela tela, em processo à parte)")
     s.add_argument("--pai", type=int, help="processo da tela: se ele terminar, a busca para")
+    s.add_argument("--recalcular", action="store_true", help="0.7.58 (suporte): refaz os totais de todos os dias guardados")
     s.set_defaults(f=cmd_estatisticas)
+    s = sub.add_parser("limpeza", help="0.7.58: limpa e compacta os dados do programa (aberta pela tela, em processo à parte)")
+    s.add_argument("--resumir", type=int, default=6)
+    s.add_argument("--apagar", type=int, default=24)
+    s.set_defaults(f=cmd_limpeza)
     s = sub.add_parser("app", help="abre a tela do Radar no navegador (escolher tribunais, rodar, ver a lista)")
     s.add_argument("--porta", type=int, help="porta local (padrão: a do config.json ou 8765)")
     s.add_argument("--sem-navegador", action="store_true", help="não abrir o navegador sozinho")

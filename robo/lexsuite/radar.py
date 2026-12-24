@@ -19,6 +19,7 @@ import unicodedata
 from . import classificar as cl
 from . import cnpj as receita
 from . import compartilhar, config, conta, djen, monitor, prazos, preferencias, saidas, saude, tribunais
+from .banco import LoteDeLeads, limpar_copias_antes
 
 
 class Interrompida(Exception):
@@ -209,12 +210,28 @@ def prazos_limpeza(r):
     return resumir, apagar
 
 
-def limpar_banco(banco, r, origem):
-    """0.7.48: a limpeza com os prazos do config, registrada no Histórico de leituras (tipo "limpeza")."""
+def limpar_banco(banco, r, origem, compactar=False):
+    """0.7.48: a limpeza com os prazos do config, registrada no Histórico de leituras (tipo "limpeza"). `compactar` (0.7.58): só em
+    processo à parte ("Limpar o banco agora"), quando há bastante espaço vazio no arquivo."""
     resumir, apagar = prazos_limpeza(r or {})
+    banco.atualizar_estatisticas_leves(setor_do_lead)  # 0.7.58: o dia que a limpeza fecha fica com a situação e o setor em dia
     lp = banco.limpeza_automatica(resumir, apagar)
+    if compactar and banco.vale_compactar():
+        lp["sem_disco"] = not banco.compactar()
+        lp["bytes_depois"] = banco.tamanho()
     banco.registrar("limpeza", dict(lp, origem=origem, quando_local=dt.datetime.now().astimezone().isoformat(timespec="seconds")))
     return lp
+
+
+def manter_o_banco(banco, origem, agora, aviso=print):
+    """0.7.58: compactar ocupa o banco por alguns segundos; no caminho da leitura, só na agendada, de noite (18h às 7h), e só quando há
+    bastante espaço vazio. Também é quando saem as cópias "antes" que passaram de 90 dias."""
+    if origem != "agendamento" or 7 <= agora.hour < 18:
+        return
+    limpar_copias_antes(banco.caminho)
+    if banco.vale_compactar():
+        aviso("  Compactando os dados do programa…" if banco.compactar() else
+              "  Sem espaço livre no disco para compactar os dados do programa; fica para outra noite.")
 
 
 def itens_de(cfg, banco, processos):
@@ -459,6 +476,7 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
     r = cfg.get("radar") or {}
     escolhidos = tribunais.validar(r.get("tribunais") or ["TRT2", "TRT15"])
     agora = agora or dt.datetime.now()
+    banco.totais_parciais = r.get("totais_parciais", True) is not False  # 0.7.58
     if dias is None:  # 0.7.51 (dono, itens 22 e 26): o período escolhido na faixa (botão) ou na Rotina de leitura (automática)
         automatica = origem != "botão" and not str(origem).startswith("à mão")
         per_ = r.get("periodo_rotina" if automatica else "periodo_botao")
@@ -538,42 +556,47 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
         feitas = falhas = 0
         interrompida = False
         todos_novos, novos_feitos = novos, []
-        for n in todos_novos:
-            if parar and parar():  # 0.7.15: para aqui; o que já foi gravado entra na contagem, nas estatísticas e na planilha
-                interrompida = True
-                aviso("  Leitura interrompida a pedido: fecho a rodada com o que já foi gravado.")
-                break
-            novos_feitos.append(n)
-            n["rodada"], n["visto_em"] = rodada_id, agora.isoformat(timespec="seconds")
-            if consultar and n.get("cnpjs"):
-                # 0.7.11: o CNPJ só vale para a ficha se o nome na Receita bater com o da empresa processada (o texto
-                # do Diário pode trazer o CNPJ de outra parte). Sem bater, fica "CNPJ a conferir".
-                dados, respondeu = None, False
-                for c in n["cnpjs"][:3]:
-                    d = receita.consultar(c, banco)
-                    feitas += 1
-                    if not d:
-                        continue
-                    respondeu = True
-                    if d.get("situacao") == "fonte_sem_suporte":
-                        # 0.7.33: CNPJ novo (com letras) que as fontes públicas ainda não têm: fica o CNPJ, sem os dados
-                        if len(n["cnpjs"]) == 1:
+        lote = LoteDeLeads(banco, agora.date().isoformat(), ligado=r.get("lote_na_memoria", True) is not False)  # 0.7.58
+        try:
+            for n in todos_novos:
+                if parar and parar():  # 0.7.15: para aqui; o que já foi gravado entra na contagem, nas estatísticas e na planilha
+                    interrompida = True
+                    aviso("  Leitura interrompida a pedido: fecho a rodada com o que já foi gravado.")
+                    break
+                novos_feitos.append(n)
+                n["rodada"], n["visto_em"] = rodada_id, agora.isoformat(timespec="seconds")
+                if consultar and n.get("cnpjs"):
+                    lote.conferir()  # o que espera há 2 segundos é gravado antes da próxima consulta
+                    # 0.7.11: o CNPJ só vale para a ficha se o nome na Receita bater com o da empresa processada (o texto
+                    # do Diário pode trazer o CNPJ de outra parte). Sem bater, fica "CNPJ a conferir".
+                    dados, respondeu = None, False
+                    for c in n["cnpjs"][:3]:
+                        d = receita.consultar(c, banco)
+                        feitas += 1
+                        if not d:
+                            continue
+                        respondeu = True
+                        if d.get("situacao") == "fonte_sem_suporte":
+                            # 0.7.33: CNPJ novo (com letras) que as fontes públicas ainda não têm: fica o CNPJ, sem os dados
+                            if len(n["cnpjs"]) == 1:
+                                dados = d
+                                break
+                            continue
+                        nomes_rf = [d.get("razao_social") or "", d.get("nome_fantasia") or ""]
+                        if any(cl.nomes_batem(x, e) for x in nomes_rf if x for e in n.get("empresas") or []):
                             dados = d
                             break
-                        continue
-                    nomes_rf = [d.get("razao_social") or "", d.get("nome_fantasia") or ""]
-                    if any(cl.nomes_batem(x, e) for x in nomes_rf if x for e in n.get("empresas") or []):
-                        dados = d
-                        break
-                    n.setdefault("cnpj_a_conferir", c)
-                if dados:
-                    n["empresa_receita"] = dados
-                    n.pop("cnpj_a_conferir", None)
-                elif not respondeu:
-                    falhas += 1  # falha é a Receita não responder; nome que não bate não é falha de consulta
-                if feitas % 25 == 0:
-                    aviso(f"  Receita: {feitas} de {com_cnpj}")
-            banco.guardar_lead(n, agora.date().isoformat())
+                        n.setdefault("cnpj_a_conferir", c)
+                    if dados:
+                        n["empresa_receita"] = dados
+                        n.pop("cnpj_a_conferir", None)
+                    elif not respondeu:
+                        falhas += 1  # falha é a Receita não responder; nome que não bate não é falha de consulta
+                    if feitas % 25 == 0:
+                        aviso(f"  Receita: {feitas} de {com_cnpj}")
+                lote.por(n)
+        finally:  # fim, interrupção ou erro: o que estava na memória é gravado
+            lote.fechar()
         novos = novos_feitos
         if novos:  # 0.7.57 (dono): a tela já pode mostrar estes processos; CNJ e histórico seguem depois
             aviso(f"  Processos gravados: {len(novos)}")
@@ -630,14 +653,17 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
         aviso(f"  Não consegui limpar os dados do programa ({e.__class__.__name__}).")
     apagados = banco.limpar_antigos(int(r.get("guardar_dias") or 365))
     try:  # 0.7.17 (decisão 14): banco acima de 1 GB resume com 6 meses só os processos nunca abertos
-        if banco.espaco()["bytes"] > 1024 ** 3:
+        if banco.tamanho() > 1024 ** 3:
             resumidos = banco.limpar_detalhe(6, perfil="automático", so_nunca_abertos=True)
             if resumidos:
-                banco.compactar()
                 aviso(f"  Os dados do programa passaram de 1 GB: {resumidos} processo(s) nunca aberto(s) com mais de 6 meses ficaram só com o resumo.")
                 banco.registrar("saude", {"fonte": "Dados do programa", "situacao": "atenção", "detalhe": f"acima de 1 GB: {resumidos} resumidos (6 meses, nunca abertos)"})
     except Exception as e:  # noqa: BLE001 - a retenção nunca derruba a leitura
         aviso(f"  Não consegui resumir os dados do programa ({e.__class__.__name__}).")
+    try:
+        manter_o_banco(banco, origem, dt.datetime.now(), aviso)
+    except Exception as e:  # noqa: BLE001 - a manutenção nunca derruba a leitura
+        aviso(f"  Não consegui compactar os dados do programa ({e.__class__.__name__}).")
     if apagados:
         aviso(f"  Retenção: {apagados} registro(s) com mais de {int(r.get('guardar_dias') or 365)} dias resumidos ou apagados (o detalhe sai; o resumo e as estatísticas ficam).")
     if interrompida:  # 0.7.16: depois de uma parada na Receita, conta só o que foi feito (antes misturava parcial e total)

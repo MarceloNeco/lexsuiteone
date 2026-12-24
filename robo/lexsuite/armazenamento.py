@@ -355,7 +355,8 @@ def resumo_limpeza(antes, depois):
 # --- Retrato para a Configuração -----------------------------------------------------------------------------------
 
 def situacao(cfg, banco, pasta_robo, esp=None):
-    """Tudo o que a seção Armazenamento mostra. 0.7.56: `esp` (banco.espaco() já calculado) evita contar a tabela duas vezes."""
+    """Tudo o que a seção Armazenamento mostra. 0.7.56: `esp` (banco.espaco() já calculado) evita contar a tabela duas
+    vezes; 0.7.58: só com {"bytes"}, a quantidade de processos vai vazia (a tela pede a contagem à parte)."""
     from . import compartilhar
     base = compartilhar.pasta_base(cfg)
     ultimas = {}
@@ -379,7 +380,7 @@ def situacao(cfg, banco, pasta_robo, esp=None):
     if esp.get("bytes", 0) > 1024 ** 3:  # 0.7.18 (revisão): o aviso do banco grande também aparece na tela, não só na janela preta
         mensagens.append("Os dados do programa passaram de 1 GB: os processos nunca abertos com mais de 6 meses ficam só com o resumo. "
                          "/ The program data is over 1 GB: never-opened lawsuits older than 6 months keep only the summary.")
-    return {"planilhas": planilhas, "banco": {"bytes": esp.get("bytes", 0), "acoes": esp.get("acoes", 0)},
+    return {"planilhas": planilhas, "banco": {"bytes": esp.get("bytes", 0), "acoes": esp.get("acoes")},
             "saida": {"bytes": _tamanho(os.path.join(pasta_robo, "saida")) if pasta_robo else 0},
             "copias": {"n": len(lista_copias), "bytes": sum(c["bytes"] for c in lista_copias), "guardadas": COPIAS_GUARDADAS,
                        "pasta": pasta_copias(base), "lista": lista_copias[:COPIAS_GUARDADAS]},
