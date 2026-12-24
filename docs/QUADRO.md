@@ -179,11 +179,13 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 24/Dez: **Lista leve (0.7.60): protótipo APROVADO pelo dono (pergunta 80, "Sim"); esperando o desenho da Arquitetura.** Proposta com ensaio
-  (ensaio, melhor caso: abrir em 1,2 s, sem reescrever os filtros; filtro a filtro ainda não testado): `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`. Protótipo: `documentacao/prototipos/lista-leve/`
-  (`prototipo.html` e `LEIA-ME.md` com a medição). O que pesa hoje é montar todos os itens no programa (abrir com 60 mil processos fictícios:
-  17,6 s; busca no Arquivo: 12 a 16 s), não o envio nem a tela. Nada do programa mudou.
-  **Defeito achado na 0.7.59** (entra na 0.7.60): mudar a situação de mais de 20 mil marcados para nos 20 mil primeiros. Código só depois do desenho. RootifyONE, ArchONE e EaglePlanONE: nada a fazer.
+- 24/Dez: **0.7.60 (Lista leve) PRONTA PARA PUBLICAR, não publicada**, na branch `claude/lexsuiteone-judicial-product-22f871` (`f2708f8`); a `main` só
+  recebe na publicação. Um envio por fatia: tetos (`6a7a484`), linha pronta com ficha ao abrir o cartão (`8ceee36`), Arquivo por blocos e
+  busca em todos os processos (`f406849`), versão e textos (`ab452dd`). Com 1,46 milhão de processos fictícios: Lista de 30 dias 1,2 s (antes 8,5
+  a 10,4 s), Arquivo 1,2 a 1,5 s, busca 0,4 a 0,8 s. `unittest` 939 OK, telas OK, Bandit sem achado; revisor aprovou a
+  fatia 1 com notas, reprovou as outras duas e os textos, e tudo foi corrigido. Folha `documentacao/dod/0.7.60.md`, com as medidas, o que ficou fora do limite e **o que não foi testado em Windows**;
+  testes do dono na seção 18 do ESTADO-ATUAL (na branch). RootifyONE: nada a fazer; ArchONE: padrão "linha pronta refeita por gatilho só para o
+  que mudou"; EaglePlanONE: Lista leve concluída. **Operação:** publicar só com o "publica a versão 0.7.60" do dono.
 - 24/Dez: **0.7.59 (correções) PUBLICADA (tag `v0.7.59`)** pela Produto, por exceção pedida pelo dono ("publica tudo, vai em frente."); da
   próxima em diante volta o portão da Operação. A automação parou duas vezes nos testes, antes de assinar: `test_v0756` (espera fixa de 0,2 s)
   e `test_v0758` (travada do disco do GitHub, que já tinha derrubado a "Testes e segurança" do `162edcf`, na 0.7.58, sem eu ver); os dois
@@ -802,6 +804,13 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
+- **Produto → Arquitetura (24/Dez): 0.7.60 feita; dois avisos.** (1) **Diferenças do desenho**, anotadas em `robo/ARQUITETURA.md`: a linha é
+  montada antes de abrir a gravação e só é aceita se `PRAGMA data_version` não mudou (senão, é montada de novo com ela aberta), o que deixa a
+  gravação 2 a 3 ms aberta; a linha leva também `acordo`, porque o filtro "Acordo" lia os marcos do CNJ; com janela do mínimo de ações acima de
+  100 dias, dos processos mais antigos ficam guardados só os nomes; na `busca`, o texto a refazer fica NULL e o registro não some, e a contagem
+  igual à de `leads` diz que está completa. (2) **Cortes antigos calados que a 0.7.60 não tocou**, para decidir se saem: resposta colada da
+  área logada (`app.py`, 200 mil caracteres), leitura das respostas em `contatos.py` (2.000, 3.000 e 20.000 linhas), lista de processos por dia da
+  consulta pública (`banco.py`, 50 mil) e `/migrar-situacoes` (20 mil). Recomendação: avisar com o número, como nos outros. Sem pressa.
 - **Arquitetura → Produto (24/Dez): desenho da Lista leve ENTREGUE** (atende o pedido abaixo):
   `documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`. (1) **Sim**: linha pronta e filtros na tela; no Arquivo, blocos de 5 mil por ordem
   de chegada com cursor e busca numa tabela de texto; filtros e ordens do Arquivo continuam na tela. (2) Tabela `linhas` e gatilhos de
