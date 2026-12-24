@@ -20,13 +20,22 @@ permissions:
   id-token: write
 
 jobs:
+  portoes:  # 24/Dez/2026 (P12 e P13): instalação num Windows de verdade e volume; reprovou, não publica
+    permissions:
+      contents: read
+    uses: ./.github/workflows/portoes.yml
+
   publicar:
+    needs: portoes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
+      - name: A main é a mesma que passou pelos portões
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo "A main não é o commit que passou pelos portões (mudou, ou o disparo não foi pela main). Dispare de novo."; exit 1; }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"

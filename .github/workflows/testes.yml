@@ -8,6 +8,25 @@ permissions:
   contents: read
 
 jobs:
+  portoes:
+    uses: ./.github/workflows/portoes.yml
+
+  windows:
+    uses: ./.github/workflows/testes-windows.yml
+
+  python-novo:  # pedido da Produto (23/Dez): avisar cedo se o Python 3.15 mudar algo; não reprova
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+          allow-prereleases: true
+      - name: Testes do robô
+        working-directory: robo
+        run: python -m unittest discover -s testes
+
   testes:
     runs-on: ubuntu-latest
     steps:
