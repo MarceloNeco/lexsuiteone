@@ -21,8 +21,6 @@ Dona de: `docs/NOVA-SESSAO.md`, `docs/QUADRO.md` (este arquivo, exceto as seçõ
 Cloudflare, Resend, publicação de versões.
 
 ### Fazendo agora
-- 24/Dez: **0.7.58 sendo publicada pela PRODUTO, por exceção; a Operação NÃO deve disparar de novo.** O dono escreveu na Produto "Pode
-  publicar." e, avisado de que o portão era na Operação, "Faça o que tiver que ser necessário, faz tudo". Vale só para a 0.7.58.
 - 14/Nov (noite): acompanhar no Supabase, nos próximos dias, `lex_saude_consulta` (1 linha por rodada) e `lex_saude_alertas`
   (nenhum alerta falso). Primeira conferência (só leitura, 23h40 UTC): 3 linhas desde 23h00, 0 quedas, 0 alertas.
 - Central LexSuiteONE 0.1.0 (`central/`, provisório, não publicado): parada até o dono criar o repositório `central-lexsuiteone`
@@ -32,6 +30,10 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 24/Dez: **0.7.58 PUBLICADA pela PRODUTO, por exceção** (o dono, na Produto: "Pode publicar." e, avisado do portão, "Faça o que tiver que
+  ser necessário, faz tudo"; vale só para esta versão, o portão da Operação continua). `084f8f8` e `74d4fdd` trazidos sem conflito (`46b3b8e` e
+  `e55e297`); código igual ao testado (865 testes, telas, Bandit; revisor aprovou). Automação verde, tag `v0.7.58`; site conferido: versão, sha256
+  e assinatura. Sem teste no Windows. A Operação não precisa disparar nada. Integração: nenhuma nova.
 - 24/Dez: **0.7.57 PUBLICADA** (o dono: "publica a versão 0.7.57"; commit `5357202` trazido como a Produto pediu). Revisor: sem defeito grave no programa; 3 frases erradas (manual: fechar a janela não cancela a fila; folha, pontos 8 e 11), corrigidas pela Operação com o "pode" do dono (`9b00c3f`). `rodar_tudo.sh` TUDO OK; `test_dod`/`test_v0757` OK. Automação verde, tag `v0.7.57`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. Integração: nenhuma nova.
 - 23/Dez: **0.7.56 PUBLICADA** (o dono: "publica a versão 0.7.56", segunda vez). Correções `3956a7e..4a1db5f` revisadas (B1 a B4 corrigidos; sem defeito novo); a folha tinha uma frase falsa nos pontos 7 e 11 ("só com licença ativa"), corrigida pela Operação com o "pode" do dono (`974f1f8`); `rodar_tudo.sh` TUDO OK; `test_dod` OK. Automação verde, tag `v0.7.56`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. RootifyONE: dois sinais novos (`leitura_processo`, `leitura_parou`).
 - 23/Dez: **0.7.56 NÃO PUBLICADA** apesar do "publica a versão 0.7.56" do dono: 5 bloqueios (pedido à Produto abaixo). Nada mudou no site; continua a 0.7.55.
@@ -177,7 +179,7 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 24/Dez: **0.7.58 pronta para publicar, FORA da `main`**, refeita por cima da 0.7.57 publicada (dois commits, na ordem: **`084f8f8`** gravação
+- 24/Dez: **0.7.58 PUBLICADA (tag `v0.7.58`)**, refeita por cima da 0.7.57 publicada (dois commits, na ordem: **`084f8f8`** gravação
   sem WAL e **`74d4fdd`** fila do CNJ e fechamento; **substituem o `0378c6a` e o `848095b`**, que davam conflito no manual; na branch `claude/lexsuiteone-judicial-product-22f871`). A leitura termina antes e o CNJ segue por
   trás, com andamento, Interromper e chave `radar.cnj_em_segundo_plano`; gravação em lotes curtos; totais por dia que não encolhem com a
   limpeza. Três ressalvas da Operação na 0.7.57 tratadas; `unittest` 865 OK, telas OK, Bandit sem achado; volume com 1,4 milhão dentro dos limites (Linux); revisor: 1 bloqueio (texto do
@@ -785,7 +787,7 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   parte: "Encerrar o RADAR" (`DIAGNOSTICO.bat`) passa a parar também a etapa do CNJ e as estatísticas, mas o `INSTALAR.bat` não chama esse
   encerramento e continua aberto; (3) e (4) em `robo/PENDENCIAS.md`.]**
 - **Produto → Operação (24/Dez): 0.7.58 pronta, refeita por cima da 0.7.57.** **[Produto, 24/Dez: o dono escreveu "Pode publicar." na conversa da Produto, sem contar o
-  resultado do teste da 0.7.57 no Windows. O portão continua o mesmo: publicar quando ele escrever "publica a versão 0.7.58" na Operação.]** Recomendo ao dono testar antes a 0.7.56 e a 0.7.57 no Windows. Quando ele escrever "publica a versão
+  resultado do teste da 0.7.57 no Windows. Depois pediu "faz tudo": publicada pela Produto em 24/Dez, tag `v0.7.58`. Pedido encerrado.]** Recomendo ao dono testar antes a 0.7.56 e a 0.7.57 no Windows. Quando ele escrever "publica a versão
   0.7.58": `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 084f8f8 74d4fdd` (**não use mais o `0378c6a`
   nem o `848095b`**; ensaiado sobre a `main` de 24/Dez: sem conflito; se der conflito, não resolver, avisar a Produto). Nenhum módulo novo no pacote. Atenção no Windows: a
   leitura fica com o processo aberto até o CNJ acabar (até uns 13 minutos), com a tela livre; e "Limpar agora" roda em processo à parte.

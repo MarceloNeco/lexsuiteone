@@ -167,7 +167,7 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Varredura pela área logada (PJe e Astrea) dos processos recentes sem contato ou valor no Diário, com o RADAR escolhendo os
   processos e montando os lotes: `documentacao/PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md` (Arquitetura, 15/Nov). Não entra na 0.7.48.
 
-## 0.7.58 (23/Dez; desenho da gravação sem WAL e fila do CNJ, decisões 76 a 79) — pronta para publicar, fora da `main`
+## 0.7.58 (23/Dez; desenho da gravação sem WAL e fila do CNJ, decisões 76 a 79) — publicada em 24/Dez
 
 - Feito: gravação em lotes, totais por dia, cópia e compactação, números para o suporte; CNJ e histórico depois da leitura. Folha
   `documentacao/dod/0.7.58.md`.
