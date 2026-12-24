@@ -1335,18 +1335,21 @@ class Tratador(BaseHTTPRequestHandler):
                 dias = min(dias, config.inteiro(qs.get("max", ["90"])[0], 90, 1, 90))
             banco = bd.Banco(s.caminho_db)
             visao = "arquivo" if qs.get("visao", [""])[0] == "arquivo" else "lista"
-            leve = visao == "lista" and radar.lista_leve(cfg)  # 0.7.60: linhas prontas; a ficha vem quando a pessoa abre o cartão
-            if leve:
-                pagina = radar.montar_lista(cfg, banco, situacao=s.estado.situacao, dias=dias, respirar=s.leitura_ativa() or bool(etapa_fontes(s.pasta).get("rodando")))
-            else:
+            q = cl.sem_acento(str(qs.get("q", [""])[0] or "")).lower().strip()[:80] if visao == "arquivo" else ""
+            pagina = None
+            if radar.lista_leve(cfg):  # 0.7.60: linhas prontas; a ficha vem quando a pessoa abre o cartão
+                respirar = s.leitura_ativa() or bool(etapa_fontes(s.pasta).get("rodando"))
+                if visao == "lista":
+                    pagina = radar.montar_lista(cfg, banco, situacao=s.estado.situacao, dias=dias, respirar=respirar)
+                else:  # None: os textos da busca ainda não estão completos
+                    pagina = radar.montar_arquivo(cfg, banco, q, qs.get("cursor", [""])[0], situacao=s.estado.situacao, dias=dias, respirar=respirar)
+            leve = pagina is not None
+            if not leve:
                 pagina = radar.montar_radar(cfg, banco, situacao=s.estado.situacao, dias=dias, visao=visao)
             prontos, lidos = pagina.pop("itens_prontos", None), pagina.pop("lidos", set())
-            if visao == "arquivo":  # 0.7.16: com dezenas de milhares de ações, a tela recebe as 5 mil mais recentes; a busca vai ao programa
-                q = cl.sem_acento(str(qs.get("q", [""])[0] or "")).lower().strip()[:80]
+            if visao == "arquivo" and not leve:  # 0.7.16: com dezenas de milhares de ações, a tela recebe até 5 mil; a busca vai ao programa
                 if q:
-                    pagina["itens"] = [i for i in pagina["itens"] if q in cl.sem_acento(" ".join(str(x) for x in (
-                        i.get("processo"), i.get("vara"), " ".join(i.get("empresas") or []), (i.get("empresa") or {}).get("cnpj"),
-                        (i.get("empresa") or {}).get("razao_social"), (i.get("empresa") or {}).get("municipio")))).lower()]
+                    pagina["itens"] = [i for i in pagina["itens"] if q in radar.texto_de_busca(i)]
                 pagina["arquivo_total"], pagina["arquivo_busca"] = len(pagina["itens"]), q
                 pagina["itens"] = pagina["itens"][:ARQUIVO_NA_TELA]
             pedido_dias = dias  # `dias` é usado de novo abaixo (os dias da semana da tarefa do Windows)

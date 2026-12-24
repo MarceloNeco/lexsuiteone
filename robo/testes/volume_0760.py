@@ -4,6 +4,7 @@ com muitos processos antigos. Não vai no pacote nem roda na bateria. Uso:
     python testes/volume_0760.py 200000 /pasta/vazia      (menos de 1 minuto)
     python testes/volume_0760.py 1460000 /pasta/vazia
     python testes/volume_0760.py medir /pasta/com/o/banco  (só mede de novo)
+    python testes/volume_0760.py arquivo /pasta/com/o/banco  (só o Arquivo e a busca)
 
 Limites do desenho: Lista de 30 dias 1,5 s; 7 e 1 dia 0,5 s; ficha 0,3 s; Arquivo e busca 1,5 s; gravação aberta mais longa 100 ms;
 linha de até 1 KB em média; espera de quem grava ao mesmo tempo abaixo de 300 ms."""
@@ -52,9 +53,31 @@ def recentes(caminho, n, hoje):
     b.con.close()
 
 
+def arquivo(b, cfg, agora, prefs, caminho):
+    """Os textos da busca, do zero, com a tela gravando ao mesmo tempo; depois o Arquivo por blocos e a busca."""
+    b.con.execute("DELETE FROM busca")
+    b.con.commit()
+    n = medir("textos da busca, todos (no fim da primeira leitura), com a tela gravando", lambda: b.preencher_busca(radar.montador_de_busca(b)), caminho)
+    print(f"   {n} textos; em média {b.con.execute('SELECT avg(length(texto)) FROM (SELECT texto FROM busca LIMIT 5000)').fetchone()[0]:.0f} caracteres", flush=True)
+
+    def bloco(q="", cursor=""):
+        p = radar.montar_arquivo(cfg, b, q, cursor, agora, prefs=prefs)
+        ("[" + ",".join(p["itens_prontos"]) + "]").encode()
+        return p
+    p = medir("Arquivo: 5 mil mais recentes", bloco)
+    p = medir("Arquivo: mais 5 mil", lambda: bloco("", p["cursor"]))
+    velho = json.dumps([(agora - dt.timedelta(days=200)).isoformat(), 0])
+    medir("Arquivo: 5 mil de 200 dias atrás (montados na hora)", lambda: bloco("", velho))
+    for q in ("ficticio 777 ltda", "vara", "nada disso existe", "7654321"):
+        p = medir(f'busca "{q}"', lambda q=q: bloco(q))
+        print(f"   {p['arquivo_total']} achados, {len(p['itens_prontos'])} na tela", flush=True)
+    b.mudar_situacao([json.loads(x)["id"] for x in bloco()["itens_prontos"]], "visto")
+    medir("busca depois de mudar 5 mil processos", lambda: bloco("ficticio 777 ltda"))
+
+
 def main(n, pasta):
     hoje, caminho = dt.date.today(), os.path.join(pasta, "lexsuite.db")
-    if n != "medir":
+    if n not in ("medir", "arquivo"):
         t = time.perf_counter()
         gerar(caminho, int(n) - NO_PERIODO, hoje - dt.timedelta(days=31))
         recentes(caminho, NO_PERIODO, hoje)
@@ -67,6 +90,8 @@ def main(n, pasta):
     b.con.ligar()
     agora, cfg = dt.datetime.now(), {"compartilhar": {"pasta": ""}, "radar": {"tribunais": ["TRT9"]}}
     padrao, tres = preferencias.padrao(), dict(preferencias.padrao(), minimo_acoes=3, exclusoes=[{"nome": "Tomadora Fictícia 7 S.A.", "motivo": "x"}])
+    if n == "arquivo":
+        return arquivo(b, cfg, agora, padrao, caminho)
     antes = medir("Lista de 30 dias, caminho da 0.7.59", lambda: json.dumps(radar.montar_radar(cfg, b, agora, dias=30, prefs=padrao), ensure_ascii=False).encode())
 
     def lista(dias, prefs=padrao):
@@ -92,6 +117,7 @@ def main(n, pasta):
             q.por(x)
         q.fechar()
     medir("gravar 4.000 processos novos (com os gatilhos)", gravar, caminho)
+    arquivo(b, cfg, agora, padrao, caminho)
 
 
 if __name__ == "__main__":

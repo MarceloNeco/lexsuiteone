@@ -84,6 +84,14 @@ PREPARO_DE_NOVO_S = 1800
 PREPARO_OCUPADO_S = 30  # o banco só estava ocupado (a leitura gravando): tenta logo
 _TRAVA_PREPARO = threading.Lock()
 FILTRO_POR_DATA = True  # 0.7.56 (parte C): o período pela coluna data, com índice; False volta ao filtro antigo (CASE)
+# 0.7.60: o que muda num processo apaga a linha pronta dele; contato novo também deixa o texto da busca por refazer
+_VELHA, _POR_REFAZER = "DELETE FROM linhas WHERE processo = ", "UPDATE busca SET texto = NULL WHERE processo = "
+_GATILHOS_DA_LISTA = "".join(
+    f"CREATE TRIGGER IF NOT EXISTS {nome}_{t}_{g.lower()} AFTER {g} ON {t} BEGIN {comando}{'old' if g == 'DELETE' else 'new'}.processo; END;\n"
+    for nome, comando, tabelas in (("linhas", _VELHA, ("leads", "contatos", "area_logada")), ("busca", _POR_REFAZER, ("contatos",)))
+    for t in tabelas for g in ("INSERT", "UPDATE", "DELETE"))
+FAIXA_DA_BUSCA = 100000  # 0.7.60: quantos textos a busca do Arquivo lê de cada vez
+REGRA_DA_BUSCA = 1  # 0.7.60: aumente quando mudar `radar.texto_de_busca` (ou o que ele lê): os textos guardados são refeitos
 LOTE_GRAVACAO = 200  # 0.7.58: processos por gravação (leitura e limpeza); cada gravação dura poucos milésimos de segundo
 COPIAS_ANTES = 2  # 0.7.58: cópias "antes" guardadas ao lado do banco, e por quantos dias
 COPIAS_ANTES_DIAS = 90
@@ -304,9 +312,22 @@ class Banco:
             CREATE TABLE IF NOT EXISTS linhas (processo TEXT PRIMARY KEY, versao TEXT, dia TEXT, quando TEXT, tribunal TEXT, situacao TEXT,
                 some INTEGER, valor REAL, visto TEXT, nomes TEXT, linha TEXT, marca TEXT);
             CREATE INDEX IF NOT EXISTS linhas_dia ON linhas (dia);
-        """ + "".join(f"""CREATE TRIGGER IF NOT EXISTS linhas_{t}_{g.lower()} AFTER {g} ON {t} BEGIN
-            DELETE FROM linhas WHERE processo = {"old" if g == "DELETE" else "new"}.processo; END;
-        """ for t in ("leads", "contatos", "area_logada") for g in ("INSERT", "UPDATE", "DELETE")))
+            -- 0.7.60 (Arquivo): só o texto em que a busca procura, de todos os processos. `texto` NULL = a refazer; '' = fora do Arquivo.
+            -- Um registro por processo, sempre: a contagem igual à de `leads` diz que está completa. Também NUNCA apagar a tabela
+            CREATE TABLE IF NOT EXISTS busca (n INTEGER PRIMARY KEY, processo TEXT NOT NULL UNIQUE, quando TEXT, texto TEXT);
+            CREATE INDEX IF NOT EXISTS busca_falta ON busca (processo) WHERE texto IS NULL;
+            CREATE TABLE IF NOT EXISTS busca_regra (regra INTEGER);
+            CREATE TRIGGER IF NOT EXISTS busca_leads_insert AFTER INSERT ON leads BEGIN
+                UPDATE busca SET texto = NULL, quando = coalesce(new.primeira_vez, '') WHERE processo = new.processo;
+                INSERT INTO busca (processo, quando, texto) SELECT new.processo, coalesce(new.primeira_vez, ''), NULL
+                    WHERE NOT EXISTS (SELECT 1 FROM busca WHERE processo = new.processo); END;
+            CREATE TRIGGER IF NOT EXISTS busca_leads_update AFTER UPDATE ON leads BEGIN
+                UPDATE busca SET texto = NULL, quando = coalesce(new.primeira_vez, '') WHERE processo = new.processo;
+                DELETE FROM busca WHERE old.processo <> new.processo AND processo = old.processo; END;
+            CREATE TRIGGER IF NOT EXISTS busca_leads_delete AFTER DELETE ON leads BEGIN
+                DELETE FROM busca WHERE processo = old.processo; END;
+        """)
+        self.con.executescript(_GATILHOS_DA_LISTA)
         colunas = {r[1] for r in self.con.execute("PRAGMA table_info(leads)")}
         for nome, tipo in (("frente", "TEXT DEFAULT ''"), ("motivo", "TEXT DEFAULT ''"), ("status_em", "TEXT DEFAULT ''"),
                            ("bruto_limpo", "INTEGER DEFAULT 0"), ("data", "TEXT DEFAULT ''"), ("porte", "TEXT DEFAULT ''"),
@@ -1407,6 +1428,115 @@ class Banco:
         linhas.sort(key=lambda x: (x[1] is not None, x[1] or ""), reverse=True)
         return [(x[2], x[2:] if x[3] == VERSAO and x[i_linha] is not None else None) for x in linhas]
 
+    _SQL_ARQUIVO = ("SELECT l.rowid, l.primeira_vez, l.processo, " + ", ".join("n." + c for c in _COLUNAS_LINHA.split(", ")[1:]) +  # nosec B608 - colunas fixas
+                    " FROM leads l LEFT JOIN linhas n ON n.processo = l.processo WHERE coalesce(l.fora_criterio, 0) = 0 AND ")
+
+    @staticmethod
+    def _pares(linhas):
+        from . import VERSAO
+        return [(x[2], x[2:] if x[3] == VERSAO and x[12] is not None else None) for x in linhas]
+
+    def linhas_do_arquivo(self, cursor=None, limite=5000):
+        """Um bloco do Arquivo, por ordem de chegada (o mais recente primeiro): (pares como em `linhas_do_periodo`, cursor do próximo ou
+        None). O cursor é a posição do último, não um número de página: processo que chega no meio não faz repetir nem pular."""
+        quando, ident = cursor or ("\uffff", 0)
+        linhas = []
+        if quando is not None:
+            linhas = self.con.execute(self._SQL_ARQUIVO + "l.primeira_vez <= ? AND NOT (l.primeira_vez = ? AND l.rowid <= ?) "  # nosec B608 - textos fixos
+                                      "ORDER BY l.primeira_vez DESC, l.rowid LIMIT ?", (quando, quando, ident, limite)).fetchall()
+            ident = 0
+        if len(linhas) < limite:  # os sem hora de chegada, no fim
+            linhas += self.con.execute(self._SQL_ARQUIVO + "l.primeira_vez IS NULL AND l.rowid > ? ORDER BY l.rowid LIMIT ?",  # nosec B608
+                                       (ident, limite - len(linhas))).fetchall()
+        return self._pares(linhas), [linhas[-1][1], linhas[-1][0]] if len(linhas) == limite else None
+
+    def linhas_dos(self, processos):
+        """Os pares destes processos (os achados da busca), na ordem pedida."""
+        achou = {}
+        for i in range(0, len(processos), 500):
+            parte = processos[i:i + 500]
+            achou.update(self._pares(self.con.execute(self._SQL_ARQUIVO + "l.processo IN (" + ",".join("?" * len(parte)) + ")", parte)))  # nosec B608 - só "?"
+        return [(p, achou[p]) for p in processos if p in achou]
+
+    # ---------- 0.7.60: a busca do Arquivo ----------
+    def busca_completa(self):
+        """Todo processo tem o seu registro na busca (os que faltam refazer têm texto NULL) e a regra do texto é a desta versão."""
+        r = self.con.execute("SELECT (SELECT count(*) FROM leads) = (SELECT count(*) FROM busca), (SELECT max(regra) FROM busca_regra)").fetchone()
+        return bool(r[0]) and r[1] == REGRA_DA_BUSCA
+
+    def total_do_arquivo(self):
+        """Quantos processos o Arquivo mostra. Com os textos completos, sem os que ele esconde; antes disso, todos os guardados."""
+        if not self.busca_completa():
+            return self.con.execute("SELECT count(*) FROM leads").fetchone()[0]
+        ultimo = self.con.execute("SELECT max(n) FROM busca").fetchone()[0] or 0  # em partes, para não segurar quem grava
+        return sum(self.con.execute("SELECT count(*) FROM busca WHERE n > ? AND n <= ? AND (texto IS NULL OR texto <> '')", (i, i + FAIXA_DA_BUSCA)).fetchone()[0]
+                   for i in range(0, ultimo, FAIXA_DA_BUSCA))
+
+    def _textos_a_refazer(self):
+        return [r[0] for r in self.con.execute("SELECT processo FROM busca WHERE texto IS NULL")]
+
+    def _guardar_textos(self, prontas):  # atualiza no lugar: com outro rowid, a varredura em andamento pularia ou repetiria o processo
+        self.con.executemany("INSERT INTO busca (processo, quando, texto) VALUES (?,?,?) "
+                             "ON CONFLICT(processo) DO UPDATE SET quando = excluded.quando, texto = excluded.texto", prontas)
+
+    def preencher_busca(self, montar, lote=500, parar=None):
+        """Os textos que faltam, em lotes curtos, no processo da leitura. Para quando pedem e continua de onde parou. Devolve quantos."""
+        ultimo, regra = 0, self.con.execute("SELECT max(regra) FROM busca_regra").fetchone()[0]
+        if regra != REGRA_DA_BUSCA:
+            while regra:  # regra nova: todos de novo
+                if parar and parar():
+                    return 0
+                t0 = time.monotonic()
+                if self.con.execute("DELETE FROM busca WHERE n IN (SELECT n FROM busca LIMIT 2000)").rowcount <= 0:
+                    break
+                self.con.commit()
+                _respirar(t0)
+            self.con.execute("DELETE FROM busca_regra")
+            self.con.execute("INSERT INTO busca_regra VALUES (?)", (REGRA_DA_BUSCA,))
+            self.con.commit()
+        n = len(self._em_partes(self._textos_a_refazer(), montar, self._guardar_textos, lote, True, parar))
+        if self.busca_completa():
+            return n
+        while not (parar and parar()):
+            faltam = self.con.execute("SELECT l.rowid, l.processo FROM leads l WHERE l.rowid > ? AND NOT EXISTS (SELECT 1 FROM busca b WHERE b.processo = l.processo) "
+                                      "ORDER BY l.rowid LIMIT 5000", (ultimo,)).fetchall()
+            if not faltam:
+                break
+            ultimo = faltam[-1][0]
+            n += len(self._em_partes([x[1] for x in faltam], montar, self._guardar_textos, lote, True, parar))
+        return n
+
+    def buscar_texto(self, q, montar, cursor=None, limite=1000):
+        """Procura `q` (já sem acento e em minúsculas) em todos os processos: (os mais recentes primeiro, total ou None nas páginas
+        seguintes, cursor). None = os textos ainda não estão completos. Lê em partes, para não segurar quem grava."""
+        if not self.busca_completa():
+            return None
+        fora = {}  # os que não deu para guardar (banco ocupado) valem pela memória
+        faltam = self._textos_a_refazer()
+        if faltam:
+            self._em_partes(faltam, montar, self._guardar_textos, 500)
+        quando, proc = cursor or ("\uffff", "")
+        achados, total = [], 0
+        ultimo = self.con.execute("SELECT max(n) FROM busca").fetchone()[0] or 0
+        for i in range(0, ultimo, FAIXA_DA_BUSCA):
+            linhas = self.con.execute("WITH a AS (SELECT quando, processo FROM busca WHERE n > ? AND n <= ? AND instr(texto, ?) > 0) "
+                                      "SELECT quando, processo, (SELECT count(*) FROM a) FROM a WHERE quando <= ? AND NOT (quando = ? AND processo <= ?) "
+                                      "ORDER BY quando DESC, processo LIMIT ?", (i, i + FAIXA_DA_BUSCA, q, quando, quando, proc, limite + 1)).fetchall()
+            total += linhas[0][2] if linhas else 0
+            achados += [x[:2] for x in linhas]
+        for x in self._em_partes(self._textos_a_refazer(), montar, None, 500).values():
+            fora[x[0]] = x
+        if fora:
+            antes = len(achados)
+            achados = [x for x in achados if x[1] not in fora]
+            novos = [(x[1], x[0]) for x in fora.values() if q in x[2]]
+            total += len(novos) - (antes - len(achados))
+            achados += [x for x in novos if x[0] <= quando and not (x[0] == quando and x[1] <= proc)]
+        achados.sort(key=lambda x: x[1])
+        achados.sort(key=lambda x: x[0], reverse=True)
+        pagina = achados[:limite]
+        return [x[1] for x in pagina], None if cursor else total, list(pagina[-1]) if len(achados) > limite else None
+
     _DIA_DO_PERIODO = ("(CASE WHEN data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN substr(data, 1, 10)"
                        " ELSE substr(primeira_vez, 1, 10) END)")
 
@@ -1419,20 +1549,27 @@ class Banco:
         return saida
 
     def montar_linhas(self, processos, montar, guardar_desde="", respirar=False, parar=None):
-        """Monta as linhas destes processos: `montar(parte)` devolve as tuplas de `_COLUNAS_LINHA`. Em lotes de 100. A linha não nasce
-        velha: o lote é montado antes, e a gravação só o aceita se ninguém mudou o banco nesse meio-tempo (`PRAGMA data_version`); se
-        mudou, lê e monta de novo com a gravação aberta. Assim ela fica aberta 2 ou 3 ms, não os 30 ms da montagem, e quem quer
-        gravar (a pessoa, a leitura) quase não espera. Guardar é oportunista: com o banco ocupado, o resto é montado só na memória.
-        Devolve {processo: tupla}."""
-        saida, guardar = {}, bool(guardar_desde) and not self.con.in_transaction
+        """Monta as linhas destes processos: `montar(parte)` devolve as tuplas de `_COLUNAS_LINHA`. Em lotes de 100, guardando as que
+        são de `guardar_desde` para cá. Devolve {processo: tupla}."""
+        def gravar(prontas):
+            self.con.executemany("INSERT OR REPLACE INTO linhas (" + self._COLUNAS_LINHA + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",  # nosec B608 - colunas fixas
+                                 [x for x in prontas if max(x[2], x[3][:10]) >= guardar_desde])
+        return self._em_partes(processos, montar, gravar if guardar_desde else None, 100, respirar, parar)
+
+    def _em_partes(self, processos, montar, gravar=None, lote=100, respirar=False, parar=None):
+        """Monta e guarda em lotes o que se calcula de cada processo. O que é guardado não nasce velho: o lote é montado antes, e a
+        gravação só o aceita se ninguém mudou o banco nesse meio-tempo (`PRAGMA data_version`); se mudou, lê e monta de novo com a
+        gravação aberta. Assim ela fica aberta 2 ou 3 ms, não os 30 ms da montagem, e quem quer gravar (a pessoa, a leitura) quase
+        não espera. Guardar é oportunista: com o banco ocupado, o resto é montado só na memória. Devolve {processo: tupla}."""
+        saida, guardar = {}, bool(gravar) and not self.con.in_transaction
         espera = self.con.execute("PRAGMA busy_timeout").fetchone()[0]
         try:
             if guardar:
                 self.con.execute("PRAGMA busy_timeout = 250")
-            for i in range(0, len(processos), 100):
+            for i in range(0, len(processos), lote):
                 if parar and parar():
                     break
-                parte, t0 = processos[i:i + 100], time.monotonic()
+                parte, t0 = processos[i:i + lote], time.monotonic()
                 versao = self.con.execute("PRAGMA data_version").fetchone()[0]
                 prontas = montar(parte)
                 if guardar:
@@ -1440,8 +1577,7 @@ class Banco:
                         self.con.execute("BEGIN IMMEDIATE")
                         if self.con.execute("PRAGMA data_version").fetchone()[0] != versao:
                             prontas = montar(parte)
-                        self.con.executemany("INSERT OR REPLACE INTO linhas (" + self._COLUNAS_LINHA + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",  # nosec B608 - colunas fixas
-                                             [x for x in prontas if max(x[2], x[3][:10]) >= guardar_desde])
+                        gravar(prontas)
                         self.con.commit()
                     except sqlite3.OperationalError:  # ocupado ou sem disco: a resposta não depende de guardar
                         self.con.rollback()
@@ -1451,7 +1587,7 @@ class Banco:
                         self.con.rollback()
                         raise
                 saida.update((x[0], x) for x in prontas)
-                if respirar and i + 100 < len(processos):
+                if respirar and i + lote < len(processos):
                     _respirar(t0)
         finally:
             self.con.execute(f"PRAGMA busy_timeout = {int(espera)}")
