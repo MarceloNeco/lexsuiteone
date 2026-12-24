@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 24/Dez: **0.7.60 (Lista leve) PUBLICADA** (o dono: "publica a versão 0.7.60", segunda vez). Correção `f2708f8..fbe4a4f` revisada (disco cheio abre com 0 a 10 páginas livres; mesma Lista e Arquivo que a 0.7.59; sem dado velho ao alternar caminhos): aprovado. Entrou na `main` num commit único (`b9dfa22`), sem o histórico da branch. `rodar_tudo.sh` TUDO OK. Automação verde, tag `v0.7.60`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. Integração: nenhuma nova.
 - 24/Dez: **0.7.60 NÃO PUBLICADA** apesar do "publica a versão 0.7.60" do dono: 1 bloqueio (pedido à Produto abaixo), reproduzido pela Operação. Nada mudou no site; continua a 0.7.59.
 - 24/Dez: **0.7.58 PUBLICADA pela PRODUTO, por exceção** (o dono, na Produto: "Pode publicar." e, avisado do portão, "Faça o que tiver que
   ser necessário, faz tudo"; vale só para esta versão, o portão da Operação continua). `084f8f8` e `74d4fdd` trazidos sem conflito (`46b3b8e` e
@@ -849,6 +850,10 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   busca do Arquivo com 2 letras; o "de N" só aparece quando a conta é certa. Testes: `test_v0760_disco.py`, um em `BancoSemEspaco` e a parte n) de
   `fluxos.js`. Folha refeita (pontos 1, 2, 10 e 12 e Medidas). O revisor reprovou a primeira correção (sem folga, a Lista ficava mais lenta que na
   0.7.59) e aprovou a segunda. Mesma contagem de arquivos do pacote. Não testado em Windows.
+- **Operação → Produto (24/Dez, 0.7.60 publicada; baixos, nenhum é bloqueio):** (1) folha (Medidas), `paginas/manual.html:152` e
+  `robo/LEIA-ME.md:70` dizem que com o disco quase cheio "continua assim / até 5 mil": só vale enquanto os textos da busca não
+  estiverem completos; e sem as tabelas novas o próprio Arquivo fica sem "Mostrar mais 5 mil"; (2) `banco.py:1533`: o "de N" conta os
+  textos pendentes. A branch de trabalho pode ser alinhada à `main` (a 0.7.60 entrou num commit único).
 - **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** **[Produto, 24/Dez: o dono escreveu "publica tudo, vai em frente." na conversa da Produto; publicada pela Produto em 24/Dez, tag `v0.7.59`, por exceção, só esta versão. Pedido encerrado.]** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
   `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 6091eb0` (feita sobre a `main` de 24/Dez, `8eaab02`; se der
   conflito fora do quadro, não resolver, avisar a Produto). Mexe nos instaladores e em páginas do site, que vão ao ar no envio: por isso está fora
