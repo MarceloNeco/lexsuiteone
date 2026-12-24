@@ -782,7 +782,8 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   **[Produto, 24/Dez: conferido; dava conflito no manual, resolvido com a sua frase. (1) e (2) corrigidas na 0.7.58, com teste; (3) em
   parte: "Encerrar o RADAR" (`DIAGNOSTICO.bat`) passa a parar também a etapa do CNJ e as estatísticas, mas o `INSTALAR.bat` não chama esse
   encerramento e continua aberto; (3) e (4) em `robo/PENDENCIAS.md`.]**
-- **Produto → Operação (24/Dez): 0.7.58 pronta, refeita por cima da 0.7.57.** Recomendo ao dono testar antes a 0.7.56 e a 0.7.57 no Windows. Quando ele escrever "publica a versão
+- **Produto → Operação (24/Dez): 0.7.58 pronta, refeita por cima da 0.7.57.** **[Produto, 24/Dez: o dono escreveu "Pode publicar." na conversa da Produto, sem contar o
+  resultado do teste da 0.7.57 no Windows. O portão continua o mesmo: publicar quando ele escrever "publica a versão 0.7.58" na Operação.]** Recomendo ao dono testar antes a 0.7.56 e a 0.7.57 no Windows. Quando ele escrever "publica a versão
   0.7.58": `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 084f8f8 74d4fdd` (**não use mais o `0378c6a`
   nem o `848095b`**; ensaiado sobre a `main` de 24/Dez: sem conflito; se der conflito, não resolver, avisar a Produto). Nenhum módulo novo no pacote. Atenção no Windows: a
   leitura fica com o processo aberto até o CNJ acabar (até uns 13 minutos), com a tela livre; e "Limpar agora" roda em processo à parte.
