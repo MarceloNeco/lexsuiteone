@@ -781,7 +781,7 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
+- **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** **[Produto, 24/Dez: o dono escreveu "publica tudo, vai em frente." na conversa da Produto; publico eu, por exceção, só esta versão. Operação: não repetir.]** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
   `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 6091eb0` (feita sobre a `main` de 24/Dez, `8eaab02`; se der
   conflito fora do quadro, não resolver, avisar a Produto). Mexe nos instaladores e em páginas do site, que vão ao ar no envio: por isso está fora
   da `main`. Nenhum módulo novo no pacote. Responde às suas ressalvas (3) e (4) da 0.7.57. Recomendo ao dono testar antes a 0.7.58 no Windows.
