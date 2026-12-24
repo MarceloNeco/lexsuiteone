@@ -862,6 +862,71 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
       confere(vistas.length > 50 && blocos.every(n => n <= 40) && vistas.every(k => pedidas.has(k)), '0.7.60: ' + vistas.length + ' empresas à vista, todas pedidas, em blocos de até 40 (' + blocos.join(' + ') + ')');
       confere(blocos.length <= 6, '0.7.60: a pergunta do CNPJ provável não faz a tela pedir as mesmas empresas de novo (' + blocos.length + ' pedidos)'); mudar = null;
       confere(p._erros.length === 0, '0.7.60 j: nenhum erro ' + p._erros.join(' | ')); await p.close(); }
+
+    // l) 0.7.60, linha pronta: a ficha chega ao abrir o cartão, uma vez; falha tem "Tentar de novo"; apagado sai da Lista; nada fora da
+    // ficha lê campo que a linha não tem (vigia: qualquer leitura de campo só da ficha, enquanto ela não chegou, é anotada)
+    { estado = null; mudar = null;
+      const vigia = () => { window._faltou = {}; const j0 = Response.prototype.json; let campos = null;
+        const olhar = (o, soFicha, dono) => new Proxy(o, { get(x, k) { if (typeof k === 'string' && soFicha.has(k) && !(k in x)) window._faltou[dono + '.' + k] = (new Error().stack || '').split('\n').slice(2, 5).join(' < ').slice(0, 300); return x[k]; } });
+        Response.prototype.json = async function () { const d = await j0.call(this);
+          if (d && d.formato === 2 && d.itens.length) {
+            if (!campos) { const f = (await j0.call(await fetch('/ficha?processo=' + encodeURIComponent(d.itens[0].id), { headers: { 'X-LexSuite': '1' } }))).item, l = d.itens[0]; const so = (a, b) => new Set(Object.keys(a).filter(k => !(k in b)));
+              campos = { i: so(f, l), e: so(f.empresa, l.empresa), c: new Set(['ajuizado', 'classe', 'assuntos', 'orgao', 'marcos', 'pub1', 'pubN', 'dias_publicacao', 'atualizado_em']) }; window._campos = campos.i.size + campos.e.size; }
+            d.itens = d.itens.map(i => { i.empresa = olhar(i.empresa, campos.e, 'empresa'); i.cnj = olhar(i.cnj, campos.c, 'cnj'); return olhar(i, campos.i, 'item'); });
+          }
+          return d; }; };
+      p = await abrir(vigia); const pedidas = []; let modo = 'ok';
+      await p.route('**/ficha?*', async r => { if (r.request().url().includes('processo=')) pedidas.push(decodeURIComponent(r.request().url().split('processo=')[1]));
+        if (modo === 'erro') return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok": false, "ocupado": true}' });
+        if (modo === 'apagado') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok": false, "motivo": "apagado"}' });
+        await espera(700); return r.continue(); });
+      await p.evaluate(() => document.getElementById('v-lista').click()); await espera(900);
+      // passeio por tudo o que usa a Lista sem abrir ficha: filtros, ordens, agrupar, busca geral, seleção, Painel
+      const mexer = (id, v) => p.evaluate(([i, x]) => { const s = document.getElementById(i); if (!s) return; s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); s.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]);
+      for (const o of ['ajuizado', 'ajuizado_asc', 'valor', 'recentes', 'porte', 'empresa', 'vara', 'situacao', 'hora']) { await mexer('ordem', o); await espera(60); }
+      await p.evaluate(() => document.getElementById('b-mais-filtros').click()); await espera(300);
+      const selects = await p.evaluate(() => ['f-valor-sel', 'f-idade', 'f-andamento', 'f-contato'].map(i => [i, [...document.getElementById(i).options].map(o => o.value)]));
+      const varias = await p.evaluate(async () => { let n = 0; for (const k of ['trib', 'sit', 'area', 'frente', 'data', 'vara', 'setor', 'porte', 'uf', 'cidade', 'sinal']) { const cx = () => document.querySelector('#f-' + k + ' .multi-painel input[type=checkbox]'); if (!cx()) continue; n++; for (let v = 0; v < 2; v++) { cx().click(); await new Promise(r => setTimeout(r, 40)); } } for (const i of ['f-gig', 'f-exc', 'f-cnpj', 'f-valor']) for (let v = 0; v < 2; v++) { document.getElementById(i).click(); await new Promise(r => setTimeout(r, 40)); } return n; });
+      for (const [id, vals] of selects) { for (const v of vals) { await mexer(id, v); await espera(40); } await mexer(id, vals[0]); }
+      await mexer('agrupar', 'empresa'); await espera(500); await mexer('agrupar', ''); await espera(200);
+      await p.evaluate(() => { const b = document.getElementById('f-busca'); { b.value = 'fict'; b.dispatchEvent(new Event('input', { bubbles: true })); } }); await espera(500);
+      await p.evaluate(() => { const b = document.getElementById('f-busca'); { b.value = ''; b.dispatchEvent(new Event('input', { bubbles: true })); } }); await espera(400);
+      await p.evaluate(() => document.getElementById('v-painel').click()); await espera(900); await p.evaluate(() => document.getElementById('v-lista').click()); await espera(700);
+      const f0 = await p.evaluate(() => [window._campos, window._faltou]);
+      confere(f0[0] > 15 && varias > 5 && Object.keys(f0[1]).length === 0, '0.7.60: ' + (selects.length + varias + 4) + ' filtros, 9 ordens, agrupar, busca e Painel não leem nenhum dos ' + f0[0] + ' campos que só a ficha tem ' + JSON.stringify(f0[1]).slice(0, 600));
+      confere(pedidas.length === 0, '0.7.60: sem abrir cartão, nenhuma ficha é pedida');
+      const abrirCartao = n => p.evaluate(k => document.querySelectorAll('#lista article.item .cab')[k].click(), n), ficha = n => p.evaluate(k => document.querySelectorAll('#lista article.item .ficha')[k].innerText, n);
+      await abrirCartao(0); await espera(150); const f1 = await ficha(0); await espera(1500); const f2 = await ficha(0);
+      confere(/Carregando a ficha/.test(f1) && !/Razão social/i.test(f1), '0.7.60: ao abrir, "Carregando a ficha…" (' + f1.slice(0, 60) + ')');
+      confere(/Razão social/i.test(f2) && /Abrir consulta no PJe/i.test(f2) && !/Carregando a ficha/.test(f2) && pedidas.length === 1, '0.7.60: a ficha chega inteira, com um pedido só (' + pedidas.length + ')');
+      await abrirCartao(0); await espera(200); await abrirCartao(0); await espera(300);
+      confere(pedidas.length === 1 && /Razão social/i.test(await ficha(0)), '0.7.60: fechar e abrir de novo não pede outra vez');
+      modo = 'erro'; await abrirCartao(1); await espera(500); const f3 = await ficha(1); modo = 'ok';
+      confere(/Não foi possível abrir esta ficha agora/.test(f3) && /Tentar de novo/.test(f3), '0.7.60: falhou, a ficha diz e oferece "Tentar de novo" (' + f3.slice(0, 90).replace(/\n/g, ' ') + ')');
+      await p.evaluate(() => [...document.querySelectorAll('#lista article.item')][1].querySelector('.ficha button').click()); await espera(1500);
+      confere(/Razão social/i.test(await ficha(1)), '0.7.60: "Tentar de novo" traz a ficha');
+      modo = 'apagado'; const n0 = await p.evaluate(() => document.querySelectorAll('#lista article.item').length), t2 = await p.evaluate(() => document.querySelectorAll('#lista article.item .nome')[2].closest('article').querySelector('.num-proc').textContent);
+      await abrirCartao(2); await espera(700); const resta = await p.evaluate(x => [document.querySelectorAll('#lista article.item').length, [...document.querySelectorAll('#lista .num-proc')].some(e => e.textContent === x)], t2);
+      confere(!resta[1], '0.7.60: processo que não existe mais sai da Lista (' + n0 + ' para ' + resta[0] + ')');
+      confere(p._erros.filter(e => !/503/.test(e)).length === 0, '0.7.60 l: nenhum erro ' + p._erros.join(' | ')); await p.close();
+      p = await abrir(() => { try { localStorage.setItem('lexsuite:idioma', 'en'); } catch (e) {} }); await p.route('**/ficha?*', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+      await p.evaluate(() => document.getElementById('v-lista').click()); await espera(700); await p.evaluate(() => document.querySelector('#lista article.item .cab').click()); await espera(500);
+      const en = await p.evaluate(() => document.querySelector('#lista article.item .ficha').innerText); confere(/This case file could not be opened right now/.test(en) && /Try again/.test(en), '0.7.60: em inglês (' + en.slice(0, 90).replace(/\n/g, ' ') + ')'); await p.close(); }
+
+    // m) 0.7.60: "Baixar a lista" com as linhas prontas dá o mesmo arquivo do caminho antigo, em blocos, com o andamento no botão
+    { estado = null; mudar = null;
+      const guardarCsv = () => { const c = URL.createObjectURL; window._csv = []; URL.createObjectURL = b => { b.text().then(x => window._csv.push(x)); return c.call(URL, b); }; };
+      const baixar = async () => { p = await abrir(guardarCsv); await p.evaluate(() => document.getElementById('v-lista').click()); await espera(700); };
+      await baixar(); const blocos = [], botao = []; await p.route('**/fichas', async r => { blocos.push(JSON.parse(r.request().postData()).processos.length); botao.push(await p.evaluate(() => [document.getElementById('exportar').textContent, document.getElementById('exportar').disabled])); await espera(200); return r.continue(); });
+      await p.evaluate(() => document.getElementById('exportar').click()); await espera(1800); const novo = await p.evaluate(() => window._csv[0] || ''), depois = await p.evaluate(() => [document.getElementById('exportar').textContent, document.getElementById('exportar').disabled]);
+      confere(blocos.length === 1 && /^Preparando a lista… \d+ %$/.test(botao[0][0]) && botao[0][1] === true && /Baixar a lista/.test(depois[0]) && !depois[1], '0.7.60: Baixar a lista pede as fichas e mostra o andamento (' + JSON.stringify(botao[0]) + ' depois ' + depois[0] + ')');
+      await p.unroute('**/fichas'); await p.route('**/fichas', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' })); await p.evaluate(() => document.getElementById('exportar').click()); await espera(700);
+      confere(await p.evaluate(() => window._csv.length === 1 && !document.getElementById('exportar').disabled && /Baixar a lista/.test(document.getElementById('exportar').textContent)), '0.7.60: se falhar, não baixa arquivo pela metade e o botão volta'); await p.close();
+      p = await abrir(guardarCsv); await p.unroute('**/dados*');  // o caminho antigo: a mesma resposta com os itens inteiros
+      await p.route('**/dados*', async r => { const resp = await r.fetch(), j = await resp.json(); const f = await (await p.request.post(new URL('/fichas', r.request().url()).href, { headers: { 'X-LexSuite': '1' }, data: { processos: j.itens.map(i => i.id) } })).json(); j.itens = f.itens; j.itens.forEach(i => delete i.ficha); delete j.formato; r.fulfill({ response: resp, body: JSON.stringify(j) }); });
+      await p.reload(); await espera(2000); await p.evaluate(() => document.getElementById('v-lista').click()); await espera(700); await p.evaluate(() => document.getElementById('exportar').click()); await espera(700);
+      const antigo = await p.evaluate(() => window._csv[0] || ''); const n = antigo.split('\r\n').length;
+      confere(n > 5 && novo === antigo, '0.7.60: o arquivo baixado é igual ao do caminho antigo (' + n + ' linhas, ' + novo.length + ' e ' + antigo.length + ' caracteres)'); await p.close(); }
   }
 
   await b.close();
