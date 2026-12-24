@@ -553,15 +553,26 @@ class BancoSemEspaco(unittest.TestCase):
         b = bd.Banco(self.arq)
         self.assertEqual(b.con.execute("PRAGMA user_version").fetchone()[0], 756)
         self.assertTrue(b.tem_indices)
-        self.assertTrue([n for n in os.listdir(os.path.dirname(self.arq)) if ".antes-0.7.56-" in n])
+        # 0.7.58: índice não muda dado, então não há mais cópia de antes (com 1,4 milhão de processos ela era o mais demorado)
+        self.assertEqual([n for n in os.listdir(os.path.dirname(self.arq)) if ".antes-" in n], [])
 
     def test_b4_copia_nao_coube(self):
-        with mock.patch("shutil.copyfile", side_effect=OSError(28, "No space left on device")) as copia:
-            self._confere_sem_indice()
-            self._confere_sem_indice()
+        # 0.7.58: a cópia só existe quando a versão muda dado (banco de antes da 0.7.19)
+        con = sqlite3.connect(self.arq)
+        con.execute("PRAGMA user_version = 714")
+        con.close()
+        with mock.patch.object(bd.Banco, "_copia_antes", return_value=False) as copia:
+            for _ in range(2):
+                b = bd.Banco(self.arq)
+                self.assertEqual(b.con.execute("PRAGMA user_version").fetchone()[0], 714)
+                self.assertEqual([x["processo"] for x in b.todos_leads(desde_diario="2026-12-01")], ["0000001-11.2026.5.09.0001"])
+                b.con.close()
             self.assertEqual(copia.call_count, 1, "não tenta de novo a cada pedido da tela")
             self.assertGreater(bd.PREPARO_FALHOU[os.path.abspath(self.arq)] - time.monotonic(), 600)
-        self._confere_depois()
+        bd.PREPARO_FALHOU.clear()
+        b = bd.Banco(self.arq)
+        self.assertEqual(b.con.execute("PRAGMA user_version").fetchone()[0], 756)
+        self.assertTrue([n for n in os.listdir(os.path.dirname(self.arq)) if ".antes-0.7.18-" in n])
 
     def test_b4_indice_nao_coube(self):
         class SemEspaco(sqlite3.Connection):
@@ -584,14 +595,16 @@ class BancoSemEspaco(unittest.TestCase):
         self._confere_depois()
 
     def test_avisa_que_esta_preparando(self):
-        vistos, real = [], bd.Banco._copia_antes
+        vistos, real = [], sqlite3.connect
 
-        def copia(banco, *a):
-            vistos.append(bd.PREPARANDO)
-            return real(banco, *a)
-        with mock.patch.object(bd.Banco, "_copia_antes", copia):
+        class Espia(sqlite3.Connection):
+            def execute(self, sql, *a):
+                if sql.startswith("CREATE INDEX"):  # 0.7.58: sem a cópia, o que demora são os índices
+                    vistos.append(bd.PREPARANDO)
+                return super().execute(sql, *a)
+        with mock.patch.object(bd.sqlite3, "connect", side_effect=lambda *a, **k: real(*a, factory=Espia, **k)):
             bd.Banco(self.arq)
-        self.assertEqual((vistos, bd.PREPARANDO), ([True], False))
+        self.assertEqual((vistos, bd.PREPARANDO), ([True] * len(bd.INDICES_0756), False))
 
 
 class RessalvasDa0755(unittest.TestCase):

@@ -11,7 +11,9 @@ import threading
 import json
 import os
 import re
+import shutil
 import sqlite3
+import tempfile
 import time
 
 # 0.7.13: situações do processo para o escritório (decisão do dono, 09/Nov). A chave fica no banco; o texto, na tela.
@@ -82,10 +84,161 @@ PREPARO_DE_NOVO_S = 1800
 PREPARO_OCUPADO_S = 30  # o banco só estava ocupado (a leitura gravando): tenta logo
 _TRAVA_PREPARO = threading.Lock()
 FILTRO_POR_DATA = True  # 0.7.56 (parte C): o período pela coluna data, com índice; False volta ao filtro antigo (CASE)
+LOTE_GRAVACAO = 200  # 0.7.58: processos por gravação (leitura e limpeza); cada gravação dura poucos milésimos de segundo
+COPIAS_ANTES = 2  # 0.7.58: cópias "antes" guardadas ao lado do banco, e por quantos dias
+COPIAS_ANTES_DIAS = 90
 _DATA_OK = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*"
 
 
+# --- 0.7.58 (desenho DESENHO-GRAVACAO-2026-12-23.md): gravação curta, cópia conferida e WAL preparado (desligado) ---
+
+def _confere_copia(caminho):
+    """O arquivo é um banco inteiro? (PRAGMA quick_check)"""
+    try:
+        con = sqlite3.connect(caminho, timeout=30)
+        try:
+            return con.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return False
+
+
+def limpar_copias_antes(caminho, hoje=None):
+    """Ao lado do banco ficam no máximo as 2 cópias "antes" mais novas, por até 90 dias. Só apaga depois de o banco de hoje passar
+    na conferência. Devolve quantas apagou."""
+    hoje, pasta, nome = hoje or dt.date.today(), os.path.dirname(caminho) or ".", os.path.basename(caminho)
+    copias = []
+    for n in os.listdir(pasta):
+        m = re.fullmatch(re.escape(nome) + r"\.antes-.+-(\d{4}-\d{2}-\d{2})", n)
+        if m:
+            copias.append((m.group(1), n))
+    copias.sort()
+    corte = (hoje - dt.timedelta(days=COPIAS_ANTES_DIAS)).isoformat()
+    sair = copias[:-COPIAS_ANTES] + [c for c in copias[-COPIAS_ANTES:] if c[0] < corte]
+    if not sair or not _confere_copia(caminho):
+        return 0
+    feitas = 0
+    for _, n in sair:
+        try:
+            os.remove(os.path.join(pasta, n))
+            feitas += 1
+        except OSError:
+            pass
+    return feitas
+
+
+def _cabe(pasta, precisa):
+    """Há `precisa` bytes livres no disco desta pasta? Sem conseguir saber, vale que sim (a operação avisa se faltar)."""
+    try:
+        return shutil.disk_usage(pasta or ".").free >= precisa
+    except OSError:
+        return True
+
+
+def _respirar(inicio):
+    """Entre duas gravações seguidas, deixa a vez para quem espera (a tela): o mesmo tempo que a gravação durou, até 50 ms."""
+    time.sleep(min(0.05, max(0.001, time.monotonic() - inicio)))
+
+
+def wal_seguro(versao=None):
+    """O SQLite deste Python tem a correção do defeito do WAL com duas conexões? (3.51.3 em diante; 3.50.7; 3.44.6)"""
+    v = tuple(versao or sqlite3.sqlite_version_info)[:3]
+    return v >= (3, 51, 3) or (3, 50, 7) <= v < (3, 51, 0) or (3, 44, 6) <= v < (3, 45, 0)
+
+
+def pasta_nao_local(caminho):
+    """Pasta de rede ou sincronizada (Google Drive, OneDrive, Dropbox, iCloud): o WAL não funciona ou estraga o banco nela."""
+    c = str(caminho or "").replace("/", "\\").lower()
+    if c.startswith("\\\\") or re.search(r"onedrive|dropbox|google ?drive|meu drive|my drive|icloud", c):
+        return True
+    if os.name == "nt" and re.match(r"[a-z]:", c):  # unidade de rede mapeada numa letra (DRIVE_REMOTE)
+        try:
+            import ctypes
+            return ctypes.windll.kernel32.GetDriveTypeW(c[:2] + "\\") == 4
+        except (AttributeError, OSError):
+            return False
+    return False
+
+
+def ajustar_wal(caminho, cfg_radar):
+    """0.7.58: a chave `radar.wal` (desligada por padrão; nada liga sozinho). Ligada, só vale com SQLite corrigido e pasta local; se
+    não der, guarda o motivo. Desligada, um banco em WAL volta ao modo comum. Devolve True se o banco ficou em WAL."""
+    con = sqlite3.connect(caminho, timeout=5)
+    try:
+        em_wal = con.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        if not (cfg_radar or {}).get("wal"):
+            return em_wal and con.execute("PRAGMA journal_mode = DELETE").fetchone()[0] == "wal"
+        motivo = ""
+        if not wal_seguro():
+            motivo = "SQLite " + ".".join(str(x) for x in sqlite3.sqlite_version_info[:3]) + " sem a correção do WAL"
+        elif pasta_nao_local(os.path.abspath(caminho)):
+            motivo = "pasta de rede ou sincronizada"
+        elif em_wal or con.execute("PRAGMA journal_mode = WAL").fetchone()[0] == "wal":
+            return True
+        else:
+            motivo = "o banco não aceitou"
+        if em_wal:
+            con.execute("PRAGMA journal_mode = DELETE")
+        ult = con.execute("SELECT resumo FROM execucoes WHERE tipo = 'wal' ORDER BY quando DESC LIMIT 1").fetchone()
+        novo = json.dumps({"ligado": False, "motivo": motivo}, ensure_ascii=False)
+        if not ult or ult[0] != novo:
+            con.execute("INSERT INTO execucoes VALUES (?, 'wal', ?)", (dt.datetime.now().isoformat(timespec="seconds"), novo))
+            con.commit()
+        return False
+    except sqlite3.Error:  # banco ocupado: fica como está; a próxima abertura tenta de novo
+        return False
+    finally:
+        con.close()
+
+
+class LoteDeLeads:
+    """0.7.58: junta os processos na memória e grava de uma vez, com 200 ou 2 segundos depois do primeiro, o que vier antes. Nada fica
+    gravando enquanto o programa espera a internet. `ligado=False` (chave `radar.lote_na_memoria`) volta a gravar um a um."""
+
+    def __init__(self, banco, primeira_vez=None, ligado=True, tamanho=LOTE_GRAVACAO, espera_s=2.0, relogio=time.monotonic):
+        self.banco, self.primeira_vez, self.tamanho = banco, primeira_vez, tamanho if ligado else 1
+        self.espera_s, self.relogio, self.lote, self.desde = espera_s, relogio, [], 0.0
+
+    def por(self, lead):
+        if not self.lote:
+            self.desde = self.relogio()
+        self.lote.append(lead)
+        self.conferir()
+
+    def conferir(self):
+        """Grava se o lote encheu ou se já esperou demais."""
+        if self.lote and (len(self.lote) >= self.tamanho or self.relogio() - self.desde >= self.espera_s):
+            self.fechar()
+
+    def fechar(self):
+        """Grava o que falta (fim da leitura, interrupção, erro ou mudança de etapa)."""
+        if self.lote:
+            t0 = time.monotonic()
+            self.banco.guardar_leads(self.lote, self.primeira_vez)  # se falhar, o lote continua na memória
+            self.lote = []
+            _respirar(t0)
+
+
+# 0.7.58: o que muda os totais fica anotado pelo próprio banco (por qualquer caminho: leitura, CNJ, situação, troca entre computadores)
+_GATILHOS = (
+    ("estat_novo", """CREATE TRIGGER estat_novo AFTER INSERT ON leads BEGIN
+        INSERT INTO estatisticas_refazer (tipo, data, tribunal) VALUES ('dia', new.data, coalesce(new.tribunal, '')),
+            ('leve', new.data, coalesce(new.tribunal, '')); END"""),
+    ("estat_mudou", """CREATE TRIGGER estat_mudou AFTER UPDATE OF data, tribunal, vara, frente, porte, faixa_valor, fora_criterio ON leads
+        WHEN old.data IS NOT new.data OR old.tribunal IS NOT new.tribunal OR old.vara IS NOT new.vara OR old.frente IS NOT new.frente
+            OR old.porte IS NOT new.porte OR old.faixa_valor IS NOT new.faixa_valor OR old.fora_criterio IS NOT new.fora_criterio BEGIN
+        INSERT INTO estatisticas_refazer (tipo, data, tribunal) VALUES ('dia', old.data, coalesce(old.tribunal, '')),
+            ('leve', old.data, coalesce(old.tribunal, '')), ('dia', new.data, coalesce(new.tribunal, '')),
+            ('leve', new.data, coalesce(new.tribunal, '')); END"""),
+    ("estat_situacao", """CREATE TRIGGER estat_situacao AFTER UPDATE OF status ON leads WHEN old.status IS NOT new.status BEGIN
+        INSERT INTO estatisticas_refazer (tipo, data, tribunal) VALUES ('leve', new.data, coalesce(new.tribunal, '')); END"""),
+)
+
+
 class Banco:
+    totais_parciais = True  # 0.7.58: só os dias que mudaram; False (chave `radar.totais_parciais`) refaz todos, como até a 0.7.57
+
     def __init__(self, caminho="lexsuite.db", espera=None):
         # 0.7.34 (teste do dono): a busca de estatísticas e a tela gravam no mesmo banco; espera até 30 s pela vez em vez de
         # cair com "database is locked" (o padrão do sqlite3 é 5 s)
@@ -136,6 +289,13 @@ class Banco:
             -- 0.7.51 (desenho das datas e fontes): estado de cada fonte pública por processo (fila em disco para o "Tentar de novo")
             CREATE TABLE IF NOT EXISTS fontes (processo TEXT, fonte TEXT, estado TEXT, tentativas INTEGER DEFAULT 0, ultima_em TEXT DEFAULT '',
                 proxima_em TEXT DEFAULT '', ok_em TEXT DEFAULT '', causa TEXT DEFAULT '', PRIMARY KEY (processo, fonte));
+            -- 0.7.58 (desenho da gravação, parte C): dias cujos totais mudaram, dias fechados pela limpeza (nunca mais refeitos) e
+            -- situação e setor por dia (o mês é a soma dos dias)
+            CREATE TABLE IF NOT EXISTS estatisticas_refazer (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, data TEXT, tribunal TEXT);
+            CREATE TABLE IF NOT EXISTS estatisticas_fechadas (tipo TEXT, data TEXT, tribunal TEXT, fechado_em TEXT,
+                PRIMARY KEY (tipo, data, tribunal));
+            CREATE TABLE IF NOT EXISTS estatisticas_leves_dia (data TEXT, tribunal TEXT, frente TEXT, dimensao TEXT, valor TEXT,
+                n INTEGER DEFAULT 0, PRIMARY KEY (data, tribunal, frente, dimensao, valor));
         """)
         colunas = {r[1] for r in self.con.execute("PRAGMA table_info(leads)")}
         for nome, tipo in (("frente", "TEXT DEFAULT ''"), ("motivo", "TEXT DEFAULT ''"), ("status_em", "TEXT DEFAULT ''"),
@@ -149,39 +309,106 @@ class Banco:
         for nome in ("incluido_por", "computador"):  # 0.7.53: quem trouxe cada contato (também de outro computador)
             if nome not in col_c:
                 self.con.execute(f"ALTER TABLE contatos ADD COLUMN {nome} TEXT DEFAULT ''")  # nosec B608 - nomes fixos
-        # Situações antigas (Novo, Visto, Em contato, Descartado) passam para as chaves novas, uma vez (versão do esquema).
-        if (self.con.execute("PRAGMA user_version").fetchone() or [0])[0] < 714:
+        self.caminho = caminho
+        # 0.7.13 a 0.7.19: mudanças únicas de dado, com cópia antes. 0.7.56: três índices, só acréscimo (sem cópia desde a 0.7.58).
+        self.tem_indices = False
+        if self._versao() >= 719 or self._mudar_dados(caminho):
+            self.tem_indices = self._indices_prontos() or self._preparar_indices(caminho)
+        self._preparar_totais()
+        self.con.commit()
+
+    def _versao(self):
+        return (self.con.execute("PRAGMA user_version").fetchone() or [0])[0] or 0
+
+    def _mudar_dados(self, caminho):
+        """As mudanças únicas de dado (situações da 0.7.13, regra de ação nova da 0.7.18 e 0.7.19), numa gravação só. 0.7.58: só depois
+        de uma cópia conferida; sem disco para ela ou com uma leitura andando, o banco fica como está, o programa abre e avisa."""
+        global PREPARANDO
+        chave = os.path.abspath(caminho) if caminho else ""
+        with _TRAVA_PREPARO:
+            if self._versao() >= 719:  # outro pedido da tela mudou enquanto este esperava
+                return True
+            if time.monotonic() < PREPARO_FALHOU.get(chave, 0):
+                return False
+            motivo, espera = "", PREPARO_DE_NOVO_S
+            try:
+                if caminho and os.path.exists(caminho) and self.con.execute("SELECT 1 FROM leads LIMIT 1").fetchone():
+                    PREPARANDO = True
+                    from . import app
+                    if app.leitura_em_outro_processo(os.path.join(os.path.dirname(caminho), "saida", "leitura.json")):
+                        motivo, espera = "há uma leitura em andamento; a atualização dos dados espera ela terminar", PREPARO_OCUPADO_S
+                    elif not self._copia_antes(caminho, "0.7.18"):
+                        motivo = ("falta espaço livre no disco para a cópia de segurança; os dados continuam como estavam"
+                                  if not _cabe(os.path.dirname(caminho), self.tamanho() * 1.1) else "a cópia de segurança não ficou pronta; os dados continuam como estavam")
+                if not motivo:
+                    self._mudancas_de_dado()
+                    PREPARO_FALHOU.pop(chave, None)
+                    return True
+            except (sqlite3.Error, OSError) as e:
+                self.con.rollback()
+                ocupado = "locked" in str(e).lower() or "busy" in str(e).lower()
+                PREPARO_FALHOU[chave] = time.monotonic() + (PREPARO_OCUPADO_S if ocupado else PREPARO_DE_NOVO_S)
+                return False
+            finally:
+                PREPARANDO = False
+            PREPARO_FALHOU[chave] = time.monotonic() + espera
+            aviso = {"fonte": "Dados do programa", "situacao": "atenção", "detalhe": motivo}
+            try:
+                if not any(x.get("detalhe") == motivo for x in self.execucoes("saude", 1)):
+                    self.registrar("saude", aviso)
+            except sqlite3.Error:  # disco cheio também para o aviso
+                self.con.rollback()
+            return False
+
+    def _mudancas_de_dado(self):
+        versao = self._versao()
+        if versao < 714:  # situações antigas (Novo, Visto, Em contato, Descartado) passam para as chaves novas
             for antigo, novo in _SITUACAO_ANTIGA.items():
                 self.con.execute("UPDATE leads SET status = ? WHERE lower(status) = ? AND status <> ?", (novo, antigo, novo))
             self.con.execute("UPDATE leads SET status = 'novo' WHERE status IS NULL OR status = ''")
             self._preencher_resumo()
-            self.con.execute("PRAGMA user_version = 714")
-            self.con.commit()
-        if (self.con.execute("PRAGMA user_version").fetchone() or [0])[0] < 718:
-            if caminho and os.path.exists(caminho) and self.con.execute("SELECT count(*) FROM leads").fetchone()[0]:
-                self._copia_antes(caminho, "0.7.18")
+        if versao < 718:
             self._reclassificar_0718()
-            self.con.execute("PRAGMA user_version = 719")
-            self.con.commit()
-        elif (self.con.execute("PRAGMA user_version").fetchone()[0] or 0) == 718:
+        else:
             # 0.7.19: quem rodou a 0.7.18 antes da correção tinha turma trabalhada escondida; volta para a lista
             self.con.execute("UPDATE leads SET fora_criterio = 0 WHERE fora_criterio = 1 AND (coalesce(status, 'novo') <> 'novo' "
                              "OR dados LIKE '%\"manual\"%' OR processo IN (SELECT DISTINCT processo FROM contatos))")
-            self.con.execute("PRAGMA user_version = 719")
-            self.con.commit()
-        # 0.7.56 (desenho, parte C; pergunta 73 do dono): três índices, só acréscimo (nenhuma linha muda; a versão anterior abre o
-        # banco igual). Antes da 1ª vez, a cópia de sempre ao lado do banco. Desfazer: DROP INDEX dos três.
-        self.tem_indices = self._indices_prontos() or self._preparar_indices(caminho)
+        self.con.execute("PRAGMA user_version = 719")
         self.con.commit()
-        self.caminho = caminho
+
+    def _preparar_totais(self):
+        """0.7.58: liga os gatilhos que anotam o que muda os totais. Na 1ª vez num banco com processos, pede a conta completa e fecha os
+        dias e os meses de que a limpeza (0.7.48 em diante) já apagou processos: o total guardado deles não se refaz."""
+        tem = {r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")}
+        if all(n in tem for n, _ in _GATILHOS):
+            return
+        try:
+            self.con.commit()
+            self.con.execute("BEGIN IMMEDIATE")
+            tem = {r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")}
+            for nome, sql in _GATILHOS:
+                if nome not in tem:
+                    self.con.execute(sql)
+            if self.con.execute("SELECT 1 FROM leads LIMIT 1").fetchone():
+                self.con.executemany("INSERT INTO estatisticas_refazer (tipo, data, tribunal) VALUES (?, '*', '*')", [("dia",), ("leve",)])
+            quando, fechar = dt.datetime.now().isoformat(timespec="seconds"), set()
+            for proc, data in self.con.execute("SELECT processo, coalesce(diario_data, '') FROM processos_apagados"):
+                m = re.search(r"\.5\.(\d{2})\.\d{4}$", str(proc))  # o tribunal sai do número (Justiça do Trabalho: a única frente até aqui)
+                if m and data:
+                    fechar |= {("dia", data, f"TRT{int(m.group(1))}"), ("mes", data[:7], f"TRT{int(m.group(1))}")}
+            self.con.executemany("INSERT OR IGNORE INTO estatisticas_fechadas VALUES (?,?,?,?)", [f + (quando,) for f in sorted(fechar)])
+            self.con.commit()
+        except sqlite3.OperationalError:  # banco ocupado: a próxima abertura liga (e pede a conta completa)
+            self.con.rollback()
 
     def _indices_prontos(self):
         nomes = {r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
         return all(n in nomes for n, _ in INDICES_0756) and (self.con.execute("PRAGMA user_version").fetchone()[0] or 0) >= 756
 
     def _preparar_indices(self, caminho):
-        """Cópia de antes e os três índices; a versão 756 só é marcada depois de dar certo. Devolve False se não deu (disco
-        cheio, banco ocupado): nenhuma linha muda, o período usa o filtro antigo e a próxima tentativa completa o que faltou."""
+        """Os três índices; a versão 756 só é marcada depois de dar certo. Devolve False se não deu (disco cheio, banco ocupado):
+        nenhuma linha muda, o período usa o filtro antigo e a próxima tentativa completa o que faltou. 0.7.58: sem cópia, porque
+        índice não muda dado (com 1,4 milhão de processos, a cópia levava mais tempo que os índices)."""
         global PREPARANDO
         chave = os.path.abspath(caminho) if caminho else ""
         with _TRAVA_PREPARO:
@@ -191,10 +418,6 @@ class Banco:
                 if time.monotonic() < PREPARO_FALHOU.get(chave, 0):
                     return False
                 PREPARANDO = True
-                if (self.con.execute("PRAGMA user_version").fetchone()[0] or 0) < 756:
-                    if caminho and os.path.exists(caminho) and self.con.execute("SELECT 1 FROM leads LIMIT 1").fetchone():
-                        if not self._copia_antes(caminho, "0.7.56"):
-                            raise OSError("sem espaço para a cópia de antes")
                 for nome_, sql_ in INDICES_0756:
                     self.con.execute(f"CREATE INDEX IF NOT EXISTS {nome_} ON {sql_}")  # nosec B608 - nomes fixos acima
                 self.con.execute("PRAGMA user_version = 756")
@@ -213,10 +436,10 @@ class Banco:
                 PREPARANDO = False
 
     def _copia_antes(self, caminho, versao):
-        """Cópia do banco antes de uma mudança única, ao lado dele, com data no nome (lexsuite.db.antes-0.7.18-AAAA-MM-DD).
-        Grava num arquivo temporário e só então dá o nome final: cópia pela metade (disco cheio) nunca passa por boa.
+        """Cópia do banco antes de uma mudança única de dado, ao lado dele, com data no nome (lexsuite.db.antes-0.7.18-AAAA-MM-DD).
+        0.7.58: pela cópia do próprio SQLite, numa passada só (vale com outro processo gravando), conferida antes de ganhar o nome
+        final; cópia pela metade nunca passa por boa. Sem espaço para ela (o banco e mais 10 %), nem começa.
         Devolve True se há cópia pronta, False se não deu."""
-        import shutil
         destino = f"{caminho}.antes-{versao}-{dt.date.today().isoformat()}"
         tmp = destino + ".tmp"
         try:
@@ -225,15 +448,27 @@ class Banco:
                    for n in os.listdir(os.path.dirname(caminho) or ".")):
                 return True
             self.con.commit()
-            shutil.copyfile(caminho, tmp)
-            os.replace(tmp, destino)
-            return True
-        except OSError:
-            try:
+            if not _cabe(os.path.dirname(caminho), self.tamanho() * 1.1):
+                return False
+            if os.path.exists(tmp):
                 os.remove(tmp)
-            except OSError:
-                pass
-            return False
+            origem, copia = sqlite3.connect(caminho, timeout=30), sqlite3.connect(tmp)
+            try:
+                origem.backup(copia)
+            finally:
+                copia.close()
+                origem.close()
+            if _confere_copia(tmp):
+                os.replace(tmp, destino)
+                limpar_copias_antes(caminho)
+                return True
+        except (OSError, sqlite3.Error):
+            pass
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return False
 
     def _reclassificar_0718(self):
         """0.7.18, uma vez: o que foi guardado pela regra antiga e não é ação nova sai da Lista, do Arquivo, da planilha e
@@ -357,16 +592,23 @@ class Banco:
         return True
 
     def guardar_lead(self, lead, primeira_vez=None):
+        self.guardar_leads([lead], primeira_vez)
+
+    def guardar_leads(self, leads, primeira_vez=None):
+        """0.7.58: grava vários processos de uma vez, com o mesmo resultado de um a um (processo repetido não entra de novo). As linhas
+        são montadas antes de a gravação abrir. Devolve quantos entraram."""
         from . import frentes
-        quando = primeira_vez or dt.date.today().isoformat()
-        emp = lead.get("empresa_receita") or {}
-        self.con.execute(
+        quando, linhas = primeira_vez or dt.date.today().isoformat(), []
+        for lead in leads:
+            linhas.append((lead["processo"], quando, lead.get("tribunal"), lead.get("vara"),
+                           json.dumps({k: v for k, v in lead.items() if not str(k).startswith("_")}, ensure_ascii=False), "novo",
+                           frentes.frente(lead), (lead.get("data_publicacao") or quando)[:10], (lead.get("empresa_receita") or {}).get("porte") or "",
+                           faixa_valor(lead.get("valor_causa"))))
+        n = self.con.executemany(
             "INSERT OR IGNORE INTO leads (processo, primeira_vez, tribunal, vara, dados, status, frente, data, porte, faixa_valor) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (lead["processo"], quando, lead.get("tribunal"), lead.get("vara"), json.dumps({k: v for k, v in lead.items() if not str(k).startswith("_")}, ensure_ascii=False), "novo",
-             frentes.frente(lead), (lead.get("data_publicacao") or quando)[:10], emp.get("porte") or "",
-             faixa_valor(lead.get("valor_causa"))))
+            "VALUES (?,?,?,?,?,?,?,?,?,?)", linhas).rowcount
         self.con.commit()
+        return n
 
     # --- Situação do processo (0.7.13) ---
 
@@ -662,42 +904,113 @@ class Banco:
 
     # --- Estatísticas que não se apagam ---
 
-    def atualizar_estatisticas(self):
-        """Recalcula os totais dos dias que ainda estão no Arquivo e guarda em `estatisticas_diarias`. Os dias que já não
-        estão no Arquivo ficam como estavam (a tabela nunca é apagada pela limpeza)."""
-        quando = dt.datetime.now().isoformat(timespec="seconds")
-        linhas = self.con.execute(
-            "SELECT data, coalesce(tribunal,''), coalesce(vara,''), coalesce(frente,''), coalesce(porte,''), "
-            "coalesce(faixa_valor,''), count(*) FROM leads WHERE data <> '' AND coalesce(fora_criterio, 0) = 0 GROUP BY 1,2,3,4,5,6").fetchall()
-        pares = sorted({(l[0], l[1]) for l in linhas})  # 0.7.18 (revisão): só o par dia+tribunal que tem ação guardada
-        for d, trib in pares:
-            self.con.execute("DELETE FROM estatisticas_diarias WHERE data = ? AND tribunal = ?", (d, trib))
-        self.con.executemany("INSERT OR REPLACE INTO estatisticas_diarias VALUES (?,?,?,?,?,?,?,0,?)",
-                             [l + (quando,) for l in linhas])
-        self.con.commit()
-        return len(linhas)
+    def _a_refazer(self, tipo):
+        """(último número da anotação, {data: tribunais}, conta completa?) do que mudou desde a última conta. O que mudar durante a conta
+        ganha número maior e fica para a próxima."""
+        ate = self.con.execute("SELECT max(id) FROM estatisticas_refazer WHERE tipo = ?", (tipo,)).fetchone()[0] or 0
+        datas, tudo = {}, False
+        for data, trib in self.con.execute("SELECT DISTINCT data, tribunal FROM estatisticas_refazer WHERE tipo = ? AND id <= ?", (tipo, ate)).fetchall():
+            if data == "*":
+                tudo = True
+            elif data:
+                datas.setdefault(data, set()).add(trib or "")
+        return ate, datas, tudo
 
-    def atualizar_estatisticas_leves(self, setor_de):
-        """0.7.53 (decisão 67): situação e setor por mês e tribunal, de TODOS os tribunais lidos, guardados para sempre (como
-        `estatisticas_diarias`). Os meses que ainda têm processos no programa são refeitos; os outros ficam como estavam.
-        `setor_de(lead)` devolve o setor (a regra fica em classificar). Devolve quantas linhas gravou."""
-        quando = dt.datetime.now().isoformat(timespec="seconds")
-        cont = {}
-        for d in self.todos_leads():
-            if d.get("fora_criterio"):
-                continue
-            mes, trib = str(d.get("data_publicacao") or "")[:7], (d.get("tribunal") or "").upper()
-            if len(mes) != 7 or not trib:
-                continue
-            frente = d.get("frente") or "trabalhista"
-            for dim, val in (("situacao", situacao_valida(d.get("status")) or "novo"), ("setor", setor_de(d) or "")):
-                k = (mes, trib, frente, dim, val)
-                cont[k] = cont.get(k, 0) + 1
-        for mes, trib in sorted({(k[0], k[1]) for k in cont}):
-            self.con.execute("DELETE FROM estatisticas_leves WHERE mes = ? AND tribunal = ?", (mes, trib))
-        self.con.executemany("INSERT OR REPLACE INTO estatisticas_leves VALUES (?,?,?,?,?,?,?)", [k + (n, quando) for k, n in cont.items()])
+    def _dias_da_conta(self, tipo, completo):
+        """[(data, tribunais)] a contar: só o que mudou ou, na conta completa, tudo o que está no programa."""
+        ate, datas, tudo = self._a_refazer(tipo)
+        if tudo or (not self.totais_parciais if completo is None else completo):
+            for (data,) in self.con.execute("SELECT DISTINCT data FROM leads WHERE data <> ''").fetchall():
+                datas.setdefault(data, set()).update(
+                    r[0] for r in self.con.execute("SELECT DISTINCT coalesce(tribunal, '') FROM leads WHERE data = ?", (data,)))
+        return ate, sorted(datas.items())
+
+    def _fechados(self, tipo, data):
+        """Tribunais com este dia (ou mês) fechado pela limpeza: o total guardado nunca mais é refeito."""
+        return {r[0] for r in self.con.execute("SELECT tribunal FROM estatisticas_fechadas WHERE tipo = ? AND data = ?", (tipo, data))}
+
+    def _conta_feita(self, tipo, ate):
+        self.con.execute("DELETE FROM estatisticas_refazer WHERE tipo = ? AND id <= ?", (tipo, ate))
         self.con.commit()
-        return len(cont)
+
+    def atualizar_estatisticas(self, completo=None):
+        """Conta de novo os dias que mudaram e guarda em `estatisticas_diarias` (a tabela nunca é apagada). 0.7.58: só os pares dia e
+        tribunal que mudaram, uma gravação curta por dia; dia de que a limpeza apagou processos está fechado e não se refaz (defeito
+        C1: 10 virava 2). `completo=True` refaz todos os que estão no programa (suporte), respeitando os fechados."""
+        self.con.commit()  # quem chamou pode ter deixado uma gravação aberta
+        quando, feitas = dt.datetime.now().isoformat(timespec="seconds"), 0
+        ate, dias = self._dias_da_conta("dia", completo)
+        for data, tribs in dias:
+            novas = {}
+            for l in self.con.execute(
+                    "SELECT coalesce(tribunal,''), coalesce(vara,''), coalesce(frente,''), coalesce(porte,''), coalesce(faixa_valor,''), count(*) "
+                    "FROM leads WHERE data = ? AND coalesce(fora_criterio, 0) = 0 GROUP BY 1,2,3,4,5", (data,)).fetchall():
+                novas.setdefault(l[0], []).append(l)
+            t0 = time.monotonic()
+            self.con.execute("BEGIN IMMEDIATE")
+            fechados = self._fechados("dia", data)
+            # dia lido pela busca dos meses anteriores (só totais, sem os processos): poucos processos guardados não trocam o total dele
+            so_total = {r[0] for r in self.con.execute("SELECT tribunal FROM historico WHERE data = ? AND situacao = 'lido'", (data,))}
+            for trib in tribs - fechados:
+                linhas = novas.get(trib, [])
+                if trib in so_total and sum(l[5] for l in linhas) < (self.con.execute(
+                        "SELECT coalesce(sum(novas), 0) FROM estatisticas_diarias WHERE data = ? AND tribunal = ?", (data, trib)).fetchone()[0]):
+                    continue
+                self.con.execute("DELETE FROM estatisticas_diarias WHERE data = ? AND tribunal = ?", (data, trib))
+                self.con.executemany("INSERT INTO estatisticas_diarias VALUES (?,?,?,?,?,?,?,0,?)", [(data,) + l + (quando,) for l in linhas])
+                feitas += len(linhas)
+            self.con.commit()
+            _respirar(t0)
+        self._conta_feita("dia", ate)
+        return feitas
+
+    def atualizar_estatisticas_leves(self, setor_de, completo=None):
+        """0.7.53 (decisão 67): situação e setor por mês e tribunal, de TODOS os tribunais lidos, guardados para sempre (como
+        `estatisticas_diarias`). `setor_de(lead)` devolve o setor (a regra fica em classificar). 0.7.58: a conta é por dia (só os que
+        mudaram) e o mês é a soma dos dias; dia fechado pela limpeza não se refaz. Devolve quantas linhas gravou."""
+        self.con.commit()
+        quando, meses, feitas = dt.datetime.now().isoformat(timespec="seconds"), set(), 0
+        ate, dias = self._dias_da_conta("leve", completo)
+        for data, tribs in dias:
+            cont, ultimo = {t: {} for t in tribs}, 0
+            while True:  # em páginas: quem quer gravar (a tela) não espera o dia inteiro ser lido
+                pagina = self.con.execute("SELECT rowid, coalesce(tribunal, ''), dados, status, frente FROM leads WHERE data = ? AND rowid > ? "
+                                          "AND coalesce(fora_criterio, 0) = 0 ORDER BY rowid LIMIT 1000", (data, ultimo)).fetchall()
+                for rid, trib, dados, status, frente in pagina:
+                    ultimo = rid
+                    if trib not in cont:
+                        continue
+                    d = json.loads(dados or "{}")
+                    if not d.get("data_publicacao"):
+                        continue
+                    for dim, val in (("situacao", situacao_valida(status) or "novo"), ("setor", setor_de(d) or "")):
+                        k = (frente or "trabalhista", dim, val)
+                        cont[trib][k] = cont[trib].get(k, 0) + 1
+                if len(pagina) < 1000:
+                    break
+            t0 = time.monotonic()
+            self.con.execute("BEGIN IMMEDIATE")
+            for trib in tribs - self._fechados("dia", data):
+                if not trib or len(data) < 7:
+                    continue
+                self.con.execute("DELETE FROM estatisticas_leves_dia WHERE data = ? AND tribunal = ?", (data, trib.upper()))
+                self.con.executemany("INSERT INTO estatisticas_leves_dia VALUES (?,?,?,?,?,?)", [(data, trib.upper()) + k + (n,) for k, n in cont[trib].items()])
+                feitas += len(cont[trib])
+                meses.add((data[:7], trib.upper()))
+            self.con.commit()
+            _respirar(t0)
+        for mes, trib in sorted(meses):
+            if trib in self._fechados("mes", mes):  # mês de que a limpeza já tinha apagado processos antes da 0.7.58
+                continue
+            t0 = time.monotonic()
+            self.con.execute("BEGIN IMMEDIATE")
+            self.con.execute("DELETE FROM estatisticas_leves WHERE mes = ? AND tribunal = ?", (mes, trib))
+            self.con.execute("INSERT INTO estatisticas_leves SELECT ?, tribunal, frente, dimensao, valor, sum(n), ? FROM estatisticas_leves_dia "
+                             "WHERE data >= ? AND data < ? AND tribunal = ? GROUP BY frente, dimensao, valor", (mes, quando, mes, mes + "~", trib))
+            self.con.commit()
+            _respirar(t0)
+        self._conta_feita("leve", ate)
+        return feitas
 
     def estatisticas_leves(self):
         cols = ("mes", "tribunal", "frente", "dimensao", "valor", "n")
@@ -713,13 +1026,13 @@ class Banco:
 
     # --- Espaço e limpeza do dado completo ---
 
+    def tamanho(self):
+        """0.7.58: bytes do arquivo do banco, sem contar a tabela (a contagem, em `espaco`, varre todos os processos)."""
+        return _tam(self.caminho) if self.caminho else 0
+
     def espaco(self):
-        try:
-            tamanho = os.path.getsize(self.caminho) if self.caminho and os.path.exists(self.caminho) else 0
-        except OSError:
-            tamanho = 0
         r = self.con.execute("SELECT count(*), sum(CASE WHEN bruto_limpo = 0 THEN 1 ELSE 0 END), min(data), max(data) FROM leads WHERE coalesce(fora_criterio, 0) = 0").fetchone()
-        return {"bytes": tamanho, "acoes": r[0] or 0, "com_detalhe": r[1] or 0, "desde": r[2] or "", "ate": r[3] or "",
+        return {"bytes": self.tamanho(), "acoes": r[0] or 0, "com_detalhe": r[1] or 0, "desde": r[2] or "", "ate": r[3] or "",
                 "estatisticas_dias": self.con.execute("SELECT count(DISTINCT data) FROM estatisticas_diarias").fetchone()[0] or 0}
 
     def limpar_detalhe(self, meses=12, perfil="", so_nunca_abertos=False):
@@ -731,10 +1044,27 @@ class Banco:
             return 0
         self.atualizar_estatisticas()
         limite = (dt.date.today() - dt.timedelta(days=round(meses * 30.44))).isoformat()
-        feitas = 0
-        sql = ("SELECT processo, dados FROM leads WHERE bruto_limpo = 0 AND primeira_vez < ? AND status = 'novo'" if so_nunca_abertos
-               else "SELECT processo, dados FROM leads WHERE bruto_limpo = 0 AND primeira_vez < ?")
-        for proc, dados in self.con.execute(sql, (limite,)).fetchall():
+        feitas, rotulo = 0, f"mais de {meses} meses" + (", só nunca abertos" if so_nunca_abertos else "")
+        quando, rid = "", 0
+        while True:  # 0.7.58: em páginas curtas pelo índice da data; nenhuma leitura ou gravação longa segura a tela
+            pagina = self.con.execute("SELECT primeira_vez, rowid, processo, bruto_limpo, status FROM leads WHERE primeira_vez < ? AND "
+                                      "(primeira_vez > ? OR (primeira_vez = ? AND rowid > ?)) ORDER BY primeira_vez, rowid LIMIT 5000",
+                                      (limite, quando, quando, rid)).fetchall()
+            fazer = [r[2] for r in pagina if not r[3] and (not so_nunca_abertos or r[4] == "novo")]
+            for i in range(0, len(fazer), LOTE_GRAVACAO):
+                feitas += self._resumir(fazer[i:i + LOTE_GRAVACAO])
+            if len(pagina) < 5000:
+                break
+            quando, rid = pagina[-1][0], pagina[-1][1]
+        if feitas:
+            self.registrar_acao(perfil, "limpeza", rotulo, "", "", feitas)
+        self.con.commit()
+        return feitas
+
+    def _resumir(self, processos):
+        """Tira o texto do Diário destes processos (no máximo um lote) numa gravação curta."""
+        marcas, mudar = ",".join("?" * len(processos)), []
+        for proc, dados in self.con.execute(f"SELECT processo, dados FROM leads WHERE bruto_limpo = 0 AND processo IN ({marcas})", processos).fetchall():  # nosec B608
             try:
                 d = json.loads(dados or "{}")
             except ValueError:
@@ -742,73 +1072,102 @@ class Banco:
             r = {k: d[k] for k in _RESUMO if k in d}
             if isinstance(d.get("empresa_receita"), dict):
                 r["empresa_receita"] = {k: d["empresa_receita"][k] for k in _RESUMO_RECEITA if k in d["empresa_receita"]}
-            self.con.execute("UPDATE leads SET dados = ?, bruto_limpo = 1 WHERE processo = ?", (json.dumps(r, ensure_ascii=False), proc))
-            feitas += 1
-        if feitas:
-            self.registrar_acao(perfil, "limpeza", f"mais de {meses} meses" + (", só nunca abertos" if so_nunca_abertos else ""), "", "", feitas)
+            mudar.append((json.dumps(r, ensure_ascii=False), proc, dados))
+        t0 = time.monotonic()
+        # "dados = ?": se a pessoa mexeu na ficha entre a leitura e a gravação, este processo fica para a próxima limpeza
+        n = self.con.executemany("UPDATE leads SET dados = ?, bruto_limpo = 1 WHERE processo = ? AND dados IS ?", mudar).rowcount
         self.con.commit()
-        return feitas
+        _respirar(t0)
+        return n
 
     # ---------- 0.7.48: limpeza automática (decisões 40 a 42; desenho DESENHO-LIMPEZA-AUTOMATICA-2026-11-14.md) ----------
     def trabalhados(self, processos=None):
         """Os processos que alguém trabalhou e que a limpeza nunca apaga: situação diferente de Novo e de Visto (Visto o programa
         marca sozinho ao abrir a ficha), contato guardado, motivo/anotação, dado digitado na ficha ou pedido/resposta da área logada."""
-        t = {r[0] for r in self.con.execute("SELECT processo FROM leads WHERE lower(coalesce(status, 'novo')) NOT IN ('novo', 'visto') "
-                                            "OR coalesce(motivo, '') <> ''")}
-        # revisão da Operação (bloqueio): dado digitado fica em dados["manual"] = {campo: {valor, fonte, data}}; o JSON é lido de verdade
-        for proc, dados in self.con.execute("SELECT processo, dados FROM leads WHERE dados LIKE '%\"manual%'"):
-            try:
-                d = json.loads(dados or "{}")
-            except ValueError:
-                t.add(proc)  # ilegível: na dúvida, não apaga
-                continue
-            if d.get("manual") or d.get("manual_historico"):
-                t.add(proc)
-        t |= {r[0] for r in self.con.execute("SELECT DISTINCT processo FROM contatos")}
+        t = {r[0] for r in self.con.execute("SELECT DISTINCT processo FROM contatos")}
         t |= {r[0] for r in self.con.execute("SELECT DISTINCT processo FROM area_logada")}
+        lista = list(processos) if processos is not None else None
+        for i in range(0, 1 if lista is None else len(lista), 500):  # 0.7.58: só os pedidos, em partes (não varre o banco inteiro)
+            parte = [] if lista is None else lista[i:i + 500]
+            onde = " AND processo IN (" + ",".join("?" * len(parte)) + ")" if lista is not None else ""
+            t |= {r[0] for r in self.con.execute("SELECT processo FROM leads WHERE (lower(coalesce(status, 'novo')) NOT IN ('novo', 'visto') "
+                                                 "OR coalesce(motivo, '') <> '')" + onde, parte)}  # nosec B608 - só marcas "?"
+            # revisão da Operação (bloqueio): dado digitado fica em dados["manual"] = {campo: {valor, fonte, data}}; o JSON é lido de verdade
+            for proc, dados in self.con.execute("SELECT processo, dados FROM leads WHERE dados LIKE '%\"manual%'" + onde, parte).fetchall():  # nosec B608
+                try:
+                    d = json.loads(dados or "{}")
+                except ValueError:
+                    t.add(proc)  # ilegível: na dúvida, não apaga
+                    continue
+                if d.get("manual") or d.get("manual_historico"):
+                    t.add(proc)
         return t if processos is None else t & set(processos)
 
     def limpeza_automatica(self, resumir_meses=6, apagar_meses=24, hoje=None, caminho=None):
         """Resume (tira o texto do Diário) os processos com mais de `resumir_meses`; apaga a linha dos não trabalhados com mais de
         `apagar_meses` (0 = nunca apaga), junto com as publicações do monitor daquele processo (área logada e contato fazem dele trabalhado); guarda o
         número na memória `processos_apagados` (12 meses) para não voltar como novo. As estatísticas diárias nunca são tocadas
-        (são atualizadas antes). Devolve {resumidos, apagados, mantidos, bytes_antes, bytes_depois}."""
+        (são atualizadas antes, e o dia de que saiu processo fica fechado). 0.7.58: grava em partes de até 200, para a tela não esperar, e não
+        compacta (ver `compactar`: só na leitura agendada da noite ou em "Limpar o banco agora"). Devolve {resumidos, apagados, mantidos, bytes_antes, bytes_depois}."""
         hoje = hoje or dt.date.today()
         resumir_meses, apagar_meses = max(1, int(resumir_meses or 6)), max(0, int(apagar_meses or 0))
         if apagar_meses and apagar_meses < resumir_meses:
             apagar_meses = resumir_meses
-        antes = self.espaco()["bytes"] if caminho is None else _tam(caminho)
+        antes = self.tamanho() if caminho is None else _tam(caminho)
         self.atualizar_estatisticas()
         resumidos = self.limpar_detalhe(resumir_meses, perfil="limpeza automática")
         apagados, mantidos = 0, 0
         if apagar_meses:
             limite = (hoje - dt.timedelta(days=round(apagar_meses * 30.44))).isoformat()
-            velhos = [(r[0], r[1]) for r in self.con.execute("SELECT processo, coalesce(data, '') FROM leads WHERE primeira_vez < ? AND coalesce(primeira_vez, '') <> ''", (limite,))]
-            trab = self.trabalhados([p for p, _ in velhos])
+            velhos = self.con.execute("SELECT processo, coalesce(data, ''), coalesce(tribunal, '') FROM leads WHERE primeira_vez < ? "
+                                      "AND coalesce(primeira_vez, '') <> ''", (limite,)).fetchall()
+            trab = self.trabalhados([v[0] for v in velhos])
             mantidos = len(trab)
-            for proc, data in velhos:
-                if proc in trab:
-                    continue
-                for sql in ("DELETE FROM leads WHERE processo = ?", "DELETE FROM area_logada WHERE processo = ?",
-                            "DELETE FROM publicacoes WHERE processo = ?", "DELETE FROM fontes WHERE processo = ?"):  # 0.7.51
-                    self.con.execute(sql, (proc,))
-                self.con.execute("INSERT OR REPLACE INTO processos_apagados VALUES (?,?,?)", (proc, hoje.isoformat(), data[:10]))
-                apagados += 1
+            velhos = [v for v in velhos if v[0] not in trab]
+            for i in range(0, len(velhos), LOTE_GRAVACAO):
+                apagados += self._apagar(velhos[i:i + LOTE_GRAVACAO], hoje)
             if apagados:
                 self.registrar_acao("limpeza automática", "limpeza", f"mais de {apagar_meses} meses, não trabalhados", "", "", apagados)
         # a memória dos apagados vale 12 meses (Diários mais velhos que isso não são relidos)
         self.con.execute("DELETE FROM processos_apagados WHERE apagado_em < ?", ((hoje - dt.timedelta(days=366)).isoformat(),))
         self.con.execute("DELETE FROM consultas_dia WHERE data < ?", ((hoje - dt.timedelta(days=366)).isoformat(),))
         self.con.commit()
-        if apagados or resumidos >= 500:  # VACUUM só quando vale a pena (leva alguns segundos num banco grande)
-            self.compactar()
-        depois = self.espaco()["bytes"] if caminho is None else _tam(caminho)
+        depois = self.tamanho() if caminho is None else _tam(caminho)
         return {"resumidos": resumidos, "apagados": apagados, "mantidos": mantidos, "bytes_antes": antes, "bytes_depois": depois,
                 "resumir_meses": resumir_meses, "apagar_meses": apagar_meses}
 
-    def compactar(self):
+    def _apagar(self, linhas, hoje):
+        """Apaga estes processos (no máximo um lote) numa gravação curta, conferindo de novo se alguém os trabalhou agora, e fecha o dia
+        deles nas estatísticas: o total guardado não se refaz (0.7.58, defeito C1)."""
+        t0 = time.monotonic()
+        self.con.execute("BEGIN IMMEDIATE")
+        agora_trab = self.trabalhados([v[0] for v in linhas])
+        linhas = [v for v in linhas if v[0] not in agora_trab]
+        procs = [v[0] for v in linhas]
+        marcas = ",".join("?" * len(procs))
+        for tabela in ("leads", "area_logada", "publicacoes", "fontes"):
+            self.con.execute(f"DELETE FROM {tabela} WHERE processo IN ({marcas})", procs)  # nosec B608 - tabelas fixas e só marcas "?"
+        self.con.executemany("INSERT OR REPLACE INTO processos_apagados VALUES (?,?,?)", [(p, hoje.isoformat(), d[:10]) for p, d, _ in linhas])
+        self.con.executemany("INSERT OR IGNORE INTO estatisticas_fechadas VALUES ('dia',?,?,?)",
+                             [(d, t, hoje.isoformat()) for d, t in sorted({(d, t) for _, d, t in linhas if d})])
         self.con.commit()
+        _respirar(t0)
+        return len(procs)
+
+    def vale_compactar(self):
+        """Há bastante espaço vazio dentro do arquivo (mais de um quarto dele e de 10 MB)?"""
+        livres, paginas, tam = (self.con.execute("PRAGMA " + p).fetchone()[0] for p in ("freelist_count", "page_count", "page_size"))
+        return livres * tam > 10 * 1024 ** 2 and livres * 4 > paginas
+
+    def compactar(self):
+        """Devolve ao disco o espaço vazio do arquivo (VACUUM). O banco fica ocupado enquanto isso: só de noite, depois da leitura
+        agendada, ou em "Limpar o banco agora", em processo à parte; nunca dentro de um pedido da tela. 0.7.58: precisa do dobro do
+        tamanho do banco livre no disco; sem isso, não começa e devolve False."""
+        self.con.commit()
+        if self.caminho and not all(_cabe(p, self.tamanho() * 2) for p in (os.path.dirname(self.caminho), tempfile.gettempdir())):
+            return False
         self.con.execute("VACUUM")
+        return True
 
     def todos_leads(self, vara=None, desde=None, desde_diario=None, processos=None, por_indice=None):
         """0.7.48: `processos` (lista de números) traz só esses, sem varrer o banco inteiro (pedido da área logada)."""

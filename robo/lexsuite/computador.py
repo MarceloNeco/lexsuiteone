@@ -167,3 +167,24 @@ def para_tela(info, lang="pt"):
     return {"identificado": bool(info.get("identificado")), "lido_em": info.get("lido_em", ""),
             "antivirus": info.get("antivirus") or [], "firewall": info.get("firewall") or [],
             "principal": nome, "link": link(nome, lang), "link_en": link(nome, "en")}
+
+
+def programa(caminho_db):
+    """0.7.58: versões e modo do banco, para o suporte ("Sobre este computador" e o relatório de diagnóstico). Nada de conteúdo."""
+    import os
+    import platform
+    import sqlite3
+    import sys
+    if os.name == "nt":
+        v = sys.getwindowsversion()
+        sistema = f"Windows {v.major}.{v.minor}.{v.build}"
+    else:
+        sistema = f"{platform.system()} {platform.release()}"
+    modo, tam = "", 0
+    try:
+        with open(caminho_db, "rb") as f:  # o byte 18 do arquivo diz o modo (1 comum, 2 WAL), sem abrir o banco
+            cab = f.read(20)
+        modo, tam = ("wal" if len(cab) > 18 and cab[18] == 2 else "comum"), os.path.getsize(caminho_db)
+    except OSError:
+        pass
+    return {"sqlite": sqlite3.sqlite_version, "python": sys.version.split()[0], "sistema": sistema, "banco_modo": modo, "banco_bytes": tam}

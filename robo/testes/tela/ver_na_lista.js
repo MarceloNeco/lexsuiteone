@@ -7,7 +7,7 @@ const porta = process.env.PORTA || '8781';
   for (const tipo of ['pizza', 'barras']) {
     const p = await b.newPage({ viewport: { width: 1366, height: 900 } }); p.on('pageerror', e => erros.push(String(e)));
     await p.addInitScript((tp) => { try { localStorage.setItem('lexsuite:graf-tipo', tp); localStorage.setItem('lexsuite:emp-top', '5'); } catch (e) {} }, tipo);
-    await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1500); await p.click('.dgo-aone-x').catch(() => {});
+    await p.goto('http://127.0.0.1:' + porta + '/'); await p.waitForTimeout(1500); await p.click('.dgo-aone-x', { timeout: 2500 }).catch(() => {});
     await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); });
     const n = await p.evaluate(() => { document.getElementById('v-painel').click(); return document.querySelectorAll('.grade-graf > .graf').length; });
     for (let i = 0; i < n; i++) {
