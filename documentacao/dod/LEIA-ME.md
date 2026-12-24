@@ -16,11 +16,11 @@ Copie o bloco abaixo para `documentacao/dod/<versão>.md`. Em cada ponto, escrev
 caminho de menu que mudou ou passo do tour apontando para o vazio é defeito.
 
 **Ponto 10 é a saída da bateria, não texto (decisão do dono, 24/Dez/2026).** Rode `python robo/testes/test_situacoes_ruins.py` e cole a
-linha final no ponto ("Ran 25 tests … OK (skipped=N)"). Cada "skipped" é um defeito que já está no ar, listado em `robo/PENDENCIAS.md`: versão
+linha final no ponto, como sai ("Ran 29 tests in 65.830s OK (skipped=7)"); rodar só uma parte não vale. Cada "skipped" é um defeito que já está no ar, listado em `robo/PENDENCIAS.md`: versão
 nova não sai com marca nova. À mão, só o que a bateria não cobre, com as palavras "não coberto pela bateria:" e o que foi ou não foi
 rodado (Windows, antivírus, CNJ de verdade, volume). O `test_dod.py` confere a saída colada a partir da primeira versão depois da 0.7.60.
-Os números citados no manual, na ajuda e nas Novidades (pontos 1 a 4 e 6) são conferidos por `robo/testes/test_numeros_do_texto.py`; frase sem
-número continua sendo lida contra o código.
+Os números do manual, da ajuda do AssistONE e das Novidades são conferidos por `robo/testes/test_numeros_do_texto.py`. Ele não lê o LEIA-ME, o
+site, os e-mails nem as mensagens de erro, e não confere frase sem número: isso continua sendo lido contra o código (pontos 1 a 6 e 8).
 
 ## Os 13 pontos
 

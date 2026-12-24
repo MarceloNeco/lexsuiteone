@@ -31,12 +31,13 @@ class Momento(_Momento):
         return agora.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=-3))).astimezone(tz) if tz else agora
 
 
-LIMITE = {"folga": None, "espera": None, "morrer": None, "gravacoes": 0}
+LIMITE = {"folga": None, "espera": None, "morrer": None, "falhar": None, "gravacoes": 0}
 _GRAVA = ("INSERT", "UPDATE", "DELETE", "REPLACE", "CREATE", "DROP", "ALTER", "COMMIT", "BEGIN IMMEDIATE", "VACUUM")
 
 
 class Conexao(sqlite3.Connection):
-    """Disco cheio (o arquivo só cresce `folga` páginas), espera curta pelo banco ocupado e morte do processo numa gravação escolhida."""
+    """Disco cheio (o arquivo só cresce `folga` páginas), espera curta pelo banco ocupado, morte do processo numa gravação escolhida e disco
+    que enche no meio de um lote (`falhar`: as linhas de `executemany` que ainda entram; a seguinte dá erro)."""
 
     def __init__(self, *a, **k):
         if LIMITE["espera"] is not None:
@@ -46,6 +47,16 @@ class Conexao(sqlite3.Connection):
             self.execute("PRAGMA max_page_count = %d" % (self.execute("PRAGMA page_count").fetchone()[0] + LIMITE["folga"]))
         if LIMITE["morrer"] is not None:
             self.set_trace_callback(_contar)
+
+    def executemany(self, sql, linhas):
+        if LIMITE["falhar"] is None:
+            return super().executemany(sql, linhas)
+        linhas = list(linhas)
+        cabem, LIMITE["falhar"] = linhas[:LIMITE["falhar"]], max(0, LIMITE["falhar"] - len(linhas))
+        r = super().executemany(sql, cabem)
+        if len(cabem) < len(linhas):
+            raise sqlite3.OperationalError("database or disk is full")
+        return r
 
 
 def _contar(sql):
@@ -279,11 +290,15 @@ class Peca:
         for _ in range(50):
             try:
                 os.replace(self.db + ".novo", self.db)
-                self._acabou()  # sem isto, os totais guardados levam até 5 minutos (a Lista muda na hora)
                 return True
             except PermissionError:  # Windows: um pedido ainda está com o arquivo aberto
                 time.sleep(0.1)
         return False
+
+    def passar_5_minutos(self):
+        """Os totais da página ficam guardados por até 5 minutos; aqui, vencem já."""
+        self._acabou()
+        return True
 
     def _troca(self, inst, pasta):
         return {"compartilhar": {"pasta": pasta}, "radar": {"tribunais": list(TRIBS), "dias_na_pagina": 30}, "conta": {"instalacao": inst, "codigo": "LEX-AAAA-BBBB"},

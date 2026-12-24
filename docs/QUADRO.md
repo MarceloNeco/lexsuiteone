@@ -66,9 +66,10 @@ Arquitetura (pedido no quadro).
 
 ### Fazendo agora
 - 24/Dez: **bateria de situações ruins e teste dos números do texto FEITOS** (só testes e documentos; o programa não mudou, nada a publicar).
-  `robo/testes/test_situacoes_ruins.py` (25 testes, 52 s, na bateria de sempre), bancos fictícios da 0.7.56 à 0.7.60 em `robo/testes/bancos/`,
+  `robo/testes/test_situacoes_ruins.py` (29 testes, cerca de 1 min, na bateria de sempre), bancos fictícios da 0.7.56 à 0.7.60 em `robo/testes/bancos/`,
   `robo/testes/test_numeros_do_texto.py`; o ponto 10 da folha é a saída da bateria, conferida pelo `test_dod.py`. Prova de que pega: o código
-  recusado da 0.7.60 (`f2708f8`) falha no disco cheio. **Achados ainda no ar na 0.7.60**, para a próxima versão, em `robo/PENDENCIAS.md`: disco
+  recusado da 0.7.60 (`f2708f8`) falha no disco cheio, e seis estragos feitos de propósito no programa são todos acusados (na primeira revisão,
+  quatro passavam; corrigido). **Achados ainda no ar na 0.7.60**, para a próxima versão, em `robo/PENDENCIAS.md`: disco
   cheio ao marcar (a tela não diz o motivo), Histórico de leituras e andamento das estatísticas vazios com o banco ocupado, e quatro cortes
   sem aviso. Nenhuma versão perdeu processo, situação ou contato. **Não rodou em Windows.** RootifyONE: nada a fazer; ArchONE: padrão "banco
   fictício de cada versão publicada e a versão antiga rodando como resposta certa"; EaglePlanONE: bateria de situações ruins concluída.

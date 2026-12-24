@@ -3,7 +3,7 @@
 Um arquivo por versão publicada (`radar-<versão>-ficticio.gz`), com 400 processos **fictícios** gravados pela própria versão. Servem à
 bateria de situações ruins (`robo/testes/test_situacoes_ruins.py`). A pasta é da Produto.
 
-**Ao começar uma versão nova**, gere e guarde o banco da última publicada (usa o pacote de `releases/`, o mesmo que o escritório instalou):
+**Ao começar uma versão nova** (o teste `BancosGuardados` cobra assim que o número da versão sobe), gere e guarde o banco da última publicada (usa o pacote de `releases/`, o mesmo que o escritório instalou):
 
     python robo/testes/bancos/gerar.py 0.7.60
 

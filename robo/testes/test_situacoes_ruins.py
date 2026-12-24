@@ -171,6 +171,15 @@ def defeito_no_ar(trecho, oque):
     return marcar
 
 
+LOTE = 200  # processos que uma leitura grava de cada vez (`banco.LOTE_GRAVACAO`)
+CHEGARAM = "SELECT count(*) FROM leads WHERE processo >= '0009001'"
+
+
+def lote_partido(chegaram, total):
+    """A leitura parou: no banco só pode haver lotes inteiros (ou tudo). Até a 0.7.57 a leitura gravava um processo por vez."""
+    return [] if _ordem(_versao_do_alvo()) < _ordem("0.7.58") or chegaram == total or chegaram % LOTE == 0 else [f"lote gravado pela metade: {chegaram} processos de {total}"]
+
+
 class Bateria(unittest.TestCase):
     maxDiff = 3000
 
@@ -179,6 +188,14 @@ class Bateria(unittest.TestCase):
         for item, ruins in em_paralelo(tarefa, itens):
             with self.subTest(item):
                 self.assertEqual(ruins, [])
+
+
+class BancosGuardados(unittest.TestCase):
+    def test_ha_um_banco_para_cada_versao_publicada(self):
+        """Ao começar uma versão, o banco da última publicada entra na pasta (`python robo/testes/bancos/gerar.py <versão>`)."""
+        publicadas = {re.search(r"RADAR-([\d.]+)\.zip$", a).group(1) for a in glob.glob(os.path.join(gerar.RAIZ, "releases", "LexSuiteONE-RADAR-[0-9]*.zip"))}
+        faltam = [v for v in publicadas if _ordem("0.7.56") <= _ordem(v) < _ordem(_versao_do_alvo()) and v not in BANCOS]
+        self.assertEqual(sorted(faltam), [])
 
 
 class MesmaListaAntesEDepois(Bateria):
@@ -222,17 +239,40 @@ class DiscoCheio(Bateria):
         return tabelas(pasta)
 
     def test_no_meio_da_leitura_nada_fica_pela_metade_e_a_seguinte_completa(self):
-        def tarefa(v):
+        def tarefa(item):
+            v, folga = item
             pasta, certa = pasta_com(v), pasta_com(v)
             rodar(alvo(), pasta, ["foto"])
             esperado = rodar(alvo(), certa, ["foto"], ["ler", NOVOS, 900], ["foto"])[2]
-            cheia, durante, _x, seguinte, depois = rodar(alvo(), pasta, ["limite", {"folga": 40}], ["ler", NOVOS, 900], ["foto"], ["limite", {"folga": None}],
-                                                         ["ler", NOVOS, 900], ["foto"])[1:]
+            cheia, [[n]], durante, _x, seguinte, depois = rodar(alvo(), pasta, ["limite", {"folga": folga}], ["ler", NOVOS, 900], ["sql", CHEGARAM], ["foto"],
+                                                                ["limite", {"folga": None}], ["ler", NOVOS, 900], ["foto"])[1:]
             ruins = [] if cheia != "ok" else ["a leitura disse que deu certo com o disco cheio"]
+            ruins += lote_partido(n, 900)
             ruins += [f"com o disco cheio, a tela não respondeu: {durante['erro']}"] if durante.get("erro") else []
             ruins += [] if seguinte == "ok" else [f"a leitura seguinte: {seguinte}"]
             return ruins + diferencas(esperado, depois, True) + ([] if integro(pasta) == "ok" else ["banco com defeito"])
-        self.conferir(tarefa, [min(BANCOS, key=_ordem), ULTIMO])
+        self.conferir(tarefa, [(min(BANCOS, key=_ordem), 40), (ULTIMO, 40), (ULTIMO, 90)])
+
+    def test_marcar_muitos_para_num_lote_inteiro_e_diz_quantos(self):
+        """1.200 processos, em lotes de 500: com o disco enchendo no meio de um lote, o que ficou marcado é o que o programa disse."""
+        muitos = [f"{k:07d}-11.2026.5.02.0001" for k in range(NOVOS, NOVOS + 1200)]
+        corpo, contar = {"processos": muitos, "situacao": "arquivado", "motivo": "x" * 200}, ["sql", "SELECT count(*) FROM leads WHERE status = 'arquivado' AND processo >= '0009001'"]
+        modelo = pasta_com(ULTIMO)
+        rodar(alvo(), modelo, ["ler", NOVOS, 1200], ["foto"])
+        [[tem]] = rodar(alvo(), modelo, ["sql", CHEGARAM])[0]
+        self.assertEqual(tem, 1200)
+
+        def tarefa(entram):
+            pasta = pasta_com()
+            shutil.copy(os.path.join(modelo, "lexsuite.db"), pasta)
+            (st, r), [[n]], _x, (st2, r2), [[fim]] = rodar(alvo(), pasta, ["foto"], ["limite", {"falhar": entram}], ["pedir", "POST", "/situacao", corpo], contar,
+                                                           ["limite", {"falhar": None}], ["pedir", "POST", "/situacao", corpo], contar)[2:]
+            disse = r.get("quantos", 0) if st == 200 and isinstance(r, dict) else 0
+            ruins = [] if n == disse and n % 500 == 0 else [f"marcados {n}, e o programa disse {disse}"]
+            return n, ruins + ([] if st2 == 200 and r2.get("ok") and fim == 1200 else [f"com espaço de novo: {fim} marcados, {str(r2)[:120]}"])
+        casos = em_paralelo(tarefa, (1, 300, 700, 1300, 1700, 2100))
+        self.assertEqual([(f, ruins) for f, (_n, ruins) in casos if ruins], [])
+        self.assertEqual({n for _f, (n, _r) in casos}, {0, 500, 1000}, "o cenário não parou em pontos diferentes")
 
     GRAVACOES = (("marcar", "/situacao", {"processos": [MARCADO], "situacao": "em_contato"}),
                  ("marcar muitos", "/situacao", {"processos": [f"{k:07d}-11.2026.5.02.0001" for k in range(200, 400)], "situacao": "arquivado", "motivo": "x" * 60}),
@@ -269,6 +309,7 @@ class BancoOcupado(Bateria):
 
     ROTAS = ("/dados?dias=30", "/dados?dias=30&visao=arquivo", "/dados?dias=30&visao=arquivo&q=bebidas", "/ficha?processo=" + MARCADO, "/armazenamento",
              "/diagnostico/cnj", "/estimativa?tribunais=TRT2&periodo=ultimo_util", "/historico", "/estatisticas")
+    DESDE = {"/ficha": "0.7.60", "/estimativa": "0.7.57", "/armazenamento": "0.7.58", "/diagnostico/cnj": "0.7.58"}  # rota que versões mais velhas não tinham
     # achados desta bateria em versões já publicadas, para corrigir na próxima (cada um tem o seu teste marcado abaixo)
     CONHECIDOS = ("/historico", "/estatisticas")
 
@@ -283,8 +324,10 @@ class BancoOcupado(Bateria):
             con.close()
         ruins = []
         for r, (sl, livre), (st, preso) in zip(rotas, livres, presos):
-            if sl == 404:
-                continue  # rota que a versão ainda não tinha
+            if sl != 200:
+                if sl != 404 or _ordem(_versao_do_alvo()) >= _ordem(self.DESDE.get(r.split("?")[0], "0.0.0")):
+                    ruins.append(f"{r}: com o banco livre, [{sl}] {str(livre)[:120]}")
+                continue
             disse = st == 503 and isinstance(preso, dict) and preso.get("ocupado") and preso.get("motivo")
             if not disse and not (st == 200 and self._util(preso) == self._util(livre)):
                 ruins.append(f"{r}: [{st}] {str(preso)[:120]}")
@@ -337,8 +380,9 @@ class QuedaNoMeio(Bateria):
             pasta = pasta_com(v)
             codigo, r, _e = gerar.rodar(alvo(), pasta, [["limite", {"morrer": ponto}]] + passos)
             if codigo != 9:
-                return [f"não morreu na gravação {ponto} de {n} (código {codigo})"] if ponto < n * 0.8 else []  # o fim varia com a hora
+                return [f"não morreu na gravação {ponto} de {n} (código {codigo})"]
             ruins = [] if integro(pasta) == "ok" else ["banco com defeito depois da queda"]
+            ruins += lote_partido(rodar(alvo(), pasta, ["sql", CHEGARAM])[0][0][0], 450)
             logo, *_, depois = rodar(alvo(), pasta, ["foto"], *passos, ["foto"])
             ruins += [f"logo depois da queda, a tela não respondeu: {logo['erro']}"] if logo.get("erro") else []
             return ruins + [f"morto na gravação {ponto} de {n}: {x}" for x in diferencas(certa, depois, True)]
@@ -369,11 +413,31 @@ class BancoRestaurado(Bateria):
     def test_com_a_tela_aberta_vale_o_banco_restaurado(self):
         def tarefa(v):
             pasta, guardado = pasta_com(ULTIMO), os.path.join(pasta_com(v), "lexsuite.db")
-            usado, trocou, volta = rodar(alvo(), pasta, ["ler", NOVOS, 5], ["foto"], ["por_banco", guardado], ["foto"])[1:]
+            usado, trocou, logo, _x, volta = rodar(alvo(), pasta, ["ler", NOVOS, 5], ["foto"], ["por_banco", guardado], ["foto"], ["passar_5_minutos"], ["foto"])[1:]
             if not trocou:
                 return ["o Windows não deixou trocar o arquivo com a tela aberta"]
-            return diferencas(foto_da_epoca(v), volta) + ([] if len(usado["arquivo"]) == len(volta["arquivo"]) + 5 else ["o cenário não exercita a troca"])
+            na_hora = [x for x in diferencas(foto_da_epoca(v), logo) if not x.startswith("página de")]  # os totais levam até 5 minutos; a Lista, não
+            return na_hora + diferencas(foto_da_epoca(v), volta) + ([] if len(usado["arquivo"]) == len(volta["arquivo"]) + 5 else ["o cenário não exercita a troca"])
         self.conferir(tarefa, BANCOS)
+
+    def test_banco_apagado_o_programa_cria_outro_e_segue_trocando(self):
+        """O banco de A some (reinstalou, apagou a pasta): a tela abre vazia, recebe o que os outros têm, e o que A ler depois chega a eles."""
+        comum, a, b = tempfile.mkdtemp(dir=BASE.name), pasta_com(ULTIMO), pasta_com()
+        ia, ib = "aaaa1111aaaa1111", "bbbb2222bbbb2222"
+        rodar(alvo(), a, ["ler", NOVOS, 5], ["exportar", ia, comum])
+        rodar(alvo(), b, ["juntar", ib, comum], ["ler", NOVOS + 50, 5], ["exportar", ib, comum])
+        for arq in glob.glob(os.path.join(a, "lexsuite.db*")):
+            os.remove(arq)
+        vazia, _j, cheia = rodar(alvo(), a, ["foto"], ["juntar", ia, comum], ["foto"])
+        self.assertEqual((vazia.get("erro"), vazia["arquivo_total"]), (None, 0))
+        self.assertIsNone(cheia.get("erro"))
+        rodar(alvo(), a, ["ler", NOVOS + 100, 5], ["exportar", ia, comum])
+        rodar(alvo(), b, ["juntar", ib, comum])
+        tem_a, tem_b = ({p for p, in rodar(alvo(), x, ["sql", "SELECT processo FROM leads"])[0]} for x in (a, b))
+        faltam = lambda tem, inicio: [k for k in range(inicio, inicio + 5) if f"{k:07d}-11.2026.5.02.0001" not in tem]  # noqa: E731
+        self.assertEqual(faltam(tem_a, NOVOS + 50), [], "o que B tinha não chegou ao banco novo de A")
+        self.assertEqual(faltam(tem_b, NOVOS + 100), [], "o que A leu com o banco novo não chegou a B")
+        self.assertEqual((integro(a), integro(b)), ("ok", "ok"))
 
     def test_o_que_foi_feito_depois_da_copia_chega_aos_outros(self):
         """Computador A: guarda o banco, trabalha, manda para a pasta; volta o banco guardado, trabalha de novo e manda. B recebe tudo."""
@@ -499,6 +563,12 @@ class DuasCoisasAoMesmoTempo(Bateria):
 
 class NenhumTetoCortaCalado(Bateria):
     """Pedido da Arquitetura (24/Dez): acima do teto, o programa faz tudo ou diz o número. Cortes antigos, de antes da 0.7.60."""
+
+    def test_poucas_situacoes_do_navegador_entram(self):
+        pasta = pasta_com(ULTIMO)
+        (st, r), linhas = rodar(alvo(), pasta, ["pedir", "POST", "/migrar-situacoes", {"itens": {MARCADO: "em_contato"}}],
+                                ["sql", "SELECT status FROM leads WHERE processo = ?", MARCADO])
+        self.assertEqual((st, r.get("levados"), linhas), (200, 1, [["em_contato"]]))
 
     @defeito_no_ar("'levados': 0", "acima de 20.000 situações trazidas do navegador, o resto fica de fora sem aviso")
     def test_situacoes_guardadas_no_navegador(self):

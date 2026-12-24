@@ -3,8 +3,9 @@
 Cada linha de `TABELA` diz: o que é, o valor tirado DO CÓDIGO, e as frases (com `N` no lugar do número) em que o manual e a tela o citam.
 - a frase tem de existir: texto reescrito sem atualizar a tabela falha;
 - todo número achado na frase tem de ser o do código;
-- número com unidade no manual, ou nas Novidades da versão, que não está na tabela nem em `SEM_CONSTANTE` falha: é número novo, sem conferência.
-O teste confere números; frase sem número (promessa de comportamento) continua com quem revisa."""
+- número com unidade no manual, na ajuda da tela ou nas Novidades da versão, que não está na tabela nem em `SEM_CONSTANTE` falha: é número novo, sem conferência.
+O teste confere números do manual, da ajuda e das Novidades. Não lê o LEIA-ME, o site nem as mensagens de erro do programa, e frase sem número
+(promessa de comportamento) continua com quem revisa."""
 
 import html
 import os
@@ -15,7 +16,7 @@ import unittest
 _ROBO_ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROBO_)
 
-from lexsuite import VERSAO, agendar, app, armazenamento, banco, conta, contatos, cnpj, monitor, preferencias, radar  # noqa: E402
+from lexsuite import VERSAO, agendar, app, armazenamento, banco, conta, contatos, cnpj, monitor, preferencias, radar, tribunais  # noqa: E402
 
 N = r"(\d+(?:\.\d{3})*(?: mil| thousand)?)"
 
@@ -42,7 +43,14 @@ def codigo(texto, padrao):
     return achados.pop()
 
 
-_APP, _MONITOR, _RADAR = _ler("lexsuite", "app.py"), _ler("lexsuite", "monitor.py"), _ler("lexsuite", "radar.py")
+def opcoes(padrao):
+    """As opções de uma lista da tela ([30, 90, 180, 365]); se a lista aparece mais de uma vez, têm de ser iguais."""
+    achadas = {tuple(int(x) for x in m.split(",")) for m in re.findall(padrao, TELA)}
+    assert len(achadas) == 1, f"o código mudou: {padrao} achou {achadas}"
+    return list(achadas.pop())
+
+
+_APP, _MONITOR = _ler("lexsuite", "app.py"), _ler("lexsuite", "monitor.py")
 _FILA = radar.REGRAS_DA_FILA
 RESUMIR, APAGAR = radar.prazos_limpeza({})
 _MENOR, _MAIOR = radar.prazos_limpeza({"resumir_meses": 1, "apagar_meses": 1}), radar.prazos_limpeza({"resumir_meses": 9999, "apagar_meses": 9999})
@@ -63,6 +71,15 @@ TABELA = [
     ("processo novo", [preferencias.PADRAO["dias_processo_novo"]], ["o processo ajuizado há até N dias"], ["ajuizado há até N dias", "filed up to N days ago"]),
     ("anteriores da empresa", [radar.ALCANCES["hibrido"][1], round(radar.ALCANCES["hibrido"][0] / 30.5)], ["até N dos últimos N meses \\(padrão\\)"],
      ["padrão: até N dos últimos N meses", "até N processos dos últimos N meses", "up to N from the last N months", "up to N cases from the last N months"]),
+    ("anteriores: as outras opções", [radar.ALCANCES["30d"][0], round(radar.ALCANCES["6m"][0] / 30.5), round(radar.ALCANCES["12m"][0] / 30.5), radar.ALCANCES["10"][1],
+                                      radar.ALCANCES["50"][1]], ["últimos N dias, N ou N meses, os últimos N ou N processos, ou todos"], []),
+    ("período da Lista (o 1 é o último dia útil)", opcoes(r"\[([\d, ]+)\]\.forEach\(function \(d\) \{\s*var o = el\(\"option\", null, t\(\"data_op\"")[1:],
+     ["dos últimos N, N, N, N, N ou N dias"], []),
+    ("período da Lista: os que desligam o Último mês", opcoes(r"\[([\d, ]+)\]\.forEach\(function \(d\) \{\s*var o = el\(\"option\", null, t\(\"data_op\"")[-2:],
+     ["Escolher N ou N dias em"], []),
+    ("copiar o contato", opcoes(r"\[([\d, ]+)\]\.forEach\(function \(d\) \{ var o = el\(\"option\", null, t\(\"cc_dias\"") + [codigo(TELA, r't\("cc_dias".*?sel\.value = "(\d+)"')],
+     ["escolha N, N, N ou N dias; padrão N"], []),
+    ("tribunais do trabalho", [len(tribunais.TRTS)], ["Os N TRTs já vêm", "Lê \\d+ de N tribunais", "\\(\\d+ de N tribunais\\)"], []),
     ("blocos recolhidos", [codigo(TELA, r"recolher_ = lista_g\.length > (\d+)"), codigo(TELA, r"recolher_ \|\| g\.itens\.length > (\d+)")],
      ["com mais de N empresas, ou mais de N processos no bloco"], []),
     ("filtro do primeiro acesso com muitos tribunais", [codigo(TELA, r"var trib_ = esc_\.length > (\d+)")], ["se ele lê mais de N tribunais"], []),
@@ -100,14 +117,16 @@ SEM_CONSTANTE = {
     "horário ou prazo do CNJ, não do programa": ["só é liberado às 3h", "entre meia-noite e 3h", "volta das 19h"],
     "medida ou estimativa, dita como tal": ["leva de 30 a 60 minutos", "12 meses com 3 tribunais são cerca de 760 Diários", "de 20 a 40 minutos", "uns 10 minutos depois da hora"],
     "regra que roda na nuvem da SolverONE, fora deste programa": ["fora por mais de 4 horas em dia útil"],
-    "exemplo de tela ou opção escolhida pela pessoa": ["Últimos 7 dias", "prazos de 7 e 24 meses", "\\(7 dias\\)", "3, 7, 15, 30, 60 ou 90 dias", "30, 90, 180 ou 365 dias", "Escolher 60 ou 90 dias",
-                                                    "Lê 2 de 24 tribunais", "23 de 24 tribunais", "até 90 dias, até 12 meses", "últimos 30 dias, 6 ou 12 meses, os últimos 10 ou 50 processos",
+    "exemplo de tela ou opção escolhida pela pessoa": ["Últimos 7 dias", "prazos de 7 e 24 meses", "\\(7 dias\\)",
+                                                    "até 90 dias, até 12 meses",
                                                     "Leitura longa \\(4 dias úteis", "com 0 processos", "Preparando a lista… 40 %"],
     "não é quantidade": ["a etapa \\(1 Diários", "A 100%: o RADAR"],
     "o mesmo período do interruptor \"Último mês\"": ["só os processos dos últimos 30 dias"],
     "quantidades mandadas à SolverONE": ["por dia nos últimos 31 dias"],
     "site": ["pacote completo \\(11 MB\\)"],
 }
+# As frases com número das Novidades de cada versão, com o valor que a versão tem no código. Versão nova: escreva a dela e tire a anterior.
+NOVIDADES = {"0.7.60": [([radar.ARQUIVO_POR_VEZ], ["Arquivo em blocos de N processos", "Archive in blocks of N cases"])]}
 SEM_CONSTANTE_NA_AJUDA = ["só os últimos 30 dias", "last 30 days only", "últimos 7 dias", "last 7 days"]  # opções escolhidas pela pessoa
 COM_UNIDADE = re.compile(r"\d[\d.]*(?: mil)?(?: a \d+| ou \d+)? ?(?:%|h\b|(?:mil|processos|letras|dias|meses|minutos|segundos|horas|GB|MB|pedidos|linhas|tribunais|cópias|Diários|vezes|empresas"
                          r"|thousand|cases|letters|days|months|minutes|seconds|hours|requests|lines|courts|copies|times)\b)")
@@ -152,8 +171,15 @@ class NumerosDoTexto(unittest.TestCase):
 
     def test_novidades_da_versao(self):
         bloco = re.search(r'"' + re.escape(VERSAO) + r'": \{(.*?)\n    \}', TELA, re.S).group(1)
-        do_programa = {v for _n, valores, _m, _t in TABELA for v in valores}
-        self.assertEqual([m.group(0) for m in COM_UNIDADE.finditer(bloco) if valor(m.group(0)) not in do_programa], [])
+        cobertos = []
+        for valores, modelos in NOVIDADES.get(VERSAO, []):
+            for modelo in modelos:
+                achados = list(_frase(modelo).finditer(bloco))
+                self.assertTrue(achados, modelo)
+                for m in achados:
+                    self.assertEqual([valor(x) for x in m.groups()], valores, modelo)
+                    cobertos.append(m.span())
+        self.assertEqual([bloco[max(0, m.start() - 60):m.end() + 20] for m in COM_UNIDADE.finditer(bloco) if not any(a <= m.start() and m.end() <= b + 12 for a, b in cobertos)], [])
 
 
 if __name__ == "__main__":
