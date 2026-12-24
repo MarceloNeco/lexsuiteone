@@ -225,6 +225,9 @@ class NovoBuscaNoArquivo(Arquivo):
             self.assertGreater(len(partes), 3)
             self.assertEqual((len(achou), set(achou), total), (len(esperado), esperado, len(esperado)), (alvo, na_parte))
 
+    def test_a_ordem_da_varredura_e_coluna_do_banco(self):  # nota do revisor: sem coluna própria, a compactação poderia renumerar
+        self.assertIn("n", [r[1] for r in self.b.con.execute("PRAGMA table_info(busca)") if r[5]])
+
     def test_regra_nova_refaz_tudo_e_obedece_ao_interromper(self):
         self.preencher()
         with mock.patch.object(bd, "REGRA_DA_BUSCA", 2):

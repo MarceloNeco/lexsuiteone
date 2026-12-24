@@ -84,6 +84,12 @@ PREPARO_DE_NOVO_S = 1800
 PREPARO_OCUPADO_S = 30  # o banco só estava ocupado (a leitura gravando): tenta logo
 _TRAVA_PREPARO = threading.Lock()
 FILTRO_POR_DATA = True  # 0.7.56 (parte C): o período pela coluna data, com índice; False volta ao filtro antigo (CASE)
+# 0.7.60: o que muda num processo apaga a linha pronta dele; contato novo também deixa o texto da busca por refazer
+_VELHA, _POR_REFAZER = "DELETE FROM linhas WHERE processo = ", "UPDATE busca SET texto = NULL WHERE processo = "
+_GATILHOS_DA_LISTA = "".join(
+    f"CREATE TRIGGER IF NOT EXISTS {nome}_{t}_{g.lower()} AFTER {g} ON {t} BEGIN {comando}{'old' if g == 'DELETE' else 'new'}.processo; END;\n"
+    for nome, comando, tabelas in (("linhas", _VELHA, ("leads", "contatos", "area_logada")), ("busca", _POR_REFAZER, ("contatos",)))
+    for t in tabelas for g in ("INSERT", "UPDATE", "DELETE"))
 FAIXA_DA_BUSCA = 100000  # 0.7.60: quantos textos a busca do Arquivo lê de cada vez
 REGRA_DA_BUSCA = 1  # 0.7.60: aumente quando mudar `radar.texto_de_busca` (ou o que ele lê): os textos guardados são refeitos
 LOTE_GRAVACAO = 200  # 0.7.58: processos por gravação (leitura e limpeza); cada gravação dura poucos milésimos de segundo
@@ -308,7 +314,7 @@ class Banco:
             CREATE INDEX IF NOT EXISTS linhas_dia ON linhas (dia);
             -- 0.7.60 (Arquivo): só o texto em que a busca procura, de todos os processos. `texto` NULL = a refazer; '' = fora do Arquivo.
             -- Um registro por processo, sempre: a contagem igual à de `leads` diz que está completa. Também NUNCA apagar a tabela
-            CREATE TABLE IF NOT EXISTS busca (processo TEXT PRIMARY KEY, quando TEXT, texto TEXT);
+            CREATE TABLE IF NOT EXISTS busca (n INTEGER PRIMARY KEY, processo TEXT NOT NULL UNIQUE, quando TEXT, texto TEXT);
             CREATE INDEX IF NOT EXISTS busca_falta ON busca (processo) WHERE texto IS NULL;
             CREATE TABLE IF NOT EXISTS busca_regra (regra INTEGER);
             CREATE TRIGGER IF NOT EXISTS busca_leads_insert AFTER INSERT ON leads BEGIN
@@ -320,12 +326,8 @@ class Banco:
                 DELETE FROM busca WHERE old.processo <> new.processo AND processo = old.processo; END;
             CREATE TRIGGER IF NOT EXISTS busca_leads_delete AFTER DELETE ON leads BEGIN
                 DELETE FROM busca WHERE processo = old.processo; END;
-        """ + "".join(f"""CREATE TRIGGER IF NOT EXISTS busca_contatos_{g.lower()} AFTER {g} ON contatos BEGIN
-            UPDATE busca SET texto = NULL WHERE processo = {"old" if g == "DELETE" else "new"}.processo; END;
-        """ for g in ("INSERT", "UPDATE", "DELETE")) + """
-        """ + "".join(f"""CREATE TRIGGER IF NOT EXISTS linhas_{t}_{g.lower()} AFTER {g} ON {t} BEGIN
-            DELETE FROM linhas WHERE processo = {"old" if g == "DELETE" else "new"}.processo; END;
-        """ for t in ("leads", "contatos", "area_logada") for g in ("INSERT", "UPDATE", "DELETE")))
+        """)
+        self.con.executescript(_GATILHOS_DA_LISTA)
         colunas = {r[1] for r in self.con.execute("PRAGMA table_info(leads)")}
         for nome, tipo in (("frente", "TEXT DEFAULT ''"), ("motivo", "TEXT DEFAULT ''"), ("status_em", "TEXT DEFAULT ''"),
                            ("bruto_limpo", "INTEGER DEFAULT 0"), ("data", "TEXT DEFAULT ''"), ("porte", "TEXT DEFAULT ''"),
@@ -1426,7 +1428,7 @@ class Banco:
         linhas.sort(key=lambda x: (x[1] is not None, x[1] or ""), reverse=True)
         return [(x[2], x[2:] if x[3] == VERSAO and x[i_linha] is not None else None) for x in linhas]
 
-    _SQL_ARQUIVO = ("SELECT l.rowid, l.primeira_vez, l.processo, " + ", ".join("n." + c for c in _COLUNAS_LINHA.split(", ")[1:]) +
+    _SQL_ARQUIVO = ("SELECT l.rowid, l.primeira_vez, l.processo, " + ", ".join("n." + c for c in _COLUNAS_LINHA.split(", ")[1:]) +  # nosec B608 - colunas fixas
                     " FROM leads l LEFT JOIN linhas n ON n.processo = l.processo WHERE coalesce(l.fora_criterio, 0) = 0 AND ")
 
     @staticmethod
@@ -1464,7 +1466,11 @@ class Banco:
 
     def total_do_arquivo(self):
         """Quantos processos o Arquivo mostra. Com os textos completos, sem os que ele esconde; antes disso, todos os guardados."""
-        return self.con.execute("SELECT count(*) FROM " + ("busca WHERE texto IS NULL OR texto <> ''" if self.busca_completa() else "leads")).fetchone()[0]  # nosec B608 - textos fixos
+        if not self.busca_completa():
+            return self.con.execute("SELECT count(*) FROM leads").fetchone()[0]
+        ultimo = self.con.execute("SELECT max(n) FROM busca").fetchone()[0] or 0  # em partes, para não segurar quem grava
+        return sum(self.con.execute("SELECT count(*) FROM busca WHERE n > ? AND n <= ? AND (texto IS NULL OR texto <> '')", (i, i + FAIXA_DA_BUSCA)).fetchone()[0]
+                   for i in range(0, ultimo, FAIXA_DA_BUSCA))
 
     def _textos_a_refazer(self):
         return [r[0] for r in self.con.execute("SELECT processo FROM busca WHERE texto IS NULL")]
@@ -1481,7 +1487,7 @@ class Banco:
                 if parar and parar():
                     return 0
                 t0 = time.monotonic()
-                if self.con.execute("DELETE FROM busca WHERE rowid IN (SELECT rowid FROM busca LIMIT 2000)").rowcount <= 0:
+                if self.con.execute("DELETE FROM busca WHERE n IN (SELECT n FROM busca LIMIT 2000)").rowcount <= 0:
                     break
                 self.con.commit()
                 _respirar(t0)
@@ -1511,9 +1517,9 @@ class Banco:
             self._em_partes(faltam, montar, self._guardar_textos, 500)
         quando, proc = cursor or ("\uffff", "")
         achados, total = [], 0
-        ultimo = self.con.execute("SELECT max(rowid) FROM busca").fetchone()[0] or 0
+        ultimo = self.con.execute("SELECT max(n) FROM busca").fetchone()[0] or 0
         for i in range(0, ultimo, FAIXA_DA_BUSCA):
-            linhas = self.con.execute("WITH a AS (SELECT quando, processo FROM busca WHERE rowid > ? AND rowid <= ? AND instr(texto, ?) > 0) "
+            linhas = self.con.execute("WITH a AS (SELECT quando, processo FROM busca WHERE n > ? AND n <= ? AND instr(texto, ?) > 0) "
                                       "SELECT quando, processo, (SELECT count(*) FROM a) FROM a WHERE quando <= ? AND NOT (quando = ? AND processo <= ?) "
                                       "ORDER BY quando DESC, processo LIMIT ?", (i, i + FAIXA_DA_BUSCA, q, quando, quando, proc, limite + 1)).fetchall()
             total += linhas[0][2] if linhas else 0
