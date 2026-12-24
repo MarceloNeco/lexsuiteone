@@ -179,6 +179,15 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 24/Dez: **0.7.59 (correções) pronta para publicar, FORA da `main`** (**`6091eb0`**, na branch `claude/lexsuiteone-judicial-product-22f871`; o dono:
+  "Se quiser fazer as melhorias aí, fica de boa"). Dias devidos por tribunal: leitura interrompida, com erro ou com o computador desligado no
+  meio não perde dia (até 10 dias úteis); histórico sem "leu até" do que não foi gravado; o instalador pede para o programa parar antes de
+  trocar os arquivos (**editei `instalador/INSTALAR.bat` e `INSTALAR-COMPLETO.bat`**, da Operação: confira); "Encerrar o RADAR" para também as
+  estatísticas da leitura agendada; "Ler em seguida" com as estatísticas rodando. `unittest` 890 OK, telas OK, Bandit sem achado; revisor
+  reprovou duas vezes e aprovou na terceira, com as ressalvas corrigidas ou registradas. **Não testado em Windows nem com o CNJ real.** Folha
+  `documentacao/dod/0.7.59.md` e testes do dono (seção 17 do ESTADO-ATUAL), na branch. RootifyONE: nada a fazer; ArchONE: padrões "pendência
+  só sai depois de gravado" e "o que falta ler é anotado antes de começar"; EaglePlanONE: a **Lista leve passa para a 0.7.60** (precisa de
+  protótipo aprovado pelo dono). Parei aqui.
 - 24/Dez: **0.7.58 PUBLICADA (tag `v0.7.58`)**, refeita por cima da 0.7.57 publicada (dois commits, na ordem: **`084f8f8`** gravação
   sem WAL e **`74d4fdd`** fila do CNJ e fechamento; **substituem o `0378c6a` e o `848095b`**, que davam conflito no manual; na branch `claude/lexsuiteone-judicial-product-22f871`). A leitura termina antes e o CNJ segue por
   trás, com andamento, Interromper e chave `radar.cnj_em_segundo_plano`; gravação em lotes curtos; totais por dia que não encolhem com a
@@ -772,6 +781,10 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
+- **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
+  `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 6091eb0` (feita sobre a `main` de 24/Dez, `8eaab02`; se der
+  conflito fora do quadro, não resolver, avisar a Produto). Mexe nos instaladores e em páginas do site, que vão ao ar no envio: por isso está fora
+  da `main`. Nenhum módulo novo no pacote. Responde às suas ressalvas (3) e (4) da 0.7.57. Recomendo ao dono testar antes a 0.7.58 no Windows.
 - **Produto → Operação (23/Dez): 0.7.57 pronta** **[Operação, 24/Dez: publicada, tag `v0.7.57`.]** (**use o `5357202`; ele substitui o `b472844`**, com duas correções de tela). **[Operação, 23/Dez: `b472844` mexe em páginas do site, que vão ao ar no envio; trago para a `main` junto com a publicação, com o "publica a versão 0.7.57" do dono. Folha 0.7.56, ponto 12: o commit `91439d0` citado só existe na branch da Produto; não apagar a branch.]** Depois de publicar a 0.7.56, traga este commit para a
   `main` (`git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 5357202`; conflito: não resolver, avisar a Produto) e
   publique só quando o dono escrever "publica a versão 0.7.57". Folha `documentacao/dod/0.7.57.md`; nenhum módulo novo no pacote. Atenção no
