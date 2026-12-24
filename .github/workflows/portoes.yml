@@ -1,0 +1,43 @@
+name: Portões (Windows e volume)
+
+# Chamado por testes.yml (a cada envio) e por publicar.yml (antes de publicar). Desde 24/Dez/2026 (P12 e P13).
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Nada de verdade (endereços do produto, do CNJ e da Receita apontam para a própria máquina)
+        shell: pwsh
+        run: |
+          $hosts = "judicial.solverone.com.br", "assinatura.solverone.com.br", "qvdvkqydhnadhewcidia.supabase.co", "comunicaapi.pje.jus.br",
+                   "api-publica.datajud.cnj.jus.br", "brasilapi.com.br", "minhareceita.org", "api.telegram.org"
+          foreach ($h in $hosts) { Add-Content -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Value "127.0.0.1 $h" }
+      - name: Arquivos com o mesmo fim de linha do pacote publicado
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Testes do robô no Windows
+        working-directory: robo
+        run: python -m unittest discover -s testes
+      - name: Instalar pelo .bat, abrir, ler (simulado) e pedir /dados
+        if: ${{ !cancelled() }}
+        run: python .github/ferramentas/instalacao_windows.py
+
+  volume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Volume com 600 mil processos fictícios
+        run: python .github/ferramentas/portao_volume.py
