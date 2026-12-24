@@ -1,7 +1,7 @@
 # Folha de conferência da Definition of done (uma por versão)
 
 Decisão do dono (15/Nov/2026, "pode"): toda versão nova do RADAR JUDICIAL tem a sua folha `documentacao/dod/<versão>.md`,
-preenchida por quem prepara a versão (a Produto, em geral) **antes** de marcar "pronta para publicar". O teste
+preenchida por quem prepara a versão (a Produto, em geral) **antes** de marcar "pronta para conferir" (a Operação confere, e só depois o dono manda publicar). O teste
 `robo/testes/test_dod.py` falha se a versão do código (`robo/lexsuite/__init__.py`) não tiver folha, se faltar algum dos 13
 pontos ou se algum ficar em branco. O revisor e a Operação tratam folha incompleta como bloqueio.
 
@@ -14,6 +14,13 @@ Copie o bloco abaixo para `documentacao/dod/<versão>.md`. Em cada ponto, escrev
 
 "Existe" ou "está nos dois idiomas" não é conferir: conferir é ler contra o código. Texto que descreve o comportamento antigo,
 caminho de menu que mudou ou passo do tour apontando para o vazio é defeito.
+
+**Ponto 10 é a saída da bateria, não texto (decisão do dono, 24/Dez/2026).** Rode `python robo/testes/test_situacoes_ruins.py` e cole a
+linha final no ponto ("Ran 25 tests … OK (skipped=N)"). Cada "skipped" é um defeito que já está no ar, listado em `robo/PENDENCIAS.md`: versão
+nova não sai com marca nova. À mão, só o que a bateria não cobre, com as palavras "não coberto pela bateria:" e o que foi ou não foi
+rodado (Windows, antivírus, CNJ de verdade, volume). O `test_dod.py` confere a saída colada a partir da primeira versão depois da 0.7.60.
+Os números citados no manual, na ajuda e nas Novidades (pontos 1 a 4 e 6) são conferidos por `robo/testes/test_numeros_do_texto.py`; frase sem
+número continua sendo lida contra o código.
 
 ## Os 13 pontos
 
@@ -29,7 +36,7 @@ caminho de menu que mudou ou passo do tour apontando para o vazio é defeito.
 - **7. Termos e condições** (mudam só por necessidade jurídica real; PT e EN andam juntos): conferido: …
 - **8. E-mail de boas-vindas e comunicações** (`docs/email/`, avisos por e-mail, site): conferido: …
 - **9. RootifyONE, ArchONE e EaglePlanONE** (integração nova ou removida, recurso novo, item do roadmap): conferido: …
-- **10. Retrocompatibilidade** (atualização a partir da versão publicada, dados e configuração antigos): conferido: …
+- **10. Retrocompatibilidade** (a saída de `test_situacoes_ruins.py`, colada; e "não coberto pela bateria: …"): conferido: …
 - **11. Segurança e LGPD** (o que sai do computador, o que é guardado, por quanto tempo): conferido: …
 - **12. Qualidade verificável** (testes novos, `rodar_tudo.sh`, revisor): conferido: …
 - **13. Registro** (quadro, `ESTADO-ATUAL-RADAR.md`, `PENDENCIAS.md`, `LEIA-ME.md`, `ARQUITETURA.md`): conferido: …

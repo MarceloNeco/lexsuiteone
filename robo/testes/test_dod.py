@@ -39,7 +39,20 @@ def faltas(texto):
     return saida
 
 
+def falta_a_bateria(texto):
+    """Decisão do dono (24/Dez/2026): o ponto 10 é a saída da bateria de situações ruins, colada, e o que ela não cobre."""
+    linha = next((l for l in texto.splitlines() if l.startswith("- **10. ")), "")
+    return [x for x, tem in (("a saída da bateria (Ran N tests … OK)", re.search(r"Ran \d+ tests.*\bOK\b", linha)),
+                             ("o que ela não cobre", "não coberto pela bateria:" in linha.lower())) if not tem]
+
+
 class FolhaDaVersao(unittest.TestCase):
+    def test_o_ponto_10_e_a_saida_da_bateria(self):
+        self.assertEqual(falta_a_bateria("- **10. Retrocompatibilidade**: conferido: Ran 25 tests in 52 s, OK (skipped=7). Não coberto pela bateria: Windows."), [])
+        self.assertEqual(len(falta_a_bateria("- **10. Retrocompatibilidade**: conferido: o banco antigo abre sem problema.")), 2)
+        if tuple(int(x) for x in VERSAO.split(".")) > (0, 7, 60):
+            self.assertEqual(falta_a_bateria(ler_folha(VERSAO)), [])
+
     def test_a_versao_do_codigo_tem_folha(self):
         self.assertTrue(os.path.exists(os.path.join(PASTA, VERSAO + ".md")),
                         f"Falta documentacao/dod/{VERSAO}.md (modelo em documentacao/dod/LEIA-ME.md)")

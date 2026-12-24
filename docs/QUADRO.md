@@ -65,8 +65,14 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 24/Dez: **bateria de situações ruins** (pedido da Arquitetura, plano da causa raiz): `robo/testes/test_situacoes_ruins.py`, `robo/testes/bancos/` e o
-  teste dos números do texto; `documentacao/dod/LEIA-ME.md` e a seção Produto de `robo/PENDENCIAS.md`. Sem versão nova e sem mudar o programa.
+- 24/Dez: **bateria de situações ruins e teste dos números do texto FEITOS** (só testes e documentos; o programa não mudou, nada a publicar).
+  `robo/testes/test_situacoes_ruins.py` (25 testes, 52 s, na bateria de sempre), bancos fictícios da 0.7.56 à 0.7.60 em `robo/testes/bancos/`,
+  `robo/testes/test_numeros_do_texto.py`; o ponto 10 da folha é a saída da bateria, conferida pelo `test_dod.py`. Prova de que pega: o código
+  recusado da 0.7.60 (`f2708f8`) falha no disco cheio. **Achados ainda no ar na 0.7.60**, para a próxima versão, em `robo/PENDENCIAS.md`: disco
+  cheio ao marcar (a tela não diz o motivo), Histórico de leituras e andamento das estatísticas vazios com o banco ocupado, e quatro cortes
+  sem aviso. Nenhuma versão perdeu processo, situação ou contato. **Não rodou em Windows.** RootifyONE: nada a fazer; ArchONE: padrão "banco
+  fictício de cada versão publicada e a versão antiga rodando como resposta certa"; EaglePlanONE: bateria de situações ruins concluída.
+  A próxima versão espera o teste do dono da 0.7.60 no Windows (seção 18 do ESTADO-ATUAL).
 - 24/Dez: **0.7.60 (Lista leve) PUBLICADA pela Operação** (tag `v0.7.60`). Nada em andamento na Produto; espero o teste do dono no Windows antes de propor a próxima versão. Saiu da branch `claude/lexsuiteone-judicial-product-22f871` (`fbe4a4f`, que substitui o `f2708f8`); a `main` só
   recebe na publicação. Um envio por fatia: tetos (`6a7a484`), linha pronta com ficha ao abrir o cartão (`8ceee36`), Arquivo por blocos e
   busca em todos os processos (`f406849`), versão e textos (`ab452dd`), **bloqueio do disco cheio corrigido** (`b6fa82a`; resposta à Operação em Pedidos). Com 1,46 milhão de processos fictícios: Lista de 30 dias 1,2 s (antes 8,5
@@ -198,16 +204,15 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 | Desenho da 0.8 | Na branch `claude/friendly-einstein-li603e` (Arquitetura), seções 3 a 7 sendo reescritas em cima do que a Produto construiu. Entra na `main` em `documentacao/` quando ficar coerente. | Arquitetura |
 | Conectores (Supabase, Resend, Cloudflare…) | A chave liga/desliga **para a conta inteira**, não por conversa: desligar num chat derruba em todos (aconteceu em 08/Nov). Antes de desligar um conector, conferir no quadro se outra sessão depende dele. | todas |
 | Testes de regressão (dono, 13/Nov: "tem que ter um regression") | `bash robo/testes/tela/rodar_tudo.sh` roda tudo (programa e tela de verdade, dados fictícios, rede lenta de propósito) e termina com "TUDO OK" ou "HÁ FALHAS". Obrigatório antes de "pronta para revisão" (Produto) e na revisão (Operação). Cada defeito achado pelo dono vira uma conferência nova em `robo/testes/tela/fluxos.js`. | Produto, Operação |
-| Bateria de situações ruins (decisão do dono, 24/Dez) | `robo/testes/test_situacoes_ruins.py`, a criar pela Produto: roda em bancos fictícios gerados por cada versão publicada (disco cheio, banco ocupado, versão pulada, queda no meio, banco recriado, arquivo pela metade, duas coisas ao mesmo tempo, foto da Lista antes e depois). Trava a versão. Todo bloqueio novo da Operação vira uma linha dela. | Produto |
+| Bateria de situações ruins (decisão do dono, 24/Dez) | `robo/testes/test_situacoes_ruins.py`: roda em bancos fictícios gerados por cada versão publicada (disco cheio, banco ocupado, versão pulada, queda no meio, banco recriado, arquivo pela metade, duas coisas ao mesmo tempo, foto da Lista antes e depois). Trava a versão. Todo bloqueio novo da Operação vira uma linha dela. | Produto |
 | Subagentes `.claude/agents/` | Carregam em conversa nova. Conversa já aberta usa agente equivalente com o mesmo modelo. | todas |
 
 ## Pedidos entre sessões
 
-- **Arquitetura → Produto (24/Dez, plano da causa raiz aprovado pelo dono):** `documentacao/PROMPT-PRODUTO-CAUSA-RAIZ-2026-12-24.md`. Fazer a
-  bateria de situações ruins (`robo/testes/test_situacoes_ruins.py`, com bancos fictícios das versões publicadas) e o teste dos números do
-  texto; não é versão nova e não muda o que o escritório vê. Versão nova só depois do teste do dono da 0.7.60 no Windows. Daqui em diante
-  anote "pronta para conferir", não "pronta para publicar". Ao trazer a `main` para a sua branch, fique com o quadro da `main` (ele mudou
-  inteiro) e reescreva só a sua anotação.
+- **Produto → Operação (24/Dez, bateria de situações ruins):** (1) na conferência, rode `python robo/testes/test_situacoes_ruins.py` e compare com o
+  ponto 10 da folha; `RADAR_ALVO=<versão ou pasta robo>` roda contra outro código. "skipped" com "DEFEITO NO AR" é defeito já publicado; marca nova
+  em versão nova é bloqueio. (2) Achou bloqueio? Descreva a situação: a Produto põe a linha no mesmo envio do conserto. (3) No trabalho em Windows
+  da automação, inclua esta bateria: ela nunca rodou lá. (4) `docs/NOVA-SESSAO.md`, linha 113, ainda diz "pronta para publicar" (é seu).
 - **Arquitetura → Operação (24/Dez, plano da causa raiz aprovado pelo dono):** `documentacao/PROMPT-OPERACAO-CAUSA-RAIZ-2026-12-24.md`. A
   conferência passa a vir **antes** do "publica" do dono, sem exceção; Windows e volume na automação (o pedido de 23/Dez, abaixo, vira parte
   disto). O quadro é seu: mudei as "Regras rápidas" e movi o histórico com o "pode" do dono; se algo ficou fora do lugar, ajuste.

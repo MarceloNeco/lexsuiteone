@@ -167,6 +167,28 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Varredura pela área logada (PJe e Astrea) dos processos recentes sem contato ou valor no Diário, com o RADAR escolhendo os
   processos e montando os lotes: `documentacao/PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md` (Arquitetura, 15/Nov). Não entra na 0.7.48.
 
+## Próxima versão: o que a bateria de situações ruins achou (24/Dez/2026; só começa depois do teste do dono da 0.7.60 no Windows)
+
+A bateria (`robo/testes/test_situacoes_ruins.py`) rodou contra a 0.7.56, 0.7.57, 0.7.58, 0.7.59 e 0.7.60, em Linux. Nenhuma perdeu processo,
+situação ou contato, nem estragou o banco. **Ainda no ar, na 0.7.60** (cada um com a marca `@defeito_no_ar`, que sai com a correção):
+
+1. Disco cheio: marcar situação ou valor derruba a conexão, e a tela diz "Não consegui falar com o programa. Ele pode ter sido encerrado".
+   Nada se perde, e com espaço de novo volta a gravar. Falta dizer o motivo. (Todas as cinco versões; repetido num disco de 12 MB cheio de verdade.)
+2. Banco ocupado: o Histórico de leituras responde vazio em vez de dizer que está ocupado. (Todas.)
+3. Banco ocupado: o andamento das estatísticas responde vazio. (Todas.)
+4. Cortes sem aviso (todas): situações trazidas do navegador acima de 20.000; resposta colada acima de 200.000 caracteres ou de 2.000 linhas;
+   arquivo de resposta da área logada acima de 2.000 linhas (formato antigo). A Arquitetura já decidiu: avisar com o número.
+   Lidos no código e sem linha na bateria: 3.000 e 20.000 linhas (`contatos.py`), 5 milhões de caracteres (`app.py`) e 50.000 processos por dia (`banco.py`).
+
+**Já corrigidos por versão posterior** (quem ainda está na antiga resolve atualizando):
+
+- 0.7.58 e 0.7.59: a primeira abertura com o disco cheio, vindo da 0.7.56 ou da 0.7.57, não mostra a Lista. Com espaço de novo, abre inteira. Corrigido na 0.7.60.
+- 0.7.56 e 0.7.57: limpeza interrompida bem no fim e repetida diminui os totais por dia dos dias limpos. Corrigido na 0.7.58.
+
+Os números do manual, da ajuda e das Novidades da 0.7.60 batem com o programa (`robo/testes/test_numeros_do_texto.py`): nenhum errado.
+**Não rodou em Windows**: a bateria só rodou em Linux; o Windows na automação é pedido à Operação. Também não cobre antivírus, CNJ de verdade e
+queda de energia no meio de uma gravação do disco. Junto destes entram os dois baixos da Operação listados na 0.7.60, abaixo.
+
 ## 0.7.60 (24/Dez; Lista leve, "Pode começar a 0.7.60, as três fatias") — publicada em 24/Dez
 
 - Feito: tetos calados fora, linha pronta com ficha ao abrir o cartão, Baixar a lista em blocos, Arquivo por blocos e busca em todos os
