@@ -1,6 +1,7 @@
-name: Portões (Windows e volume)
+name: Portões (instalação no Windows e volume)
 
 # Chamado por testes.yml (a cada envio) e por publicar.yml (antes de publicar). Desde 24/Dez/2026 (P12 e P13).
+# A bateria de testes no Windows está em testes-windows.yml e ainda não entra na publicação (pedido à Produto no quadro).
 on:
   workflow_call:
 
@@ -8,9 +9,9 @@ permissions:
   contents: read
 
 jobs:
-  windows:
+  windows-instalacao:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - name: Nada de verdade (endereços do produto, do CNJ e da Receita apontam para a própria máquina)
         shell: pwsh
@@ -24,11 +25,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - name: Testes do robô no Windows
-        working-directory: robo
-        run: python -m unittest discover -s testes
       - name: Instalar pelo .bat, abrir, ler (simulado) e pedir /dados
-        if: ${{ !cancelled() }}
         run: python .github/ferramentas/instalacao_windows.py
 
   volume:

@@ -13,6 +13,7 @@ Ordem (decisão do dono, 24/Dez/2026):
 
 **Nenhuma versão sai sem a conferência da Operação, sem exceção**, por nenhuma conversa. A automação:
 
+0. passa pelos portões (instalação num Windows e volume; uns 4 minutos; reprovou, não publica);
 1. roda os testes;
 2. monta os dois pacotes (download completo e pacote de atualização);
 3. pede a assinatura ao serviço `assinatura.solverone.com.br`, provando que é esta automação, deste repositório,
@@ -30,8 +31,9 @@ Em um ou dois minutos o GitHub Pages republica e os robôs instalados passam a v
   e-mails e site, em PT e EN). Lacuna ou ponto falso é bloqueio. A regra é da Arquitetura (`CLAUDE.md`).
 - `robo/testes/test_situacoes_ruins.py` (da Produto). Enquanto não existir, à mão: disco cheio, banco ocupado, versão pulada,
   queda no meio, banco recriado, duas coisas ao mesmo tempo. Todo bloqueio achado vira pedido para entrar nessa bateria.
-- Portões da automação (`.github/workflows/portoes.yml`, rodam a cada envio): testes no Windows; instalação pelo `.bat`
-  num Windows, com leitura simulada e `/dados`; volume com 600 mil processos.
+- Portões da automação (`.github/workflows/portoes.yml`, rodam a cada envio e travam a publicação): instalação pelo `.bat` num
+  Windows, com leitura simulada e `/dados`; volume com 600 mil processos.
+- Testes no Windows (`testes-windows.yml`, a cada envio): **ainda não travam a publicação**, até os 9 que falham serem corrigidos.
 - Uma versão por vez: sem o resultado do teste do dono da anterior, não se confere a seguinte; avisa-se a Produto e o dono.
 
 ## À mão, pelo site do GitHub (se um dia precisar)

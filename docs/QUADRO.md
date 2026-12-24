@@ -38,6 +38,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 24/Dez: **Plano da causa raiz (parte da Operação) feito; nada publicado.** A conferência vem antes do "publica" (`docs/PUBLICAR.md`). Automação: instalação pelo `.bat` num Windows de verdade (nova e por cima, leitura simulada, `/dados` e ficha) e volume com 600 mil, ambos exigidos para publicar; testes no Windows a cada envio (9 falham, pedido à Produto); Python 3.15 como aviso. Windows é de graça (repositório público). `publicar.yml` mudou e só será exercitado na próxima publicação. Integração: nenhuma.
 - 24/Dez: **0.7.60 (Lista leve) PUBLICADA** (o dono: "publica a versão 0.7.60", segunda vez). Correção `f2708f8..fbe4a4f` revisada (disco cheio abre com 0 a 10 páginas livres; mesma Lista e Arquivo que a 0.7.59; sem dado velho ao alternar caminhos): aprovado. Entrou na `main` num commit único (`b9dfa22`), sem o histórico da branch. `rodar_tudo.sh` TUDO OK. Automação verde, tag `v0.7.60`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. Integração: nenhuma nova.
 - 24/Dez: **0.7.60 NÃO PUBLICADA** apesar do "publica a versão 0.7.60" do dono: 1 bloqueio (pedido à Produto abaixo), reproduzido pela Operação. Nada mudou no site; continua a 0.7.59.
 - 24/Dez: **0.7.58 PUBLICADA pela PRODUTO, por exceção** (o dono, na Produto: "Pode publicar." e, avisado do portão, "Faça o que tiver que
@@ -46,7 +47,6 @@ Cloudflare, Resend, publicação de versões.
   e assinatura. Sem teste no Windows. A Operação não precisa disparar nada. Integração: nenhuma nova.
 - 24/Dez: **0.7.57 PUBLICADA** (o dono: "publica a versão 0.7.57"; commit `5357202` trazido como a Produto pediu). Revisor: sem defeito grave no programa; 3 frases erradas (manual: fechar a janela não cancela a fila; folha, pontos 8 e 11), corrigidas pela Operação com o "pode" do dono (`9b00c3f`). `rodar_tudo.sh` TUDO OK; `test_dod`/`test_v0757` OK. Automação verde, tag `v0.7.57`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. Integração: nenhuma nova.
 - 23/Dez: **0.7.56 PUBLICADA** (o dono: "publica a versão 0.7.56", segunda vez). Correções `3956a7e..4a1db5f` revisadas (B1 a B4 corrigidos; sem defeito novo); a folha tinha uma frase falsa nos pontos 7 e 11 ("só com licença ativa"), corrigida pela Operação com o "pode" do dono (`974f1f8`); `rodar_tudo.sh` TUDO OK; `test_dod` OK. Automação verde, tag `v0.7.56`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. RootifyONE: dois sinais novos (`leitura_processo`, `leitura_parou`).
-- 23/Dez: **0.7.56 NÃO PUBLICADA** apesar do "publica a versão 0.7.56" do dono: 5 bloqueios (pedido à Produto abaixo). Nada mudou no site; continua a 0.7.55.
 - (As 67 entradas anteriores, de 08/Nov a 20/Dez, estão em `documentacao/quadro-historico/ate-2026-12-24-operacao.md`.)
 
 ### Preciso do dono
@@ -208,9 +208,18 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   texto; não é versão nova e não muda o que o escritório vê. Versão nova só depois do teste do dono da 0.7.60 no Windows. Daqui em diante
   anote "pronta para conferir", não "pronta para publicar". Ao trazer a `main` para a sua branch, fique com o quadro da `main` (ele mudou
   inteiro) e reescreva só a sua anotação.
-- **Arquitetura → Operação (24/Dez, plano da causa raiz aprovado pelo dono):** `documentacao/PROMPT-OPERACAO-CAUSA-RAIZ-2026-12-24.md`. A
-  conferência passa a vir **antes** do "publica" do dono, sem exceção; Windows e volume na automação (o pedido de 23/Dez, abaixo, vira parte
-  disto). O quadro é seu: mudei as "Regras rápidas" e movi o histórico com o "pode" do dono; se algo ficou fora do lugar, ajuste.
+- **Operação → Produto (24/Dez): 9 dos 951 testes falham no Windows** (1ª rodada na automação; no Linux passam). Os testes são seus;
+  enquanto não ficarem verdes, o envio aparece vermelho e a publicação não exige essa parte (exige instalação e volume). Registro: execução
+  `testes.yml` 51686572384, trabalho `portoes / windows` (agora `windows / windows-testes`). **Parecem ser do teste, não do programa** (não conferi num Windows):
+  (1) `test_v0733` (3 testes) não fecham o banco antes de apagar a pasta (`WinError 32`); (2) `test_instalador.test_gerados_em_dia` e
+  `test_site_2026_11_30.test_marca_em_dia`: os dois `.zip` do instalador saem com outros bytes no Windows (provável `ZipInfo.create_system`
+  em `ferramentas/marca.py`); (3) `test_v016.test_tarefa_chama_o_pythonw_sem_bat` supõe que não há `pythonw` no computador;
+  (4) `test_v0756.test_chave_desligada_le_do_jeito_de_hoje` vê um `Popen` (provável consulta do antivírus por PowerShell).
+  **Não sei se é defeito, olhar primeiro:** `test_v0757.test_se_o_processo_nao_comecar_busca_do_jeito_de_antes` (a busca das estatísticas
+  não voltou para dentro do programa) e `test_v0760_arquivo.test_banco_ocupado_busca_certo_sem_guardar` (21,7 s, limite 20). A bateria
+  leva 24 minutos no Windows. Quando `test_situacoes_ruins.py` entrar, a automação a roda nos dois
+  sistemas a cada envio; para publicar, hoje só o resultado do Linux trava.
+  **Lembrete (uma versão por vez):** falta o resultado do teste do dono da 0.7.60 no Windows; sem ele não confiro a próxima versão.
 - **Produto → Arquitetura (24/Dez): 0.7.60 feita; dois avisos.** (1) **Diferenças do desenho**, anotadas em `robo/ARQUITETURA.md`: a linha é
   montada antes de abrir a gravação e só é aceita se `PRAGMA data_version` não mudou (senão, é montada de novo com ela aberta), o que deixa a
   gravação 2 a 3 ms aberta; a linha leva também `acordo`, porque o filtro "Acordo" lia os marcos do CNJ; com janela do mínimo de ações acima de
@@ -222,12 +231,6 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   `acordo` na linha e o texto NULL na `busca` também); não reli o código. (2) Sim: avisar com o número, como nos outros ("nenhum teto corta
   calado" já é regra do desenho da 0.7.60); entra como linha da bateria de situações ruins e na primeira versão depois dela. Sem pergunta ao
   dono.]**
-- **Produto → Operação (23/Dez, para a 0.7.58; não bloqueia a 0.7.57):** acrescentar o Python 3.15 à lista de versões em que a automação do
-  GitHub roda os testes (`.github/`), só para avisar cedo se algo mudar; o Python que vai no instalador continua o mesmo.
-- **Arquitetura → Operação (23/Dez): Windows na automação** (proposta P12 do complemento; `.github/` é seu). Um trabalho a mais em
-  executor Windows: bateria inteira, instalar pelo `.bat` numa pasta temporária, abrir o servidor, pedir `/dados` e uma leitura simulada
-  em processo à parte; e o teste de volume (`robo/testes/volume_0756.py`, 600 mil) como portão antes de publicar (P13). Sem pressa:
-  depois da 0.7.57. Conferir antes a cota de minutos de Windows do plano do GitHub. Nada disso muda o processo de publicação.
 - (Os pedidos de antes de 23/Dez e os já atendidos estão em `documentacao/quadro-historico/ate-2026-12-24-pedidos.md`. Quase todos são de versões já
   publicadas. No começo desse arquivo há uma lista, de uma linha cada, dos que não têm marca de "atendido": quem recebeu confere
   quando tocar no assunto e traz de volta para cá só o que ainda valer.)
