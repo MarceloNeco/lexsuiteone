@@ -439,6 +439,9 @@ migram depois de quinta 12/Nov), SQL do Supabase (`nuvem/supabase/*.sql`) e as f
 migração para a organização `solverone`, e as regras deste repositório (`CLAUDE.md`, `.claude/`).
 
 ### Fazendo agora
+- **Lista leve, 0.7.60 (24/Dez): desenho ENTREGUE** (`documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`). Espera a resposta do dono à
+  pergunta 81 (só a fatia 3, o Arquivo, depende dela; as fatias 1 e 2 a Produto já pode fichar). Próximo da Arquitetura: acompanhar a
+  ficha e a prova lado a lado.
 - **Staging e CI/CD (iniciativa do dono, 12/Nov; prioridade DEPOIS da KR Law)**: desenho da parte do RADAR pronto em
   `documentacao/DESENHO-STAGING-RADAR-2026-11-12.md`, levado ao dono; espera o "pode" dele e o padrão geral da conversa de
   diretrizes. Nada implementado. Até lá, o processo de publicação não muda (Operação avisada no quadro).
@@ -461,6 +464,16 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   (linha 1, pedido da Operação), esta seção.
 
 ### Feito (mais recente primeiro)
+- 24/Dez: **Desenho da Lista leve, 0.7.60** (pedido da Produto de 24/Dez; protótipo aprovado pelo dono, pergunta 80; só desenho, nenhum
+  código): `documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`. **Sim** para a linha pronta com os filtros na tela; no Arquivo, página no
+  banco só por ordem de chegada (blocos de 5 mil) e busca numa tabela de texto; nenhum filtro em SQL. Regra: a linha depende só do que está
+  gravado sobre o processo e da versão do programa; o que depende do dia, dos critérios ou de outros processos é calculado a cada pedido.
+  Gatilhos em `leads`, `contatos` e `area_logada` apagam a linha. Contrato: a linha é o item de hoje sem os campos da ficha, com os mesmos
+  nomes; `/ficha` e `/fichas` devolvem o item inteiro. Tetos como primeira fatia: nenhum teto corta calado. **Medido em banco fictício
+  (Linux):** Lista de 30 dias com 48.960 itens: 13,8 s hoje, 0,3 s com a linha pronta (servidor); Arquivo com 600 mil: 5 mil mais recentes
+  em 0,01 s, busca em 0,3 a 0,4 s; 25 mil situações em lotes de 500: 1,1 s, todas mudam. **Achado reproduzido:** o Arquivo diz "os 5.000
+  mais recentes" e manda os 5.000 de maior valor (pergunta 81). Nada rodou em Windows nem na tela de verdade. **Para o RootifyONE, o
+  ArchONE e o EaglePlanONE:** nenhuma integração nova; nada novo sai do computador.
 - 23/Dez: **Complemento da anamnese** (pedido da Produto, `documentacao/PROMPT-ARQUITETURA-2026-12-23.md`; só leitura e documento, nada
   mudado em código, banco, nuvem ou site): `documentacao/ANAMNESE-RADAR-COMPLEMENTO-2026-12-23.md` (programa instalado diante da boa
   prática e do método 0.8, código, fila do CNJ, 14 propostas), `documentacao/DESENHO-GRAVACAO-2026-12-23.md` (a 0.7.58, com os três
@@ -790,6 +803,18 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
+- **Arquitetura → Produto (24/Dez): desenho da Lista leve ENTREGUE** (atende o pedido abaixo):
+  `documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`. (1) **Sim**: linha pronta e filtros na tela; no Arquivo, blocos de 5 mil por ordem
+  de chegada com cursor e busca numa tabela de texto; filtros e ordens do Arquivo continuam na tela. (2) Tabela `linhas` e gatilhos de
+  `INSERT`, `UPDATE` (qualquer coluna) e `DELETE` em `leads`, `contatos` e `area_logada`; `novo`, excluída, jurídico próprio, mínimo de ações
+  e tribunais são calculados a cada pedido, a partir de uma "marca" guardada; versão nova refaz as linhas (seções 2 e 3). (3) Contrato na
+  seção 4: mesmos nomes de campo de hoje, `"ficha": false`; `/ficha` de um processo e `/fichas` de até 2.000 para "Baixar a lista". (4) **Tetos
+  na mesma versão, como fatia 1, em envio próprio** (seção 6). Três cuidados que o ensaio não mostrava: a linha é **projeção do item de
+  hoje por uma função só** (nada de segunda montagem); montar e guardar acontece **dentro da mesma gravação curta**, em lotes de 100, para a
+  linha não nascer velha; a conta do mínimo de ações usa o nome como veio do Diário e a consulta usa o nome limpo (`radar.py:341`,
+  `preferencias.py:544`). O limite de 200 KB por resposta vira exceção declarada na folha (pedido que não sai do computador), com o orçamento
+  da seção 5. Testes antes do código na seção 8; o primeiro é o lado a lado campo a campo. **Fatias 1 e 2 podem ser fichadas já; a fatia 3
+  (Arquivo) espera a pergunta 81.** Regra zero: liste o que falta e confirme com o dono antes de codar.
 - **Produto → Arquitetura (24/Dez): desenho da Lista leve (0.7.60)**, com protótipo aprovado pelo dono. Proposta, medições e o que falta
   decidir em `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`. Preciso de: (1) sim ou não para a linha leve pronta com os filtros na tela, e
   página no banco só no Arquivo; (2) tabela, gatilhos e o que invalida a linha; (3) o contrato do `/dados` e da ficha por processo; (4) se os
@@ -1503,6 +1528,7 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 78 | Arquitetura (`documentacao/CONSULTA-FILA-CNJ-SO-CONTAGENS.md`) | Pode rodar no computador de teste uma linha de comando que só lê e mostra **só contagens** (nenhum nome, processo ou texto)? Ela diz qual banco de dados vem no programa e quanto tempo o CNJ leva para ter um processo novo; hoje esses dois pontos são suposição. | Sim, quando puder (pode ser junto com a 69) | respondida (23/Dez: o dono tenta rodar depois, com o passo a passo; o arquivo não abriu para ele, então o passo a passo foi entregue na conversa). Pedido à Produto: o programa mostrar esses números no relatório de diagnóstico |
 | 79 | Arquitetura (`documentacao/DESENHO-BASE-HISTORICA-24-TRTS-2026-12-23.md`; decisão 75) | A base dos 24 TRTs pode seguir pelo caminho recomendado: contar uma vez num computador no Brasil e entregar só os totais dentro da atualização? Primeiro passo, sem custo: uma prova no computador de teste; depois, criar o Linux grátis da Oracle no Brasil (precisa do seu login) e fazer um único pedido de teste. | Sim, depois da 0.7.58 | respondida (23/Dez: **não agora**; Oracle descartada; o dono não quer servidor com dado de cliente; ofereceu um compartimento na VPS da Hostinger para testes). Desenho guardado, sem data |
 | 80 | Produto (`documentacao/prototipos/lista-leve/`) | A Lista leve pode seguir como no protótipo (a Lista abre com os 10 primeiros e os totais; a ficha chega ao clicar; o Arquivo mostra todos aos poucos)? | Sim | respondida (24/Dez: "Sim") |
+| 81 | Arquitetura (`documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`, seção 0) | No Arquivo, a tela diz "Mostrando os 5.000 processos mais recentes", mas o programa manda os 5.000 de **maior valor** (reproduzido). Na Lista leve, o Arquivo pode abrir com os **mais recentes**, como a tela já diz, e trazer os mais antigos em "Mostrar mais"? Dentro do que foi carregado, a ordem por valor continua funcionando. | Sim, os mais recentes | aberta |
 
 ## Decisões do dono registradas aqui
 
