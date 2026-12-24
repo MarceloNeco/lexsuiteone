@@ -1,4 +1,4 @@
-versao=0.7.59
-arquivo=LexSuiteONE-RADAR-atualizacao-0.7.59.zip
-sha256=2d5b467aaf4a4b1e41868d3e5c164e093c5b16546296a6b2f8e1d5e6bf850505
+versao=0.7.60
+arquivo=LexSuiteONE-RADAR-atualizacao-0.7.60.zip
+sha256=f2a8011462db879cc457b5a6c579ff8100756d722a721e0dd0cb029ae043ff8d
 nome=RADAR JUDICIAL
