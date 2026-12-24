@@ -72,6 +72,12 @@ from lexsuite import banco as bd
 b = bd.Banco({arq!r})
 lote = bd.LoteDeLeads(b, "2026-12-21", espera_s=60)
 k = 0
+maior, gravar = [0.0], b.guardar_leads
+def cronometrado(*a):
+    t = time.monotonic()
+    gravar(*a)
+    maior[0] = max(maior[0], time.monotonic() - t)
+b.guardar_leads = cronometrado
 print("pronto", flush=True)
 fim = time.monotonic() + {segundos}
 while time.monotonic() < fim:
@@ -81,7 +87,23 @@ while time.monotonic() < fim:
     if k % 20 == 0:
         time.sleep(0.002)
 lote.fechar()
+print(maior[0], flush=True)
 """
+
+
+class _Cronometro:
+    """A conexão da tela, medindo quanto o disco leva para confirmar a gravação dela."""
+
+    def __init__(self, con, tempos):
+        self.con, self.tempos = con, tempos
+
+    def __getattr__(self, nome):
+        return getattr(self.con, nome)
+
+    def commit(self):
+        t = time.perf_counter()
+        self.con.commit()
+        self.tempos.append(time.perf_counter() - t)
 
 
 class LoteNaMemoria(unittest.TestCase):
@@ -128,17 +150,22 @@ class LoteNaMemoria(unittest.TestCase):
         p = subprocess.Popen([sys.executable, "-c", _GRAVADOR.format(robo=_ROBO_, arq=b.caminho, segundos=3)], stdout=subprocess.PIPE, text=True)
         self.addCleanup(p.stdout.close)
         p.stdout.readline()
-        esperas, st = [], ("em_analise", "em_contato")
+        esperas, proprias, st = [], [0.0], ("em_analise", "em_contato")
         while p.poll() is None:
             t = time.perf_counter()
             tela = bd.Banco(b.caminho, espera=5)
+            tela.con = _Cronometro(tela.con, proprias)
             tela.mudar_situacao([_lead(9999999)["processo"]], st[len(esperas) % 2])
             tela.con.close()
             esperas.append(time.perf_counter() - t)
             time.sleep(0.01)
         self.assertEqual(p.returncode, 0)
         self.assertGreater(len(esperas), 20)
-        self.assertLess(max(esperas), 0.3)
+        # 24/Dez: a tela espera no máximo a gravação em curso. Uma travada isolada do disco (servidor compartilhado do GitHub: 0,33 e 1,1 s)
+        # não é defeito do programa: vale 300 ms em 95 de cada 100 e, em todas, 300 ms além da maior gravação de um lote e da própria tela.
+        piores, maior_lote = sorted(esperas)[::-1], float(p.stdout.readline())
+        self.assertLess(piores[len(piores) // 20], 0.3, piores[:10])
+        self.assertLess(piores[0], 0.3 + maior_lote + max(proprias), (piores[:10], maior_lote, max(proprias)))
         self.assertGreater(b.con.execute("SELECT count(*) FROM leads").fetchone()[0], 1000)
 
     @unittest.skipIf(os.name == "nt", "mata o processo com SIGKILL")
