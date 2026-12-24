@@ -574,7 +574,8 @@ def _ler_cursor(texto, tipo):
     """A posição que a tela devolve ([quando chegou, desempate]); qualquer outra coisa volta ao começo."""
     try:
         quando, resto = json.loads(texto) if 0 < len(texto) <= 200 else (0, 0)
-    except (ValueError, TypeError, RecursionError):
+        f"{quando}{resto}".encode()  # texto que o banco não aceita
+    except (ValueError, TypeError, RecursionError):  # o erro de texto (UnicodeEncodeError) é um ValueError
         return None
     return [quando, resto] if (isinstance(quando, str) or (quando is None and tipo is int)) and type(resto) is tipo and (tipo is str or 0 <= resto < 2 ** 63) else None
 
@@ -591,7 +592,7 @@ def montar_arquivo(cfg, banco, q="", cursor="", agora=None, situacao=None, dias=
         pares, total, proximo = banco.linhas_dos(achou[0]), achou[1], achou[2]
     else:
         pares, proximo = banco.linhas_do_arquivo(_ler_cursor(cursor, int), ARQUIVO_POR_VEZ)
-        total = banco.con.execute("SELECT count(*) FROM leads").fetchone()[0] if proximo and not cursor else None
+        total = banco.total_do_arquivo() if proximo and not cursor else None
     prefs_de = _prefs_por_area(cfg, banco, prefs)
     linhas = [x for x in _prontas(cfg, banco, agora, pares, respirar)[0] if not x[6]]
     pagina = _colar(cfg, banco, agora, linhas, prefs_de, respirar, dict(dias=dias, desde=inicio_periodo(agora.date(), dias), visao="arquivo", situacao=situacao,

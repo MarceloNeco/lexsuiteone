@@ -931,7 +931,7 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
       confere(p._erros.filter(e => !/503/.test(e)).length === 0, '0.7.60 l: nenhum erro ' + p._erros.join(' | ')); await p.close();
       p = await abrir(() => { try { localStorage.setItem('lexsuite:idioma', 'en'); } catch (e) {} }); await p.route('**/ficha?*', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
       await p.evaluate(() => document.getElementById('v-lista').click()); await espera(700); await p.evaluate(() => document.querySelector('#lista article.item .cab').click()); await espera(500);
-      const en = await p.evaluate(() => document.querySelector('#lista article.item .ficha').innerText); confere(/This case file could not be opened right now/.test(en) && /Try again/.test(en), '0.7.60: em inglês (' + en.slice(0, 90).replace(/\n/g, ' ') + ')'); await p.close(); }
+      const en = await p.evaluate(() => document.querySelector('#lista article.item .ficha').innerText); confere(/This profile could not be opened right now/.test(en) && /Try again/.test(en), '0.7.60: em inglês (' + en.slice(0, 90).replace(/\n/g, ' ') + ')'); await p.close(); }
 
     // m) 0.7.60: "Baixar a lista" com as linhas prontas dá o mesmo arquivo do caminho antigo, em blocos, com o andamento no botão
     { estado = null; mudar = null;
@@ -957,7 +957,7 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
       await p.route('**/dados*', async r => { const u = new URL(r.request().url()); if (u.searchParams.get('visao') !== 'arquivo') return r.continue();
         const c = u.searchParams.get('cursor') || '', q = u.searchParams.get('q') || ''; pedidos.push([q, c]);
         if (falha && c) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok": false}' });
-        u.searchParams.delete('cursor'); const resp = await r.fetch({ url: u.href }), j = await resp.json(), t0 = j.itens; if (demora && c) await espera(demora);
+        u.searchParams.delete('cursor'); const resp = await r.fetch({ url: u.href }), j = await resp.json(), t0 = j.itens; if (demora && (c || q === 'ltda')) await espera(demora);
         j.itens = c ? t0.slice(11) : t0.slice(0, 12); j.arquivo_total = c ? null : t0.length; j.cursor = c || t0.length <= 12 ? '' : '["2026-12-01 a+b",12]'; j.arquivo_busca = q; j.formato = 2; r.fulfill({ response: resp, body: JSON.stringify(j) }).catch(() => {}); });
       await p.evaluate(() => document.getElementById('v-arquivo').click()); await espera(1200);
       const info = () => texto(p, '#arquivo-info'), mais = () => p.evaluate(() => { const b = document.getElementById('b-arq-mais'); return b ? [b.textContent, b.disabled] : null; }), clicar = () => p.evaluate(() => document.getElementById('b-arq-mais').click());
@@ -979,6 +979,8 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
       confere(/Busca no programa: \d+ processo\(s\) com "empresa"\. Mostrando os 12 mais recentes\./.test(i4) && m4 && m4[0] === 'Mostrar mais mil', '0.7.60: a busca diz o total e mostra os mais recentes (' + i4.slice(-120).replace(/\n/g, ' ') + ' ' + m4 + ')');
       demora = 1500; await clicar(); await espera(200); await buscar(''); await espera(3000); demora = 0;
       confere(/Mostrando os 12 mais recentes de/.test(await info()), '0.7.60: o bloco de uma busca que a pessoa já largou não entra na tela (' + (await info()).slice(-120).replace(/\n/g, ' ') + ')');
+      demora = 1500; await buscar('ltda'); await espera(1000); await p.evaluate(() => { const b = document.getElementById('b-arq-mais'); if (b) b.click(); }); await espera(3200); demora = 0;
+      confere(/Busca no programa: \d+ processo\(s\) com "ltda"/.test(await info()), '0.7.60: "Mostrar mais" com uma busca a caminho não descarta a busca (' + (await info()).slice(-120).replace(/\n/g, ' ') + ')');
       confere(p._erros.filter(e => !/503/.test(e)).length === 0, '0.7.60 n: nenhum erro ' + p._erros.join(' | ')); await p.close(); }
   }
 

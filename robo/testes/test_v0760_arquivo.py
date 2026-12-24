@@ -96,6 +96,13 @@ class NovoArquivoPorBlocos(Arquivo):
                 self.assertGreaterEqual(min(chegada[x] for x in a), max(chegada[x] for x in b))
         self.assertGreater(paginas[0]["arquivo_total"], 37)
 
+    def test_o_total_nao_conta_o_que_o_arquivo_nao_mostra(self):  # achado do revisor
+        self.preencher()
+        fora = self.b.con.execute("SELECT count(*) FROM leads").fetchone()[0] - len(self.antigo())
+        self.assertGreater(fora, 0)
+        with mock.patch.object(radar, "ARQUIVO_POR_VEZ", 90):
+            self.assertEqual(radar.montar_arquivo(CFG, self.b, "", "", AGORA)["arquivo_total"], len(self.antigo()))
+
     def test_mesma_hora_de_chegada_e_sem_hora_nenhuma(self):
         self.b.con.execute("UPDATE leads SET primeira_vez = '2026-12-01T07:00:00' WHERE rowid % 2 = 0")
         self.b.con.execute("UPDATE leads SET primeira_vez = NULL WHERE rowid % 7 = 0")
@@ -109,7 +116,7 @@ class NovoArquivoPorBlocos(Arquivo):
         velha = (HOJE - dt.timedelta(days=101)).isoformat()
         self.assertEqual(self.b.con.execute("SELECT count(*) FROM linhas WHERE dia < ? AND quando < ?", (velha, velha)).fetchone()[0], 0)
         inicio = radar.montar_arquivo(CFG, self.b, "", "", AGORA, prefs=CENARIOS["padrão"])["itens_prontos"]
-        for ruim in ("x", "[]", "{}", "[1, 2]", '["a", "b"]', "[null]", '["2026", 1e999]', "9" * 5000):
+        for ruim in ("x", "[]", "{}", "[1, 2]", '["a", "b"]', "[null]", '["2026", 1e999]', '["\\ud800", 0]', "9" * 5000):
             self.assertEqual(radar.montar_arquivo(CFG, self.b, "", ruim, AGORA, prefs=CENARIOS["padrão"])["itens_prontos"], inicio, ruim)
 
 
@@ -181,6 +188,53 @@ class NovoBuscaNoArquivo(Arquivo):
         self.assertLess(time.monotonic() - t0, 20)
         self.assertGreater(self.b.con.execute("SELECT count(*) FROM busca WHERE texto IS NULL").fetchone()[0], 100)
         self.igual("livre", BUSCAS[:3])
+
+    def test_texto_refeito_no_meio_da_busca_nao_some_nem_vem_em_dobro(self):  # achado do revisor
+        self.preencher()
+        esperado = {i["id"] for i in _filtro_antigo(self.antigo(), "fict")}
+        real, procs = self.b.con, [r[0] for r in self.b.con.execute("SELECT processo FROM busca WHERE texto LIKE '%fict%' ORDER BY rowid")]
+        for alvo, na_parte in ((procs[0], 1), (procs[-1], 1), (procs[len(procs) // 2], 2)):
+            partes = []
+
+            class NoMeio:
+                """Depois da parte N da varredura, a leitura muda o processo e refaz o texto dele."""
+                def execute(s, sql, *a):
+                    r = real.execute(sql, *a)
+                    if sql.startswith("WITH a AS"):
+                        partes.append(1)
+                        if len(partes) == na_parte:
+                            linhas = r.fetchall()
+                            real.execute("UPDATE leads SET motivo = 'x' || coalesce(motivo, '') WHERE processo = ?", (alvo,))
+                            real.execute("INSERT OR REPLACE INTO leads SELECT * FROM leads WHERE processo = ?", (procs[1],))
+                            real.commit()
+                            radar_montar = radar.montador_de_busca(self.b)
+                            self.b.con = real
+                            self.b.preencher_busca(radar_montar)
+                            self.b.con = s
+                            return mock.Mock(fetchall=lambda: linhas)
+                    return r
+
+                def __getattr__(s, nome):
+                    return getattr(real, nome)
+            with mock.patch.object(bd, "FAIXA_DA_BUSCA", 60):
+                self.b.con = NoMeio()
+                try:
+                    achou, total, _ = self.b.buscar_texto("fict", radar.montador_de_busca(self.b))
+                finally:
+                    self.b.con = real
+            self.assertGreater(len(partes), 3)
+            self.assertEqual((len(achou), set(achou), total), (len(esperado), esperado, len(esperado)), (alvo, na_parte))
+
+    def test_regra_nova_refaz_tudo_e_obedece_ao_interromper(self):
+        self.preencher()
+        with mock.patch.object(bd, "REGRA_DA_BUSCA", 2):
+            self.assertFalse(self.b.busca_completa())
+            antes = self.b.con.execute("SELECT count(*) FROM busca").fetchone()[0]
+            self.b.preencher_busca(radar.montador_de_busca(self.b), parar=lambda: True)
+            self.assertEqual(self.b.con.execute("SELECT count(*) FROM busca").fetchone()[0], antes)
+            self.assertFalse(self.b.busca_completa())
+            self.assertEqual(self.preencher(), antes)
+            self.igual("regra nova", BUSCAS[:3])
 
     def test_gatilhos_da_busca(self):
         tem = {(t, re.search(r"AFTER (INSERT|UPDATE|DELETE)", s).group(1)) for t, s in

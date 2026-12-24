@@ -84,6 +84,7 @@ PREPARO_DE_NOVO_S = 1800
 PREPARO_OCUPADO_S = 30  # o banco só estava ocupado (a leitura gravando): tenta logo
 _TRAVA_PREPARO = threading.Lock()
 FILTRO_POR_DATA = True  # 0.7.56 (parte C): o período pela coluna data, com índice; False volta ao filtro antigo (CASE)
+FAIXA_DA_BUSCA = 100000  # 0.7.60: quantos textos a busca do Arquivo lê de cada vez
 REGRA_DA_BUSCA = 1  # 0.7.60: aumente quando mudar `radar.texto_de_busca` (ou o que ele lê): os textos guardados são refeitos
 LOTE_GRAVACAO = 200  # 0.7.58: processos por gravação (leitura e limpeza); cada gravação dura poucos milésimos de segundo
 COPIAS_ANTES = 2  # 0.7.58: cópias "antes" guardadas ao lado do banco, e por quantos dias
@@ -311,8 +312,9 @@ class Banco:
             CREATE INDEX IF NOT EXISTS busca_falta ON busca (processo) WHERE texto IS NULL;
             CREATE TABLE IF NOT EXISTS busca_regra (regra INTEGER);
             CREATE TRIGGER IF NOT EXISTS busca_leads_insert AFTER INSERT ON leads BEGIN
-                DELETE FROM busca WHERE processo = new.processo;
-                INSERT INTO busca (processo, quando, texto) VALUES (new.processo, coalesce(new.primeira_vez, ''), NULL); END;
+                UPDATE busca SET texto = NULL, quando = coalesce(new.primeira_vez, '') WHERE processo = new.processo;
+                INSERT INTO busca (processo, quando, texto) SELECT new.processo, coalesce(new.primeira_vez, ''), NULL
+                    WHERE NOT EXISTS (SELECT 1 FROM busca WHERE processo = new.processo); END;
             CREATE TRIGGER IF NOT EXISTS busca_leads_update AFTER UPDATE ON leads BEGIN
                 UPDATE busca SET texto = NULL, quando = coalesce(new.primeira_vez, '') WHERE processo = new.processo;
                 DELETE FROM busca WHERE old.processo <> new.processo AND processo = old.processo; END;
@@ -1460,18 +1462,29 @@ class Banco:
         r = self.con.execute("SELECT (SELECT count(*) FROM leads) = (SELECT count(*) FROM busca), (SELECT max(regra) FROM busca_regra)").fetchone()
         return bool(r[0]) and r[1] == REGRA_DA_BUSCA
 
+    def total_do_arquivo(self):
+        """Quantos processos o Arquivo mostra. Com os textos completos, sem os que ele esconde; antes disso, todos os guardados."""
+        return self.con.execute("SELECT count(*) FROM " + ("busca WHERE texto IS NULL OR texto <> ''" if self.busca_completa() else "leads")).fetchone()[0]  # nosec B608 - textos fixos
+
     def _textos_a_refazer(self):
         return [r[0] for r in self.con.execute("SELECT processo FROM busca WHERE texto IS NULL")]
 
-    def _guardar_textos(self, prontas):
-        self.con.executemany("INSERT OR REPLACE INTO busca (processo, quando, texto) VALUES (?,?,?)", prontas)
+    def _guardar_textos(self, prontas):  # atualiza no lugar: com outro rowid, a varredura em andamento pularia ou repetiria o processo
+        self.con.executemany("INSERT INTO busca (processo, quando, texto) VALUES (?,?,?) "
+                             "ON CONFLICT(processo) DO UPDATE SET quando = excluded.quando, texto = excluded.texto", prontas)
 
     def preencher_busca(self, montar, lote=500, parar=None):
         """Os textos que faltam, em lotes curtos, no processo da leitura. Para quando pedem e continua de onde parou. Devolve quantos."""
         ultimo, regra = 0, self.con.execute("SELECT max(regra) FROM busca_regra").fetchone()[0]
         if regra != REGRA_DA_BUSCA:
-            while regra and self.con.execute("DELETE FROM busca WHERE rowid IN (SELECT rowid FROM busca LIMIT 5000)").rowcount > 0:  # regra nova: todos de novo
+            while regra:  # regra nova: todos de novo
+                if parar and parar():
+                    return 0
+                t0 = time.monotonic()
+                if self.con.execute("DELETE FROM busca WHERE rowid IN (SELECT rowid FROM busca LIMIT 2000)").rowcount <= 0:
+                    break
                 self.con.commit()
+                _respirar(t0)
             self.con.execute("DELETE FROM busca_regra")
             self.con.execute("INSERT INTO busca_regra VALUES (?)", (REGRA_DA_BUSCA,))
             self.con.commit()
@@ -1499,10 +1512,10 @@ class Banco:
         quando, proc = cursor or ("\uffff", "")
         achados, total = [], 0
         ultimo = self.con.execute("SELECT max(rowid) FROM busca").fetchone()[0] or 0
-        for i in range(0, ultimo, 100000):
+        for i in range(0, ultimo, FAIXA_DA_BUSCA):
             linhas = self.con.execute("WITH a AS (SELECT quando, processo FROM busca WHERE rowid > ? AND rowid <= ? AND instr(texto, ?) > 0) "
                                       "SELECT quando, processo, (SELECT count(*) FROM a) FROM a WHERE quando <= ? AND NOT (quando = ? AND processo <= ?) "
-                                      "ORDER BY quando DESC, processo LIMIT ?", (i, i + 100000, q, quando, quando, proc, limite + 1)).fetchall()
+                                      "ORDER BY quando DESC, processo LIMIT ?", (i, i + FAIXA_DA_BUSCA, q, quando, quando, proc, limite + 1)).fetchall()
             total += linhas[0][2] if linhas else 0
             achados += [x[:2] for x in linhas]
         for x in self._em_partes(self._textos_a_refazer(), montar, None, 500).values():
