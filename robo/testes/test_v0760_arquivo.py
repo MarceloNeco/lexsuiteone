@@ -94,7 +94,7 @@ class NovoArquivoPorBlocos(Arquivo):
         for a, b in zip(ids, ids[1:]):
             if a and b:
                 self.assertGreaterEqual(min(chegada[x] for x in a), max(chegada[x] for x in b))
-        self.assertGreater(paginas[0]["arquivo_total"], 37)
+        self.assertIsNone(paginas[0]["arquivo_total"])  # sem os textos completos, a conta incluiria os escondidos (Operação, 24/Dez)
 
     def test_o_total_nao_conta_o_que_o_arquivo_nao_mostra(self):  # achado do revisor
         self.preencher()
@@ -279,7 +279,7 @@ class NovoRotaDoArquivo(ServidorTeste):
         from urllib.parse import quote
         with mock.patch.object(radar, "ARQUIVO_POR_VEZ", 25):
             um = self.pedir("GET", "/dados?visao=arquivo")
-            self.assertEqual((len(um["itens"]), um["arquivo_total"], um["arquivo_busca"], um["formato"]), (25, 60, "", 2))
+            self.assertEqual((len(um["itens"]), um["arquivo_total"], um["arquivo_busca"], um["formato"]), (25, None, "", 2))
             self.assertEqual({i["id"] for i in um["itens"]}, {_num(k) for k in range(1, 26)})  # os que chegaram por último
             dois = self.pedir("GET", "/dados?visao=arquivo&cursor=" + quote(um["cursor"]))
             tres = self.pedir("GET", "/dados?visao=arquivo&cursor=" + quote(dois["cursor"]))
@@ -288,6 +288,8 @@ class NovoRotaDoArquivo(ServidorTeste):
         self.assertEqual((len(antes["itens"]), antes["arquivo_total"], antes.get("formato"), antes.get("cursor", "")), (9, 9, None, ""))
         self.assertTrue(app.completar_depois)  # o fim da leitura preenche
         radar.preparar_linhas(self.srv.config(), self.b)
+        with mock.patch.object(radar, "ARQUIVO_POR_VEZ", 25):
+            self.assertEqual(self.pedir("GET", "/dados?visao=arquivo")["arquivo_total"], 60)
         depois = self.pedir("GET", "/dados?visao=arquivo&q=" + quote("fictícia 0"))
         self.assertEqual((depois["formato"], depois["arquivo_total"], depois["arquivo_busca"]), (2, 9, "ficticia 0"))
         self.assertEqual([i["id"] for i in depois["itens"]], [i["id"] for i in antes["itens"]])

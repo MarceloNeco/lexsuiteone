@@ -173,6 +173,10 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
   processos. Folha `documentacao/dod/0.7.60.md`, com as medidas.
 - Limites: a primeira abertura depois de atualizar monta as linhas do período uma vez (com 60 mil processos no mês, uns 25 s no computador
   de teste); os textos da busca são preenchidos no fim da primeira leitura, e até lá a busca usa o caminho antigo, mais lento.
+- Disco cheio (bloqueio da Operação, 24/Dez, corrigido): o banco abre e responde pelo caminho antigo, inclusive para quem vem da 0.7.56 ou da
+  0.7.57; preparar só grava se sobrar 1 GB livre. Não testado a partir de versões anteriores à 0.7.56 com o disco cheio.
+  Caso raro que ficou (leitura do revisor, não reproduzido): "Limpar agora" numa abertura sem espaço, enquanto outra já criou as tabelas dos
+  totais: os dias fechados nessa limpeza não ficam anotados. Só vale para processo mais velho que o prazo de apagar (padrão: 24 meses).
 - Cortes antigos que ficaram, anotados para a Arquitetura no quadro: resposta colada da área logada (200 mil caracteres), leitura de
   arquivo de contatos (2, 3 e 20 mil linhas), consulta pública (50 mil processos por dia) e a passagem única de situações da versão antiga (20 mil).
 - Não testado: Windows, antivírus e CNJ de verdade (roteiro na seção 18 do ESTADO-ATUAL).

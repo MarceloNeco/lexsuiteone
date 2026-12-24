@@ -67,6 +67,7 @@ são de cada pessoa, neste computador, por área (0.7.33): Configurações → D
   refeita) e carrega a ficha quando o cartão abre; "Baixar a lista" busca as fichas em blocos, com andamento no botão; o Arquivo abre com
   os 5 mil processos que chegaram por último ("Mostrar mais 5 mil" traz os anteriores) e a busca procura em todos; mudar a situação e
   Desfazer valem para todos os marcados. Na primeira abertura depois de atualizar, com muitos processos, a Lista demora mais uma vez.
+  Com o disco quase cheio (menos de 1 GB livre), o programa abre e responde como na 0.7.59 até haver espaço.
 - **0.7.59 (24/Dez, correções):** a leitura que não termina (interrompida, com erro ou com o computador desligado no meio) não perde dia:
   cada tribunal que não foi lido até o fim recomeça do mesmo dia, em qualquer período (até 10 dias úteis), mesmo que falhe outra vez ou
   saia da seleção e volte; o Diário pendente só sai da lista depois de gravado; o histórico não diz mais "leu até" de um tribunal

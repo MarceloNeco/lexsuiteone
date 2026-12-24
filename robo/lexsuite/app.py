@@ -637,6 +637,7 @@ def completar_depois(pasta, cfg, banco, aviso=print, desde=None, situacao=None, 
         try:
             radar.preparar_linhas(cfg, banco, parar=lambda: bool(_pedido_de_parar(pasta, inicio)))
         except Exception as e:  # noqa: BLE001 - só adianta trabalho: sem isto, a primeira abertura monta
+            banco.con.rollback()  # disco cheio no meio: a gravação não fica aberta
             aviso(f"  Lista: a preparação ficou para a próxima abertura ({e.__class__.__name__}).")
     return cedeu
 
@@ -1352,6 +1353,8 @@ class Tratador(BaseHTTPRequestHandler):
                     pagina["itens"] = [i for i in pagina["itens"] if q in radar.texto_de_busca(i)]
                 pagina["arquivo_total"], pagina["arquivo_busca"] = len(pagina["itens"]), q
                 pagina["itens"] = pagina["itens"][:ARQUIVO_NA_TELA]
+                if radar.lista_leve(cfg):  # 0.7.60: a tela diz por que ainda não há "Mostrar mais"
+                    pagina["arquivo_preparando"] = True
             pedido_dias = dias  # `dias` é usado de novo abaixo (os dias da semana da tarefa do Windows)
             pagina["versao"] = VERSAO
             fixo = s.parte_fixa(cfg, banco)  # 0.7.56 (parte D): guardada 5 minutos ou até algo mudar

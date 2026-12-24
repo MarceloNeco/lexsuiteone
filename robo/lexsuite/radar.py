@@ -498,14 +498,21 @@ def _tetos(cfg, prefs_de):
 
 def montar_lista(cfg, banco, agora=None, situacao=None, dias=None, prefs=None, respirar=False):
     """0.7.60: o mesmo que `montar_radar` devolve para a Lista, mas com os itens já em texto, prontos para sair
-    (`itens_prontos`), a partir das linhas guardadas; o que depende do dia e dos critérios é colado no fim de cada uma."""
+    (`itens_prontos`), a partir das linhas guardadas; o que depende do dia e dos critérios é colado no fim de cada uma.
+    None = as linhas não estão prontas e não há onde as guardar (disco cheio ou sem folga): vale `montar_radar`."""
+    if not banco.tem_lista:
+        return None
     r = cfg.get("radar") or {}
     agora = agora or dt.datetime.now()
     dias = config.inteiro(dias if dias is not None else r.get("dias_na_pagina", 1), 1, 1, 90)
     desde = inicio_periodo(agora.date(), dias)
     escolhidos = tribunais.validar(r.get("tribunais") or ["TRT2", "TRT15"])
     prefs_de, marcados = _prefs_por_area(cfg, banco, prefs), set(escolhidos)
-    todas, _n = _prontas(cfg, banco, agora, banco.linhas_do_periodo(desde_diario=desde, por_indice=bool(r.get("filtro_por_data", True))), respirar)
+    pares = banco.linhas_do_periodo(desde_diario=desde, por_indice=bool(r.get("filtro_por_data", True)))
+    faltam = sum(1 for _p, x in pares if x is None)
+    if faltam * 2 > len(pares) and not banco.tem_folga(faltam):
+        return None  # sem poder guardar, montar quase tudo a cada abertura é mais lento que o caminho antigo
+    todas, _n = _prontas(cfg, banco, agora, pares, respirar)
     linhas = [x for x in todas if not x[6] and x[4] in marcados and x[5] != "arquivado"]
     pagina = _colar(cfg, banco, agora, linhas, prefs_de, respirar, dict(dias=dias, desde=desde, escolhidos=escolhidos, visao="lista", situacao=situacao))
     return dict(pagina, lidos={x[4] for x in linhas})
@@ -582,7 +589,10 @@ def _ler_cursor(texto, tipo):
 
 def montar_arquivo(cfg, banco, q="", cursor="", agora=None, situacao=None, dias=None, prefs=None, respirar=False):
     """0.7.60: um bloco do Arquivo (tudo o que o RADAR leu, de qualquer tribunal), o mais recente primeiro, em linhas prontas como as da
-    Lista. Com `q` (sem acento, em minúsculas), procura em todos. None = os textos de busca ainda não estão completos: vale `montar_radar`."""
+    Lista. Com `q` (sem acento, em minúsculas), procura em todos. None = os textos de busca ainda não estão completos (ou o banco não tem onde os
+    guardar: disco cheio): vale `montar_radar`."""
+    if not banco.tem_lista:
+        return None
     r, agora = cfg.get("radar") or {}, agora or dt.datetime.now()
     dias = config.inteiro(dias if dias is not None else r.get("dias_na_pagina", 1), 1, 1, 90)
     if q:
@@ -597,7 +607,7 @@ def montar_arquivo(cfg, banco, q="", cursor="", agora=None, situacao=None, dias=
     linhas = [x for x in _prontas(cfg, banco, agora, pares, respirar)[0] if not x[6]]
     pagina = _colar(cfg, banco, agora, linhas, prefs_de, respirar, dict(dias=dias, desde=inicio_periodo(agora.date(), dias), visao="arquivo", situacao=situacao,
                                                                        escolhidos=tribunais.validar(r.get("tribunais") or ["TRT2", "TRT15"])))
-    if total is None and not cursor:
+    if not proximo and not cursor and not q:
         total = len(linhas)
     return dict(pagina, arquivo_total=total, arquivo_busca=q, cursor=_json(proximo) if proximo else "")
 
@@ -627,18 +637,19 @@ def lista_leve(cfg):
 
 def preparar_linhas(cfg, banco, agora=None, parar=None):
     """No fim da leitura (depois do CNJ): deixa prontas as linhas do período que a tela usa (no mínimo o último mês), para a primeira
-    abertura do dia, ou depois de uma atualização, não esperar. Devolve quantas montou."""
-    if not lista_leve(cfg):
+    abertura do dia, ou depois de uma atualização, não esperar. Sem folga no disco, não grava. Devolve quantas montou."""
+    if not lista_leve(cfg) or not banco.preparar_lista():
         return 0
+    parar = parar or (lambda: False)
     r, agora = cfg.get("radar") or {}, agora or dt.datetime.now()
     dias = max(30, config.inteiro(r.get("dias_na_pagina", 1), 1, 1, 90))
     n = _prontas(cfg, banco, agora, banco.linhas_do_periodo(desde_diario=inicio_periodo(agora.date(), dias)), True, parar)[1]
     prefs_de = _prefs_por_area(cfg, banco)
     janelas = {int(p.get("janela_dias") or 30) for p in map(prefs_de, preferencias.AREAS) if int(p.get("minimo_acoes") or 1) > 1}
     for janela in janelas:
-        if not (parar and parar()):
+        if not parar():
             n += _contar_acoes(cfg, banco, agora, janela, True, parar)[1]
-    if not (parar and parar()):
+    if not parar():
         banco.limpar_linhas(agora.date(), DIAS_GUARDADOS, max(janelas | {DIAS_GUARDADOS}))
         banco.preencher_busca(montador_de_busca(banco), parar=parar)
     return n
