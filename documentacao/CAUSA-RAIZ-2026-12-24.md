@@ -60,7 +60,7 @@ quatro: o risco ali é desconhecido, não zero.
 |---|---|---|---|---|
 | 1 | **Bateria de situações ruins que trava a versão.** Um teste só, que roda em bancos gerados por cada versão publicada (fictícios, guardados em `robo/testes/bancos/`) e passa por uma lista fixa: disco cheio, banco ocupado, versão pulada, queda no meio, banco recriado, arquivo pela metade, duas coisas ao mesmo tempo, e a "foto" da Lista igual antes e depois de atualizar. Mais: os números citados no manual e na ajuda conferidos contra o código. **Todo bloqueio novo vira uma linha da lista.** | 2, 4, 7, 8, 10, 11 com certeza; 1 e 6 se a lista já os tivesse; 17 | Uma fatia da Produto; a cada publicação, a Operação guarda o banco da versão | O ponto 10 da folha escrito à mão; os testes de disco cheio feitos versão a versão |
 | 2 | **A Operação confere antes do "publica", não depois.** A Produto anota "pronta para conferir"; a Operação confere, tentando quebrar, com a lista da mudança 1 na mão; só quando ela aprova o dono é avisado. **Nenhuma versão sai sem essa conferência, nem por exceção.** | Tira do dono as 4 recusas; evita o 11 | Nenhum trabalho novo: muda a ordem | O revisor da Produto deixa de reler a folha ponto a ponto (a Operação já lê); fica com testes e regras |
-| 3 | **Quadro curto.** `docs/QUADRO.md` fica só com o que está vivo (meta: até 30 mil caracteres); o histórico vai para `docs/quadro-historico/`, por mês. A regra "ler inteiro" passa a "ler o quadro"; os guias grandes só quando a tarefa toca neles. | Custo, não defeito | Uma tarefa da Arquitetura (mover texto, sem apagar nada) e uma linha do `CLAUDE.md` | A leitura de 925 mil caracteres por tarefa |
+| 3 | **Quadro curto.** `docs/QUADRO.md` fica só com o que está vivo (meta: até 30 mil caracteres); o histórico vai para `documentacao/quadro-historico/`, por mês e por sessão. A regra "ler inteiro" passa a "ler o quadro"; os guias grandes só quando a tarefa toca neles. | Custo, não defeito | Uma tarefa da Arquitetura (mover texto, sem apagar nada) e uma linha do `CLAUDE.md` | A leitura de 925 mil caracteres por tarefa |
 | 4 | **Uma versão por vez.** A seguinte só começa quando a anterior foi publicada **e** o dono contou o resultado do roteiro de teste no Windows (10 minutos, seção de testes do estado atual). Versão que mexe no banco ou em processos leva uma fatia de risco só. | 11; e a refação da 0.7.58 por cima da 0.7.57 | Tempo do dono: um teste por versão | Versões empilhadas, branch de espera, quatro publicações num dia |
 | 5 | **Windows e volume na automação** (P12 e P13, já pedidos): a bateria da mudança 1 e a de sempre rodando também em Windows; volume como portão. | Nenhum dos 17 com certeza; cobre o que hoje ninguém vê | Meio dia da Operação; conferir a cota de minutos de Windows do GitHub | O roteiro manual do dono fica menor |
 
@@ -80,7 +80,10 @@ viu ainda; texto que promete comportamento sem número (a conferência da Opera�
 83. Pode encurtar o quadro (o histórico vai para arquivo à parte, nada é apagado) e trocar a regra "ler inteiro"? Recomendo: sim.
 84. A próxima versão só começa depois do seu teste da anterior no Windows? Recomendo: sim.
 
-As mudanças 1 e 5 são técnicas e seguem a recomendação da Arquitetura. Com o "pode", os prompts estão prontos:
+**Respondidas pelo dono em 24/Dez: "Pode" (sim nas três).** Regras no `CLAUDE.md` e quadro encurtado no mesmo dia (de 646 mil para 28 mil
+caracteres; a leitura obrigatória por tarefa caiu de 925 mil para cerca de 46 mil, quadro e `CLAUDE.md`).
+
+As mudanças 1 e 5 são técnicas e seguem a recomendação da Arquitetura. Os prompts:
 `documentacao/PROMPT-PRODUTO-CAUSA-RAIZ-2026-12-24.md` e `documentacao/PROMPT-OPERACAO-CAUSA-RAIZ-2026-12-24.md`.
 
 ## 7. Tabela dos defeitos (0.7.53 a 0.7.60)

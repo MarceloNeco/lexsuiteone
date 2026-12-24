@@ -1,6 +1,8 @@
 # Prompt para a Produto: bateria de situações ruins (Arquitetura, 24/Dez/2026)
 
-**Só vale depois de o dono aprovar o plano de `documentacao/CAUSA-RAIZ-2026-12-24.md` (perguntas 82 a 84 do quadro).**
+**Plano aprovado pelo dono em 24/Dez/2026 ("Pode"; perguntas 82 a 84, em `documentacao/DECISOES-DO-DONO.md`).** As regras novas estão no
+`CLAUDE.md`, seção "Trabalho em três sessões": leia essa seção de novo. O quadro ficou curto; ao trazer a `main` para a sua branch, fique
+com o quadro da `main` e reescreva só a sua anotação.
 
 ## O que fazer (uma fatia, sem mudar o que o escritório vê; não é versão nova do programa)
 
@@ -19,7 +21,10 @@
 3. **Folha:** o ponto 10 passa a ser a saída desse teste, colada; `documentacao/dod/LEIA-ME.md` diz isso. Texto à mão só para o que o
    teste não cobre, dizendo que não cobre.
 4. **Regra da lista:** todo bloqueio novo da Operação vira uma linha dessa bateria no mesmo envio do conserto.
-5. Quando a Operação pedir conferência (ordem nova), anote no quadro "pronta para conferir", não "pronta para publicar".
+5. **Banco de cada versão:** ao começar uma versão, gere e guarde em `robo/testes/bancos/` o banco fictício da última publicada (a partir da
+   tag), pequeno. A pasta é sua; a Operação não mexe nela.
+6. Daqui em diante anote no quadro "pronta para conferir", não "pronta para publicar": a Operação confere antes de o dono mandar publicar.
+7. **Versão nova só depois do teste do dono da 0.7.60 no Windows** (seção 18 do estado atual). Esta bateria não é versão: pode começar já.
 
 Não entra: mudar o programa, separar arquivos, versão nova. Revisor antes do envio. Diga o que não rodou em Windows.
 

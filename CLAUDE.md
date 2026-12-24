@@ -1,11 +1,12 @@
 # LexSuiteONE · RADAR JUDICIAL — regras para o Claude Code neste repositório
 
-Leia antes de qualquer alteração: `robo/ARQUITETURA.md` (como o robô é feito), `robo/PENDENCIAS.md` (decisões do dono e o
-que falta), `docs/DNS-SOLVERONE.md` (domínio, e-mail, site), `docs/PUBLICAR.md` (como sai uma versão), `docs/email/LEIA-ME.md`
-e `docs/VISITA-KR-LAW.md` (visita de quinta e prompts do Claude in Chrome). Para retomar o projeto numa sessão
-nova, leia `docs/NOVA-SESSAO.md` primeiro. Antes de cada tarefa, leia `docs/QUADRO.md`. Antes de responder ao dono "o que
-falta" ou "o que eu tenho que testar", leia `documentacao/ESTADO-ATUAL-RADAR.md` (uma página, mantida pela Produto) e responda
-a partir dela.
+Antes de cada tarefa, leia `docs/QUADRO.md` (curto de propósito: só o que está vivo). Os guias abaixo se leem **quando a tarefa
+toca no assunto**, não a cada tarefa (decisão do dono, 24/Dez/2026): `robo/ARQUITETURA.md` (como o robô é feito; antes de mexer
+em `robo/`), `robo/PENDENCIAS.md` (decisões do dono e o que falta), `docs/DNS-SOLVERONE.md` (domínio, e-mail, site),
+`docs/PUBLICAR.md` (como sai uma versão; antes de publicar), `docs/email/LEIA-ME.md` e `docs/VISITA-KR-LAW.md` (visita e prompts
+do Claude in Chrome). Para retomar o projeto numa sessão nova, leia `docs/NOVA-SESSAO.md` primeiro. Antes de perguntar algo ao
+dono, procure em `documentacao/DECISOES-DO-DONO.md`. Antes de responder ao dono "o que falta" ou "o que eu tenho que testar",
+leia `documentacao/ESTADO-ATUAL-RADAR.md` (uma página, mantida pela Produto) e responda a partir dela.
 
 ## Quem é quem
 
@@ -46,7 +47,7 @@ a partir dela.
   dá para automatizar; o resto é revisão: Produto, Arquitetura e Operação conferem em todo envio, o revisor trata a falta como
   **bloqueio** e a Operação não publica versão em que falte. A mesma regra está na diretriz geral do `rootify-one`.
 - **Folha da Definition of done por versão (decisão do dono, 15/Nov): a conferência é feita numa FOLHA, nunca de memória.**
-  Antes de marcar "pronta para publicar", quem prepara a versão preenche `documentacao/dod/<versão>.md` (modelo em
+  Antes de marcar "pronta para conferir", quem prepara a versão preenche `documentacao/dod/<versão>.md` (modelo em
   `documentacao/dod/LEIA-ME.md`, 13 pontos), com "conferido: onde e o quê" ou "não se aplica: motivo" em cada ponto; o teste
   `robo/testes/test_dod.py` trava a versão sem a folha. **Ponto em branco, vago ou falso é bloqueio** (revisor e Operação). O que a
   folha cobre, nomeado para não escapar: **Wizard / primeiro acesso** (os 4 passos e os textos do instalador que levam a ele),
@@ -101,21 +102,40 @@ a partir dela.
 Três conversas do Claude Code trabalham neste repositório: **Operação** (Sonnet), **Produto** (Opus) e **Arquitetura**
 (Fable). Elas não se falam. O que as coordena é `docs/QUADRO.md`.
 
-- Antes de qualquer tarefa: `git pull`, ler `docs/QUADRO.md` inteiro, anotar na própria seção o que vai fazer e que
+- Antes de qualquer tarefa: `git pull`, ler `docs/QUADRO.md`, anotar na própria seção o que vai fazer e que
   arquivos vai mexer. Depois de enviar para a `main`: atualizar "Feito" e limpar "Fazendo agora". Commits pequenos,
   enviados logo; nada fica dias sem subir.
+- **Quadro curto (decisão do dono, 24/Dez/2026; teto de 40 mil caracteres):** o quadro guarda só o que está vivo. Em "Feito"
+  ficam as 6 entradas mais recentes de cada sessão; pedido atendido sai de "Pedidos". O que sai vai, sem mudar o texto, para
+  `documentacao/quadro-historico/<ano>-<mês>-<sessão>.md`, e quem tira é a sessão dona da entrada, ao terminar a tarefa. O
+  histórico não se lê inteiro: procura-se com busca quando a tarefa pedir.
 - **Dono por arquivo** (lista no quadro). Quem não é dono não edita: escreve um pedido em "Pedidos entre sessões" e
   segue com o resto. Arquivos compartilhados (`robo/PENDENCIAS.md`, `docs/NOVA-SESSAO.md`) têm dono e seções: cada
   sessão escreve só na sua.
-- **Portão de publicação**: só a Operação dispara a automação "Publicar versão assinada", e só depois do dono escrever
-  "publica a versão X" naquela conversa. Produto e Arquitetura preparam a versão (código, testes, documentos), anotam
-  "pronta para publicar" no quadro e param. Mudança no que o cliente vê (site, pacote, e-mail) só com o "pode" do dono.
+- **Portão de publicação (ordem nova, decisão do dono de 24/Dez/2026)**: Produto e Arquitetura preparam a versão (código,
+  testes, documentos, folha), anotam **"pronta para conferir"** no quadro e param. A **Operação confere antes de o dono
+  mandar publicar**: diff, folha e a bateria de situações ruins, tentando quebrar; aprovou, anota "conferida, pode publicar",
+  e só então o dono é avisado. Só a Operação dispara a automação "Publicar versão assinada", e só depois do dono escrever
+  "publica a versão X" naquela conversa. **Nenhuma versão sai sem a conferência da Operação, sem exceção:** se o dono pedir a
+  publicação em outra conversa, ela lembra esta regra e leva o pedido à Operação (a 0.7.58 e a 0.7.59 saíram sem a conferência
+  e foram ao ar com defeito). Mudança no que o cliente vê (site, pacote, e-mail) só com o "pode" do dono.
+- **Uma versão por vez (decisão do dono, 24/Dez/2026)**: a versão seguinte só começa depois de a anterior estar publicada e
+  de o dono contar o resultado do roteiro de teste dela no Windows (`documentacao/ESTADO-ATUAL-RADAR.md`). Sem o resultado, a
+  conversa lembra o roteiro em vez de começar. Versão que mexe no banco ou em processos leva uma mudança de risco só.
+- **Bateria de situações ruins (decisão do dono, 24/Dez/2026)**: `robo/testes/test_situacoes_ruins.py` (da Produto) roda em
+  bancos fictícios gerados por cada versão publicada e trava a versão: disco cheio, banco ocupado, versão pulada, queda no
+  meio, banco recriado, arquivo pela metade, duas coisas ao mesmo tempo, e a mesma Lista antes e depois de atualizar. **Todo
+  bloqueio novo da Operação vira uma linha dessa bateria no mesmo envio do conserto.** O ponto 10 da folha
+  (retrocompatibilidade) é a saída desse teste, não texto; enquanto a bateria não existir, o ponto diz o que foi rodado de
+  verdade e o que não foi. Desenho da Arquitetura que cria tabela, índice, arquivo ou processo novo lista essas situações nos
+  testes antes do código. Causa e provas: `documentacao/CAUSA-RAIZ-2026-12-24.md`.
 - **Mudança de regra de negócio, nuvem ou banco** passa primeiro pela Arquitetura (desenho curto, "pode" do dono),
   depois é implementada por quem for dono dos arquivos.
 - **Perguntas ao dono: uma lista só** (decisão do dono, 09/Nov). Toda pergunta ao dono vai para a seção "Perguntas ao
   dono" de `docs/QUADRO.md`, numerada, com quem pergunta e a recomendação. Antes de perguntar qualquer coisa, a
-  sessão confere essa lista e as "Decisões do dono": o que já está lá não se pergunta de novo. **A Produto consolida**
-  as perguntas abertas, leva ao dono num prompt único, registra as respostas em "Decisões" e marca "respondida".
+  sessão confere essa lista e `documentacao/DECISOES-DO-DONO.md` (decisões e perguntas já respondidas): o que já está lá
+  não se pergunta de novo. **A Produto consolida** as perguntas abertas, leva ao dono num prompt único, registra as
+  respostas em `documentacao/DECISOES-DO-DONO.md` e tira a pergunta respondida do quadro.
   Nenhuma sessão pergunta ao dono por fora do quadro, salvo bloqueio imediato da própria tarefa.
 - Se a `main` recusar o envio, puxar e resolver localmente; nunca force push. Se o conflito for em arquivo de outra
   sessão, não resolver: anotar no quadro e avisar o dono.
@@ -136,14 +156,14 @@ nunca é delegada a subagente. Resultado de subagente é dado a conferir, não o
 
 ## Como entregar
 
-- Versão em `robo/lexsuite/__init__.py`. Pacote: os mesmos arquivos (46 no download completo, 45 no de atualização, a partir da 0.7.33 com `lexsuite/documento.py`; da 0.7.18 à 0.7.32 eram 45 e 44; a 0.7.16 tinha 44 e 43) em `releases/LexSuiteONE-RADAR.zip`,
+- Versão em `robo/lexsuite/__init__.py`. Pacote: os mesmos arquivos (49 no download completo, 48 no de atualização, a partir da 0.7.53 com `lexsuite/troca.py` e `lexsuite/amostras.py`; da 0.7.33 em diante eram 46 e 45, com `lexsuite/documento.py`; da 0.7.18 à 0.7.32 eram 45 e 44; a 0.7.16 tinha 44 e 43) em `releases/LexSuiteONE-RADAR.zip`,
   `releases/LexSuiteONE-RADAR-<versão>.zip` e `docs/downloads/LexSuiteONE-RADAR.zip` (o pacote de atualização é
   `LexSuiteONE-RADAR-atualizacao-<versão>.zip`; o botão do site baixa o instalador `Instalar-LexSuiteONE.zip`). Atualize `robo/LEIA-ME.md`,
   `robo/ARQUITETURA.md` e `robo/PENDENCIAS.md` junto.
 - Toda mudança que o escritório vê cumpre a **Definition of done** (acima): manual e orientações (`paginas/manual.html` gera o
   site e o pacote), AssistONE (cada tela, tour, busca), Wizard, instalador, Novidades, termos, e-mails e site, conferidos e
   atualizados em PT e EN antes de ir à `main`, **com a folha `documentacao/dod/<versão>.md` preenchida** (sem ela, `test_dod.py`
-  falha e a versão não é "pronta para publicar").
+  falha e a versão não é "pronta para conferir").
 - Testes: `cd robo && python -m unittest discover -s testes`. A automação do GitHub roda testes, Bandit e Gitleaks.
 - Arquivos `.bat` sempre com fim de linha CRLF.
 - Nome do produto é configuração, não texto fixo: fica só em `docs/marca.json` (nome exato, nome curto, trecho em latão).
