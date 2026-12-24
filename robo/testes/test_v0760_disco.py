@@ -154,11 +154,21 @@ class NovoPrepararNaoEncheODisco(unittest.TestCase):
         self.assertGreater(radar.preparar_linhas(CFG, self.b, AGORA), 0)
         self.assertTrue(self.b.busca_completa())
 
-    def test_sem_folga_a_lista_aparece_inteira_sem_guardar(self):
+    def test_sem_folga_e_sem_linhas_prontas_vale_o_caminho_antigo(self):  # achado do revisor: montar tudo sem guardar é mais lento
+        with mock.patch.object(bd, "_cabe", return_value=False), \
+                mock.patch.object(self.b, "leads_para_linha", side_effect=AssertionError("montou a Lista inteira sem poder guardar")):
+            self.assertIsNone(radar.montar_lista(CFG, self.b, AGORA, dias=30, prefs=CENARIOS["padrão"]))
+        self.assertEqual(self.guardados()[0], 0)
+
+    def test_sem_folga_com_poucas_por_montar_a_lista_segue_rapida_e_igual(self):
+        radar.montar_lista(CFG, self.b, AGORA, dias=30, prefs=CENARIOS["padrão"])
+        tinha = self.guardados()[0]
+        self.b.con.execute("DELETE FROM linhas WHERE rowid IN (SELECT rowid FROM linhas LIMIT 9)")
+        self.b.con.commit()
         com = radar.montar_lista(CFG, _copia(self.b), AGORA, dias=30, prefs=CENARIOS["padrão"])["itens_prontos"]
         with mock.patch.object(bd, "_cabe", return_value=False):
             sem = radar.montar_lista(CFG, self.b, AGORA, dias=30, prefs=CENARIOS["padrão"])["itens_prontos"]
-        self.assertEqual((sem, self.guardados()[0]), (com, 0))
+        self.assertEqual((sem, self.guardados()[0]), (com, tinha - 9))
         self.assertGreater(len(com), 20)
 
     def test_disco_cheio_com_tudo_ja_criado_responde_o_mesmo_sem_guardar(self):

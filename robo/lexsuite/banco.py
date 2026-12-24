@@ -402,7 +402,7 @@ class Banco:
         self.tem_lista = True
         return True
 
-    def tem_folga(self, n, bytes_cada):
+    def tem_folga(self, n, bytes_cada=BYTES_POR_LINHA):
         """Cabe guardar mais `n` processos sem o disco chegar ao nível crítico (1 GB livre), em que o RADAR deixa de gravar a planilha?"""
         from . import armazenamento
         return _cabe(os.path.dirname(self.caminho or ""), armazenamento.DISCO_CRITICO_GB * armazenamento.GB + n * bytes_cada)

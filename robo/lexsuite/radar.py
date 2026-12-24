@@ -499,7 +499,7 @@ def _tetos(cfg, prefs_de):
 def montar_lista(cfg, banco, agora=None, situacao=None, dias=None, prefs=None, respirar=False):
     """0.7.60: o mesmo que `montar_radar` devolve para a Lista, mas com os itens já em texto, prontos para sair
     (`itens_prontos`), a partir das linhas guardadas; o que depende do dia e dos critérios é colado no fim de cada uma.
-    None = o banco ainda não tem onde guardar as linhas (disco cheio): vale `montar_radar`."""
+    None = as linhas não estão prontas e não há onde as guardar (disco cheio ou sem folga): vale `montar_radar`."""
     if not banco.tem_lista:
         return None
     r = cfg.get("radar") or {}
@@ -508,7 +508,11 @@ def montar_lista(cfg, banco, agora=None, situacao=None, dias=None, prefs=None, r
     desde = inicio_periodo(agora.date(), dias)
     escolhidos = tribunais.validar(r.get("tribunais") or ["TRT2", "TRT15"])
     prefs_de, marcados = _prefs_por_area(cfg, banco, prefs), set(escolhidos)
-    todas, _n = _prontas(cfg, banco, agora, banco.linhas_do_periodo(desde_diario=desde, por_indice=bool(r.get("filtro_por_data", True))), respirar)
+    pares = banco.linhas_do_periodo(desde_diario=desde, por_indice=bool(r.get("filtro_por_data", True)))
+    faltam = sum(1 for _p, x in pares if x is None)
+    if faltam * 2 > len(pares) and not banco.tem_folga(faltam):
+        return None  # sem poder guardar, montar quase tudo a cada abertura é mais lento que o caminho antigo
+    todas, _n = _prontas(cfg, banco, agora, pares, respirar)
     linhas = [x for x in todas if not x[6] and x[4] in marcados and x[5] != "arquivado"]
     pagina = _colar(cfg, banco, agora, linhas, prefs_de, respirar, dict(dias=dias, desde=desde, escolhidos=escolhidos, visao="lista", situacao=situacao))
     return dict(pagina, lidos={x[4] for x in linhas})
