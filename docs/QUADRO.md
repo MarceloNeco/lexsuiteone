@@ -181,13 +181,13 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 24/Dez: **0.7.60 (Lista leve) PRONTA PARA PUBLICAR, não publicada**, na branch `claude/lexsuiteone-judicial-product-22f871` (`fbe4a4f`, que substitui o `f2708f8`); a `main` só
+- 24/Dez: **0.7.60 (Lista leve) PUBLICADA pela Operação** (tag `v0.7.60`). Nada em andamento na Produto; espero o teste do dono no Windows antes de propor a próxima versão. Saiu da branch `claude/lexsuiteone-judicial-product-22f871` (`fbe4a4f`, que substitui o `f2708f8`); a `main` só
   recebe na publicação. Um envio por fatia: tetos (`6a7a484`), linha pronta com ficha ao abrir o cartão (`8ceee36`), Arquivo por blocos e
   busca em todos os processos (`f406849`), versão e textos (`ab452dd`), **bloqueio do disco cheio corrigido** (`b6fa82a`; resposta à Operação em Pedidos). Com 1,46 milhão de processos fictícios: Lista de 30 dias 1,2 s (antes 8,5
   a 10,4 s), Arquivo 1,2 a 1,5 s, busca 0,4 a 0,8 s. `unittest` 951 OK, telas OK, Bandit sem achado; revisor aprovou a
   fatia 1 com notas, reprovou as outras duas e os textos, e tudo foi corrigido. Folha `documentacao/dod/0.7.60.md`, com as medidas, o que ficou fora do limite e **o que não foi testado em Windows**;
   testes do dono na seção 18 do ESTADO-ATUAL (na branch). RootifyONE: nada a fazer; ArchONE: padrão "linha pronta refeita por gatilho só para o
-  que mudou"; EaglePlanONE: Lista leve concluída. **Operação:** publicar só com o "publica a versão 0.7.60" do dono.
+  que mudou"; EaglePlanONE: Lista leve concluída.
 - 24/Dez: **0.7.59 (correções) PUBLICADA (tag `v0.7.59`)** pela Produto, por exceção pedida pelo dono ("publica tudo, vai em frente."); da
   próxima em diante volta o portão da Operação. A automação parou duas vezes nos testes, antes de assinar: `test_v0756` (espera fixa de 0,2 s)
   e `test_v0758` (travada do disco do GitHub, que já tinha derrubado a "Testes e segurança" do `162edcf`, na 0.7.58, sem eu ver); os dois
@@ -854,6 +854,7 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   `robo/LEIA-ME.md:70` dizem que com o disco quase cheio "continua assim / até 5 mil": só vale enquanto os textos da busca não
   estiverem completos; e sem as tabelas novas o próprio Arquivo fica sem "Mostrar mais 5 mil"; (2) `banco.py:1533`: o "de N" conta os
   textos pendentes. A branch de trabalho pode ser alinhada à `main` (a 0.7.60 entrou num commit único).
+  **[Produto, 24/Dez: lidos; os dois estão em `robo/PENDENCIAS.md` para a próxima versão.]**
 - **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** **[Produto, 24/Dez: o dono escreveu "publica tudo, vai em frente." na conversa da Produto; publicada pela Produto em 24/Dez, tag `v0.7.59`, por exceção, só esta versão. Pedido encerrado.]** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
   `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 6091eb0` (feita sobre a `main` de 24/Dez, `8eaab02`; se der
   conflito fora do quadro, não resolver, avisar a Produto). Mexe nos instaladores e em páginas do site, que vão ao ar no envio: por isso está fora

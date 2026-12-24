@@ -167,7 +167,7 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Varredura pela área logada (PJe e Astrea) dos processos recentes sem contato ou valor no Diário, com o RADAR escolhendo os
   processos e montando os lotes: `documentacao/PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md` (Arquitetura, 15/Nov). Não entra na 0.7.48.
 
-## 0.7.60 (24/Dez; Lista leve, "Pode começar a 0.7.60, as três fatias") — pronta para publicar
+## 0.7.60 (24/Dez; Lista leve, "Pode começar a 0.7.60, as três fatias") — publicada em 24/Dez
 
 - Feito: tetos calados fora, linha pronta com ficha ao abrir o cartão, Baixar a lista em blocos, Arquivo por blocos e busca em todos os
   processos. Folha `documentacao/dod/0.7.60.md`, com as medidas.
@@ -177,6 +177,8 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
   0.7.57; preparar só grava se sobrar 1 GB livre. Não testado a partir de versões anteriores à 0.7.56 com o disco cheio.
   Caso raro que ficou (leitura do revisor, não reproduzido): "Limpar agora" numa abertura sem espaço, enquanto outra já criou as tabelas dos
   totais: os dias fechados nessa limpeza não ficam anotados. Só vale para processo mais velho que o prazo de apagar (padrão: 24 meses).
+- Para a próxima versão (baixos da Operação, 24/Dez): o manual e o LEIA-ME dizem que, com pouco espaço, a busca fica em até 5 mil; isso só vale
+  enquanto os textos da busca não estiverem completos. E o "de N" do Arquivo conta os textos ainda por refazer.
 - Cortes antigos que ficaram, anotados para a Arquitetura no quadro: resposta colada da área logada (200 mil caracteres), leitura de
   arquivo de contatos (2, 3 e 20 mil linhas), consulta pública (50 mil processos por dia) e a passagem única de situações da versão antiga (20 mil).
 - Não testado: Windows, antivírus e CNJ de verdade (roteiro na seção 18 do ESTADO-ATUAL).
