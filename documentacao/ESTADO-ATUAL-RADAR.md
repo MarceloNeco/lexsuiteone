@@ -31,7 +31,9 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
   vermelho por tribunal nos meses incompletos da sazonalidade.
 - **0.7.58 publicada** (24/Dez, tag v0.7.58; testes do dono: seção 16): a leitura termina antes e o CNJ segue por trás, com andamento e
   Interromper; gravação que não prende a tela mesmo com 1,4 milhão de processos; totais que não encolhem depois da limpeza.
-- **Depois:** 0.7.59 (Lista leve),
+- **0.7.59** (24/Dez, pronta para publicar, depois do teste da 0.7.58; testes do dono: seção 17): leitura que não termina não perde dia
+  (até 10 dias úteis); o instalador pede para o programa parar antes de trocar os arquivos; correções menores.
+- **Depois:** 0.7.60 (Lista leve, com protótipo antes),
   AssistONE 1.3.0 com "Perguntar ao assistente" desligado (pergunta 70, respondida).
 - **0.7.55 publicada** (20/Dez, tag v0.7.55): Painel com período vazio, Diário vazio ou incompleto relido, "Atualizado em". Testes: seção 13.
 - **0.7.54** (26/Nov; feedback do dono com a 0.7.53 no escritório; espera o "publica a versão 0.7.54"): Lista, Arquivo e limpeza da
@@ -71,7 +73,7 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 2e. Testar a 0.7.55 (seção 13, ~5 min).
 2f. Testar a 0.7.57 e a 0.7.58 juntas, no Windows do escritório, depois de "Atualizar agora" (seções 15 e 16, ~15 min; onde a seção 15
     diz "Etapa X de 5", a 0.7.58 mostra "Etapa X de 3").
-2g. Contar o resultado na conversa da Produto, antes da próxima versão (0.7.59).
+2g. Contar o resultado na conversa da Produto, antes de pedir a 0.7.59 ("publica a versão 0.7.59" na Operação).
 3. Quando quiser: teste de 5 min no PJe com advogado logado (`visita-kr-law/PROMPT-TESTE-GAP-PJE-2026-11-15.md`).
 4. Supabase (Central): TOTP, desligar signups, usuários da equipe; repositório `central-lexsuiteone`.
 5. RootifyONE: "aplicado" (recursos por licença) e os prompts pendentes de lá.
@@ -201,3 +203,9 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 4. Durante a leitura, marque a situação de alguns processos: nada pode travar nem avisar que está gravando.
 5. Configurações → Sobre este computador: linha "Versões" e "Números do CNJ". Cole um print na conversa da Produto.
 6. Rotina de limpeza → "Limpar agora": a tela continua respondendo durante a limpeza.
+
+## 17. Testes da 0.7.59 (depois de publicada; ~10 min)
+1. Escolha "Do último dia útil até hoje", comece uma leitura e clique em "Interromper". A faixa deve dizer de que dia a próxima recomeça.
+2. "Ler o Diário agora": a leitura volta até esse dia, e a Lista recebe o que faltava.
+3. Com o programa aberto e nada rodando, rode o instalador: ele escreve "Fechando o programa, se estiver aberto", troca os arquivos e abre
+   o programa de novo na versão nova. Se o antivírus reclamar, mande o print antes de clicar.

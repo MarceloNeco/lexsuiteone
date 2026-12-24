@@ -190,6 +190,13 @@ if /i not "%H%"=="%sha256%" goto hash_ruim
 echo          Impressao digital conferida.
 
 echo  3 de 6  Instalando em %DEST%...
+rem 0.7.59: numa atualizacao, o programa aberto (tela, leitura, consulta ao CNJ e estatisticas) para num ponto seguro antes da
+rem troca dos arquivos. Sem conseguir, segue como antes: o que ja foi gravado fica, e o resto entra na proxima leitura.
+if not exist "%DEST%\python\python.exe" goto programa_fechado
+if not exist "%DEST%\lexsuite_robo.py" goto programa_fechado
+echo          Fechando o programa, se estiver aberto ^(com uma leitura em andamento, pode levar alguns minutos^)...
+"%DEST%\python\python.exe" "%DEST%\lexsuite_robo.py" parar <nul >nul 2>nul
+:programa_fechado
 rem 0.7.41 (KR Law, 13/Nov: o antivirus barrou o tar.exe em C:\LexSuiteONE): tenta com o PowerShell e, numa instalacao
 rem nova, na pasta do usuario, antes de desistir. Onde ja ha um programa instalado (lexsuite.db), nao muda de pasta.
 set "TENTOU=%DEST%"
