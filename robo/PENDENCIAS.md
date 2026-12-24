@@ -167,7 +167,7 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Varredura pela área logada (PJe e Astrea) dos processos recentes sem contato ou valor no Diário, com o RADAR escolhendo os
   processos e montando os lotes: `documentacao/PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md` (Arquitetura, 15/Nov). Não entra na 0.7.48.
 
-## 0.7.59 (24/Dez; correções registradas, "Se quiser fazer as melhorias aí, fica de boa") — pronta para publicar, fora da `main`
+## 0.7.59 (24/Dez; correções registradas, "Se quiser fazer as melhorias aí, fica de boa") — publicada em 24/Dez
 
 - Feito: dias devidos por tribunal: leitura interrompida, com erro ou com o computador desligado no meio não perde dia, no limite de 10
   dias úteis (casos provados com teste); histórico certo dos tribunais baixados e não gravados; instalador pede para o programa parar; "Encerrar o RADAR" para as estatísticas da leitura agendada; "Ler em seguida" com as

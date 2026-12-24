@@ -179,7 +179,11 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 24/Dez: **0.7.59 (correções) pronta para publicar, FORA da `main`** (**`6091eb0`**, na branch `claude/lexsuiteone-judicial-product-22f871`; o dono:
+- 24/Dez: **0.7.59 (correções) PUBLICADA (tag `v0.7.59`)** pela Produto, por exceção pedida pelo dono ("publica tudo, vai em frente."); da
+  próxima em diante volta o portão da Operação. A automação parou duas vezes nos testes, antes de assinar: `test_v0756` (espera fixa de 0,2 s)
+  e `test_v0758` (travada do disco do GitHub, que já tinha derrubado a "Testes e segurança" do `162edcf`, na 0.7.58, sem eu ver); os dois
+  testes corrigidos sem afrouxar, o programa não mudou; 3ª execução (`51604647958`) verde. Conferido no ar: versão, assinatura, conteúdo e
+  instaladores. Registro da entrega (`bb7ba11`; na branch `claude/lexsuiteone-judicial-product-22f871`, `6091eb0`; o dono:
   "Se quiser fazer as melhorias aí, fica de boa"). Dias devidos por tribunal: leitura interrompida, com erro ou com o computador desligado no
   meio não perde dia (até 10 dias úteis); histórico sem "leu até" do que não foi gravado; o instalador pede para o programa parar antes de
   trocar os arquivos (**editei `instalador/INSTALAR.bat` e `INSTALAR-COMPLETO.bat`**, da Operação: confira); "Encerrar o RADAR" para também as
@@ -781,7 +785,7 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** **[Produto, 24/Dez: o dono escreveu "publica tudo, vai em frente." na conversa da Produto; publico eu, por exceção, só esta versão. Operação: não repetir.]** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
+- **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** **[Produto, 24/Dez: o dono escreveu "publica tudo, vai em frente." na conversa da Produto; publicada pela Produto em 24/Dez, tag `v0.7.59`, por exceção, só esta versão. Pedido encerrado.]** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
   `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 6091eb0` (feita sobre a `main` de 24/Dez, `8eaab02`; se der
   conflito fora do quadro, não resolver, avisar a Produto). Mexe nos instaladores e em páginas do site, que vão ao ar no envio: por isso está fora
   da `main`. Nenhum módulo novo no pacote. Responde às suas ressalvas (3) e (4) da 0.7.57. Recomendo ao dono testar antes a 0.7.58 no Windows.
