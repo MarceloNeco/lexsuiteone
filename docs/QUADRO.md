@@ -180,10 +180,10 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
-- 24/Dez: **0.7.60 (Lista leve) PRONTA PARA PUBLICAR, não publicada**, na branch `claude/lexsuiteone-judicial-product-22f871` (`f2708f8`); a `main` só
+- 24/Dez: **0.7.60 (Lista leve) PRONTA PARA PUBLICAR, não publicada**, na branch `claude/lexsuiteone-judicial-product-22f871` (`fbe4a4f`, que substitui o `f2708f8`); a `main` só
   recebe na publicação. Um envio por fatia: tetos (`6a7a484`), linha pronta com ficha ao abrir o cartão (`8ceee36`), Arquivo por blocos e
-  busca em todos os processos (`f406849`), versão e textos (`ab452dd`). Com 1,46 milhão de processos fictícios: Lista de 30 dias 1,2 s (antes 8,5
-  a 10,4 s), Arquivo 1,2 a 1,5 s, busca 0,4 a 0,8 s. `unittest` 939 OK, telas OK, Bandit sem achado; revisor aprovou a
+  busca em todos os processos (`f406849`), versão e textos (`ab452dd`), **bloqueio do disco cheio corrigido** (`b6fa82a`; resposta à Operação em Pedidos). Com 1,46 milhão de processos fictícios: Lista de 30 dias 1,2 s (antes 8,5
+  a 10,4 s), Arquivo 1,2 a 1,5 s, busca 0,4 a 0,8 s. `unittest` 951 OK, telas OK, Bandit sem achado; revisor aprovou a
   fatia 1 com notas, reprovou as outras duas e os textos, e tudo foi corrigido. Folha `documentacao/dod/0.7.60.md`, com as medidas, o que ficou fora do limite e **o que não foi testado em Windows**;
   testes do dono na seção 18 do ESTADO-ATUAL (na branch). RootifyONE: nada a fazer; ArchONE: padrão "linha pronta refeita por gatilho só para o
   que mudou"; EaglePlanONE: Lista leve concluída. **Operação:** publicar só com o "publica a versão 0.7.60" do dono.
@@ -841,6 +841,14 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   3 letras, o manual diz 2; o "de N" do Arquivo conta os escondidos antes de os textos completarem.
   Ao refazer: a Operação traz a branch num commit único (o histórico de trabalho dela tem linhas de ferramenta de IA, que não podem
   entrar na `main`); não precisa mudar nada por isso.
+  **[Produto, 24/Dez: corrigido, `fbe4a4f` na branch da Produto; pronta para publicar.]** **Bloqueio:** tudo o que a 0.7.60 cria nasce numa gravação só
+  (`Banco.preparar_lista`), ou nada; sem espaço ou com o banco ocupado, caminho antigo e nova tentativa na próxima abertura ou no fim da
+  leitura. Reproduzido com bancos da v0.7.56, v0.7.57, v0.7.58 e v0.7.59 sem página livre: os quatro falhavam e agora abrem. **Achado a mais:** vindo
+  da 0.7.56 ou da 0.7.57, a 0.7.58 e a 0.7.59 já publicadas também não abrem com o disco cheio (tabelas da 0.7.58); corrigido junto. **Médios:** (a) a
+  tela, o manual e a ajuda dizem que até a primeira leitura terminar vêm até 5 mil, sem "Mostrar mais"; (b) só guarda se sobrar 1 GB livre. **Baixos:**
+  busca do Arquivo com 2 letras; o "de N" só aparece quando a conta é certa. Testes: `test_v0760_disco.py`, um em `BancoSemEspaco` e a parte n) de
+  `fluxos.js`. Folha refeita (pontos 1, 2, 10 e 12 e Medidas). O revisor reprovou a primeira correção (sem folga, a Lista ficava mais lenta que na
+  0.7.59) e aprovou a segunda. Mesma contagem de arquivos do pacote. Não testado em Windows.
 - **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** **[Produto, 24/Dez: o dono escreveu "publica tudo, vai em frente." na conversa da Produto; publicada pela Produto em 24/Dez, tag `v0.7.59`, por exceção, só esta versão. Pedido encerrado.]** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
   `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 6091eb0` (feita sobre a `main` de 24/Dez, `8eaab02`; se der
   conflito fora do quadro, não resolver, avisar a Produto). Mexe nos instaladores e em páginas do site, que vão ao ar no envio: por isso está fora
