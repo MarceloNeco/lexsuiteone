@@ -2584,7 +2584,9 @@ window.LEXSUITE_RADAR = null;
     w_termos: "Li e aceito os termos de uso", w_termos_falta: "Para continuar, marque que leu e aceita os termos de uso.",
     arq_parcial: "Mostrando os {m} mais recentes de {n}. Os filtros valem para os que estão na tela; a busca procura em tudo.",
     arq_parte: "Mostrando {m} processos de {n}. Os filtros valem para os que estão na tela; a busca procura em tudo.",
-    arq_mais: "Mostrar mais 5 mil", arq_mais_busca: "Mostrar mais mil", arq_so_recentes: "Mostrando os {m} mais recentes.",
+    arq_mais: "Mostrar mais 5 mil", arq_mais_busca: "Mostrar mais mil", arq_so_recentes: "Mostrando os {m} mais recentes.", arq_so_alguns: "Mostrando {m} deles.",
+    arq_filtros: "Os filtros valem para os que estão na tela; a busca procura em tudo.",
+    arq_preparando: "\"Mostrar mais\" aparece quando a próxima leitura terminar de preparar o Arquivo (precisa de espaço livre no disco).",
     arq_busca: "Busca no programa: {n} processo(s) com \"{q}\".",
     al_titulo: "Trazer dados da área logada", al_passo_1: "O que pedir", al_passo_2: "O pedido", al_passo_3: "A resposta", al_passo_4: "O que mudou", al_passo_n: "Passo {n} de 4",
     al_p1_x: "O que pedir ao PJe? O programa só pede o que ainda falta em cada processo.", al_esc_marc: "Só os {n} processos marcados", al_esc_marc_x: "Os que você marcou na lista.",
@@ -2695,7 +2697,9 @@ window.LEXSUITE_RADAR = null;
     w_termos: "I have read and accept the terms of use", w_termos_falta: "To continue, tick that you have read and accept the terms of use.",
     arq_parcial: "Showing the {m} most recent out of {n}. The filters apply to what is on the screen; the search covers everything.",
     arq_parte: "Showing {m} cases out of {n}. The filters apply to what is on the screen; the search covers everything.",
-    arq_mais: "Show 5 thousand more", arq_mais_busca: "Show one thousand more", arq_so_recentes: "Showing the {m} most recent.",
+    arq_mais: "Show 5 thousand more", arq_mais_busca: "Show one thousand more", arq_so_recentes: "Showing the {m} most recent.", arq_so_alguns: "Showing {m} of them.",
+    arq_filtros: "The filters apply to what is on the screen; the search covers everything.",
+    arq_preparando: "\"Show more\" appears once the next reading finishes preparing the Archive (it needs free disk space).",
     arq_busca: "Program search: {n} case(s) with \"{q}\".",
     al_titulo: "Bring in logged-in area data", al_passo_1: "What to ask", al_passo_2: "The request", al_passo_3: "The answer", al_passo_4: "What changed", al_passo_n: "Step {n} of 4",
     al_p1_x: "What to ask PJe? The program only asks what each case is still missing.", al_esc_marc: "Only the {n} selected cases", al_esc_marc_x: "The ones you selected in the list.",
@@ -5796,8 +5800,10 @@ window.LEXSUITE_RADAR = null;
     var dizer_ = function (e) { si_.textContent = t("arq_info", { n: e.acoes == null ? "…" : num(e.acoes), d: e.acoes == null ? "…" : dataCurta(e.desde || ""), mb: (Math.round((e.bytes || 0) / 104857.6) / 10).toLocaleString(loc()) }); };
     dizer_(esp.acoes == null && ultimaConta ? ultimaConta : esp); a.appendChild(si_); if (esp.acoes == null) contarGuardados(function (c) { dizer_(c.espaco); });
     var tem_ = DA ? (DA.itens || []).length : 0;  // 0.7.60: blocos por ordem de chegada; o cursor diz se há mais
-    if (DA && DA.arquivo_busca) a.appendChild(el("span", "nota", " " + t("arq_busca", { n: num(DA.arquivo_total || 0), q: DA.arquivo_busca }) + (DA.cursor ? " " + t("arq_so_recentes", { m: num(tem_) }) : "")));
-    else if (DA && (DA.formato ? DA.cursor : DA.arquivo_total > tem_)) a.appendChild(el("span", "nota", " " + t(DA.formato ? "arq_parcial" : "arq_parte", { m: num(tem_), n: num(DA.arquivo_total) })));
+    var cortou_ = !!DA && !DA.formato && DA.arquivo_total > tem_;  // sem blocos (a busca ainda sendo preparada): vêm até 5 mil, e a tela diz
+    if (DA && DA.arquivo_busca) a.appendChild(el("span", "nota", " " + t("arq_busca", { n: num(DA.arquivo_total || 0), q: DA.arquivo_busca }) + (DA.cursor ? " " + t("arq_so_recentes", { m: num(tem_) }) : cortou_ ? " " + t("arq_so_alguns", { m: num(tem_) }) : "")));
+    else if (DA && (DA.formato ? DA.cursor : cortou_)) a.appendChild(el("span", "nota", " " + (DA.formato && DA.arquivo_total == null ? t("arq_so_recentes", { m: num(tem_) }) + " " + t("arq_filtros") : t(DA.formato ? "arq_parcial" : "arq_parte", { m: num(tem_), n: num(DA.arquivo_total) }))));
+    if (cortou_ && DA.arquivo_preparando) a.appendChild(el("span", "nota", " " + t("arq_preparando")));
     if (DA && DA.cursor) {
       var bm_ = el("button", "chip", maisArquivo === DA ? t("carregando") : t(DA.arquivo_busca ? "arq_mais_busca" : "arq_mais")); bm_.type = "button"; bm_.id = "b-arq-mais"; bm_.disabled = maisArquivo === DA;
       bm_.addEventListener("click", carregarMaisArquivo); a.appendChild(bm_);
@@ -6882,8 +6888,8 @@ window.LEXSUITE_RADAR = null;
   var buscaTimer = null;
   var buscaArqTimer = null;
   $("f-busca").addEventListener("input", function (e) {
-    if (visao === "arquivo" && DA && (DA.cursor || DA.arquivo_total > (DA.itens || []).length || DA.arquivo_busca)) {
-      var q = e.target.value.trim(); clearTimeout(buscaArqTimer); buscaArqTimer = setTimeout(function () { carregarArquivo(q.length >= 3 ? q : ""); }, 600);
+    if (visao === "arquivo" && DA && (DA.cursor || DA.arquivo_total > (DA.itens || []).length || DA.arquivo_busca)) {  // 24/Dez: 2 letras, como na Lista
+      var q = e.target.value.trim(); clearTimeout(buscaArqTimer); buscaArqTimer = setTimeout(function () { carregarArquivo(q.length >= 2 ? q : ""); }, 600);
     }
   });
   // 0.7.43 (dono): digitar não trava: a busca espera uma pausa na digitação e começa com 2 letras (apagar tudo vale na hora)
@@ -7137,7 +7143,8 @@ window.LEXSUITE_RADAR = null;
             topicos: [
               { t: { pt: "Com muitos processos", en: "With many cases" }, itens: [
                 { pt: "A tela abre com os 5 mil mais recentes; “Mostrar mais 5 mil” traz os anteriores.", en: "The screen opens with the 5 thousand most recent; “Show 5 thousand more” brings the earlier ones." },
-                { pt: "A busca procura em tudo o que está guardado; os filtros valem para os que estão na tela.", en: "The search covers everything kept; the filters apply to what is on the screen." }] }],
+                { pt: "A busca procura em tudo o que está guardado; os filtros valem para os que estão na tela.", en: "The search covers everything kept; the filters apply to what is on the screen." },
+                { pt: "Logo depois de atualizar, até a primeira leitura terminar, a busca mostra até 5 mil processos, sem “Mostrar mais”.", en: "Right after an update, until the first reading finishes, the search shows up to 5 thousand cases, without “Show more”." }] }],
             atalhos: [{ rotulo: { pt: "Procurar no Arquivo", en: "Search the Archive" }, acao: "#f-busca", principal: true }] },
           historico: { titulo: { pt: "Histórico de leituras", en: "Reading history" },
             frase: { pt: "Cada leitura do Diário, por tribunal: quando foi e o resultado.", en: "Each Court Journal reading, per court: when it ran and the result." },

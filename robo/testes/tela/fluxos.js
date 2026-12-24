@@ -953,17 +953,24 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
 
     // n) 0.7.60: Arquivo por blocos: diz quantos de quantos, "Mostrar mais" acrescenta sem repetir, a busca vem em blocos e a ficha abre
     for (const en of [false, true]) { estado = null; mudar = null; p = await abrir(en ? () => { try { localStorage.setItem('lexsuite:idioma', 'en'); } catch (e) {} } : null); await p.unroute('**/dados*');
-      const pedidos = []; let falha = false, demora = 0;
+      const pedidos = []; let falha = false, demora = 0, preparando = false, semTotal = false;
       await p.route('**/dados*', async r => { const u = new URL(r.request().url()); if (u.searchParams.get('visao') !== 'arquivo') return r.continue();
         const c = u.searchParams.get('cursor') || '', q = u.searchParams.get('q') || ''; pedidos.push([q, c]);
         if (falha && c) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok": false}' });
         u.searchParams.delete('cursor'); const resp = await r.fetch({ url: u.href }), j = await resp.json(), t0 = j.itens; if (demora && (c || q === 'ltda')) await espera(demora);
-        j.itens = c ? t0.slice(11) : t0.slice(0, 12); j.arquivo_total = c ? null : t0.length; j.cursor = c || t0.length <= 12 ? '' : '["2026-12-01 a+b",12]'; j.arquivo_busca = q; j.formato = 2; r.fulfill({ response: resp, body: JSON.stringify(j) }).catch(() => {}); });
+        j.itens = c ? t0.slice(11) : t0.slice(0, 12); j.arquivo_total = c ? null : t0.length; j.cursor = c || t0.length <= 12 ? '' : '["2026-12-01 a+b",12]'; j.arquivo_busca = q; j.formato = 2; if (semTotal) j.arquivo_total = null; if (preparando) { delete j.formato; j.cursor = ''; j.arquivo_total = 9000; j.arquivo_preparando = true; } r.fulfill({ response: resp, body: JSON.stringify(j) }).catch(() => {}); });
       await p.evaluate(() => document.getElementById('v-arquivo').click()); await espera(1200);
       const info = () => texto(p, '#arquivo-info'), mais = () => p.evaluate(() => { const b = document.getElementById('b-arq-mais'); return b ? [b.textContent, b.disabled] : null; }), clicar = () => p.evaluate(() => document.getElementById('b-arq-mais').click());
       const i1 = await info(), m1 = await mais(), tot = Number((i1.match(/(?:recentes de|recent out of) ([\d.,]+)/) || [])[1]);
       confere(en ? /Showing the 12 most recent out of \d+\. The filters apply to what is on the screen; the search covers everything\./.test(i1) && m1[0] === 'Show 5 thousand more' : /Mostrando os 12 mais recentes de \d+\. Os filtros valem para os que estão na tela; a busca procura em tudo\./.test(i1) && m1[0] === 'Mostrar mais 5 mil', '0.7.60: o Arquivo diz quantos de quantos (' + i1.slice(-170).replace(/\n/g, ' ') + ' ' + m1 + ')');
+      // sem os textos da busca prontos (logo depois de atualizar, ou disco cheio): a tela diz que cortou e quando muda; a busca vale com 2 letras
+      const procura = async v => { await p.evaluate(x => { const b = document.getElementById('f-busca'); b.value = x; b.dispatchEvent(new Event('input', { bubbles: true })); }, v); await espera(1500); return (await info()).replace(/\n/g, ' '); };
+      preparando = true; const i7 = await procura('em'); preparando = false;
+      confere(pedidos.slice(-1)[0][0] === 'em' && !(await mais()) && (en ? /9,000 case\(s\) with "em"\. Showing 12 of them\. "Show more" appears once the next reading finishes/ : /9\.000 processo\(s\) com "em"\. Mostrando 12 deles\. "Mostrar mais" aparece quando a próxima leitura terminar/).test(i7), '0.7.60: busca ainda sendo preparada: diz quantos mostra e quando muda (' + i7.slice(-200) + ')');
+      semTotal = true; const i8 = await procura(''); semTotal = false;
+      confere((en ? /Showing the 12 most recent\. The filters apply/ : /Mostrando os 12 mais recentes\. Os filtros valem/).test(i8) && !/null|NaN/.test(i8), '0.7.60: sem o total certo, não inventa um (' + i8.slice(-120) + ')');
       if (en) { await p.close(); continue; }
+      await procura('em'); await procura('');  // volta ao começo, com total
       falha = true; await clicar(); await espera(700); const m2 = await mais();
       confere(m2 && m2[0] === 'Mostrar mais 5 mil' && !m2[1] && /mais recentes de/.test(await info()), '0.7.60: falhou, o que já estava na tela fica e o botão volta (' + m2 + ')'); falha = false;
       demora = 900; await clicar(); await espera(250); const m3 = await mais(); await espera(1500); demora = 0;

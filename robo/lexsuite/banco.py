@@ -84,12 +84,34 @@ PREPARO_DE_NOVO_S = 1800
 PREPARO_OCUPADO_S = 30  # o banco só estava ocupado (a leitura gravando): tenta logo
 _TRAVA_PREPARO = threading.Lock()
 FILTRO_POR_DATA = True  # 0.7.56 (parte C): o período pela coluna data, com índice; False volta ao filtro antigo (CASE)
-# 0.7.60: o que muda num processo apaga a linha pronta dele; contato novo também deixa o texto da busca por refazer
+# 0.7.60 (Lista leve): tudo o que ela acrescenta ao banco, criado por `Banco.preparar_lista` numa gravação só: ou tudo, ou nada (disco
+# cheio não impede o banco de abrir). NUNCA apagar `linhas` ou `busca` sem apagar antes os gatilhos: gravar em `leads` falharia.
+#  - `linhas`: a linha de cada processo já montada; o que muda no processo, nos contatos ou na área logada apaga a dele, e a próxima
+#    abertura refaz.
+#  - `busca`: só o texto em que a busca do Arquivo procura, de todos os processos. `texto` NULL = a refazer; '' = fora do Arquivo. Um
+#    registro por processo, sempre: a contagem igual à de `leads` diz que está completa.
 _VELHA, _POR_REFAZER = "DELETE FROM linhas WHERE processo = ", "UPDATE busca SET texto = NULL WHERE processo = "
-_GATILHOS_DA_LISTA = "".join(
-    f"CREATE TRIGGER IF NOT EXISTS {nome}_{t}_{g.lower()} AFTER {g} ON {t} BEGIN {comando}{'old' if g == 'DELETE' else 'new'}.processo; END;\n"
+_DA_LISTA = (
+    ("linhas", """CREATE TABLE IF NOT EXISTS linhas (processo TEXT PRIMARY KEY, versao TEXT, dia TEXT, quando TEXT, tribunal TEXT, situacao TEXT,
+        some INTEGER, valor REAL, visto TEXT, nomes TEXT, linha TEXT, marca TEXT)"""),
+    ("linhas_dia", "CREATE INDEX IF NOT EXISTS linhas_dia ON linhas (dia)"),
+    ("busca", "CREATE TABLE IF NOT EXISTS busca (n INTEGER PRIMARY KEY, processo TEXT NOT NULL UNIQUE, quando TEXT, texto TEXT)"),
+    ("busca_falta", "CREATE INDEX IF NOT EXISTS busca_falta ON busca (processo) WHERE texto IS NULL"),
+    ("busca_regra", "CREATE TABLE IF NOT EXISTS busca_regra (regra INTEGER)"),
+    ("busca_leads_insert", """CREATE TRIGGER IF NOT EXISTS busca_leads_insert AFTER INSERT ON leads BEGIN
+        UPDATE busca SET texto = NULL, quando = coalesce(new.primeira_vez, '') WHERE processo = new.processo;
+        INSERT INTO busca (processo, quando, texto) SELECT new.processo, coalesce(new.primeira_vez, ''), NULL
+            WHERE NOT EXISTS (SELECT 1 FROM busca WHERE processo = new.processo); END"""),
+    ("busca_leads_update", """CREATE TRIGGER IF NOT EXISTS busca_leads_update AFTER UPDATE ON leads BEGIN
+        UPDATE busca SET texto = NULL, quando = coalesce(new.primeira_vez, '') WHERE processo = new.processo;
+        DELETE FROM busca WHERE old.processo <> new.processo AND processo = old.processo; END"""),
+    ("busca_leads_delete", """CREATE TRIGGER IF NOT EXISTS busca_leads_delete AFTER DELETE ON leads BEGIN
+        DELETE FROM busca WHERE processo = old.processo; END"""),
+) + tuple(
+    (f"{nome}_{t}_{g.lower()}", f"CREATE TRIGGER IF NOT EXISTS {nome}_{t}_{g.lower()} AFTER {g} ON {t} BEGIN {comando}{'old' if g == 'DELETE' else 'new'}.processo; END")
     for nome, comando, tabelas in (("linhas", _VELHA, ("leads", "contatos", "area_logada")), ("busca", _POR_REFAZER, ("contatos",)))
     for t in tabelas for g in ("INSERT", "UPDATE", "DELETE"))
+BYTES_POR_LINHA, BYTES_POR_TEXTO = 2048, 512  # 0.7.60: espaço que cada processo pede, com folga, para decidir se cabe guardar
 FAIXA_DA_BUSCA = 100000  # 0.7.60: quantos textos a busca do Arquivo lê de cada vez
 REGRA_DA_BUSCA = 1  # 0.7.60: aumente quando mudar `radar.texto_de_busca` (ou o que ele lê): os textos guardados são refeitos
 LOTE_GRAVACAO = 200  # 0.7.58: processos por gravação (leitura e limpeza); cada gravação dura poucos milésimos de segundo
@@ -244,6 +266,20 @@ _GATILHOS = (
 )
 
 
+# 0.7.58. `fontes_controle` (fila do CNJ): pedidos do dia e a pausa que o CNJ pediu, que ficam entre uma leitura e outra. As outras
+# (desenho da gravação, parte C): dias cujos totais mudaram; dias fechados pela limpeza, nunca mais refeitos; e situação e setor por dia
+# (o mês é a soma dos dias). 0.7.60: criadas numa gravação só, por `Banco._criar_da_0758`.
+_DA_0758 = (
+    ("fontes_controle", """CREATE TABLE fontes_controle (fonte TEXT PRIMARY KEY, dia TEXT DEFAULT '', pedidos INTEGER DEFAULT 0,
+        pausa_ate TEXT DEFAULT '', pausas INTEGER DEFAULT 0)"""),
+    ("estatisticas_refazer", "CREATE TABLE estatisticas_refazer (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, data TEXT, tribunal TEXT)"),
+    ("estatisticas_fechadas", """CREATE TABLE estatisticas_fechadas (tipo TEXT, data TEXT, tribunal TEXT, fechado_em TEXT,
+        PRIMARY KEY (tipo, data, tribunal))"""),
+    ("estatisticas_leves_dia", """CREATE TABLE estatisticas_leves_dia (data TEXT, tribunal TEXT, frente TEXT, dimensao TEXT, valor TEXT,
+        n INTEGER DEFAULT 0, PRIMARY KEY (data, tribunal, frente, dimensao, valor))"""),
+)
+
+
 class Banco:
     totais_parciais = True  # 0.7.58: só os dias que mudaram; False (chave `radar.totais_parciais`) refaz todos, como até a 0.7.57
 
@@ -297,37 +333,8 @@ class Banco:
             -- 0.7.51 (desenho das datas e fontes): estado de cada fonte pública por processo (fila em disco para o "Tentar de novo")
             CREATE TABLE IF NOT EXISTS fontes (processo TEXT, fonte TEXT, estado TEXT, tentativas INTEGER DEFAULT 0, ultima_em TEXT DEFAULT '',
                 proxima_em TEXT DEFAULT '', ok_em TEXT DEFAULT '', causa TEXT DEFAULT '', PRIMARY KEY (processo, fonte));
-            -- 0.7.58 (fila do CNJ): pedidos do dia e a pausa que o CNJ pediu (ficam entre uma leitura e outra)
-            CREATE TABLE IF NOT EXISTS fontes_controle (fonte TEXT PRIMARY KEY, dia TEXT DEFAULT '', pedidos INTEGER DEFAULT 0,
-                pausa_ate TEXT DEFAULT '', pausas INTEGER DEFAULT 0);
-            -- 0.7.58 (desenho da gravação, parte C): dias cujos totais mudaram, dias fechados pela limpeza (nunca mais refeitos) e
-            -- situação e setor por dia (o mês é a soma dos dias)
-            CREATE TABLE IF NOT EXISTS estatisticas_refazer (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, data TEXT, tribunal TEXT);
-            CREATE TABLE IF NOT EXISTS estatisticas_fechadas (tipo TEXT, data TEXT, tribunal TEXT, fechado_em TEXT,
-                PRIMARY KEY (tipo, data, tribunal));
-            CREATE TABLE IF NOT EXISTS estatisticas_leves_dia (data TEXT, tribunal TEXT, frente TEXT, dimensao TEXT, valor TEXT,
-                n INTEGER DEFAULT 0, PRIMARY KEY (data, tribunal, frente, dimensao, valor));
-            -- 0.7.60 (Lista leve): a linha de cada processo já montada. Qualquer mudança no processo, nos contatos ou na área logada apaga
-            -- a linha dele, e a próxima abertura refaz. NUNCA apagar esta tabela sem apagar antes os gatilhos: gravar em `leads` falharia
-            CREATE TABLE IF NOT EXISTS linhas (processo TEXT PRIMARY KEY, versao TEXT, dia TEXT, quando TEXT, tribunal TEXT, situacao TEXT,
-                some INTEGER, valor REAL, visto TEXT, nomes TEXT, linha TEXT, marca TEXT);
-            CREATE INDEX IF NOT EXISTS linhas_dia ON linhas (dia);
-            -- 0.7.60 (Arquivo): só o texto em que a busca procura, de todos os processos. `texto` NULL = a refazer; '' = fora do Arquivo.
-            -- Um registro por processo, sempre: a contagem igual à de `leads` diz que está completa. Também NUNCA apagar a tabela
-            CREATE TABLE IF NOT EXISTS busca (n INTEGER PRIMARY KEY, processo TEXT NOT NULL UNIQUE, quando TEXT, texto TEXT);
-            CREATE INDEX IF NOT EXISTS busca_falta ON busca (processo) WHERE texto IS NULL;
-            CREATE TABLE IF NOT EXISTS busca_regra (regra INTEGER);
-            CREATE TRIGGER IF NOT EXISTS busca_leads_insert AFTER INSERT ON leads BEGIN
-                UPDATE busca SET texto = NULL, quando = coalesce(new.primeira_vez, '') WHERE processo = new.processo;
-                INSERT INTO busca (processo, quando, texto) SELECT new.processo, coalesce(new.primeira_vez, ''), NULL
-                    WHERE NOT EXISTS (SELECT 1 FROM busca WHERE processo = new.processo); END;
-            CREATE TRIGGER IF NOT EXISTS busca_leads_update AFTER UPDATE ON leads BEGIN
-                UPDATE busca SET texto = NULL, quando = coalesce(new.primeira_vez, '') WHERE processo = new.processo;
-                DELETE FROM busca WHERE old.processo <> new.processo AND processo = old.processo; END;
-            CREATE TRIGGER IF NOT EXISTS busca_leads_delete AFTER DELETE ON leads BEGIN
-                DELETE FROM busca WHERE processo = old.processo; END;
         """)
-        self.con.executescript(_GATILHOS_DA_LISTA)
+        com_totais = self._criar_da_0758()
         colunas = {r[1] for r in self.con.execute("PRAGMA table_info(leads)")}
         for nome, tipo in (("frente", "TEXT DEFAULT ''"), ("motivo", "TEXT DEFAULT ''"), ("status_em", "TEXT DEFAULT ''"),
                            ("bruto_limpo", "INTEGER DEFAULT 0"), ("data", "TEXT DEFAULT ''"), ("porte", "TEXT DEFAULT ''"),
@@ -345,8 +352,60 @@ class Banco:
         self.tem_indices = False
         if self._versao() >= 719 or self._mudar_dados(caminho):
             self.tem_indices = self._indices_prontos() or self._preparar_indices(caminho)
-        self._preparar_totais()
+        if com_totais:
+            self._preparar_totais()
         self.con.commit()
+        self.tem_lista = False
+        self.preparar_lista()
+
+    def _criar_da_0758(self):
+        """As tabelas da 0.7.58, todas ou nenhuma. Não couberam (disco cheio de quem vem da 0.7.57 ou de antes)? Esta conexão usa outras,
+        vazias e só na memória, e não liga os gatilhos dos totais; a próxima abertura tenta de novo e pede a conta completa. False = não deu."""
+        def faltam():
+            tem = {r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+            return [sql for n, sql in _DA_0758 if n not in tem]
+        if not faltam():
+            return True
+        try:
+            self.con.execute("BEGIN IMMEDIATE")
+            for sql in faltam():
+                self.con.execute(sql)
+            self.con.commit()
+            return True
+        except sqlite3.OperationalError:
+            self.con.rollback()
+        self.con.execute("PRAGMA temp_store = MEMORY")
+        for sql in faltam():
+            self.con.execute(sql.replace("CREATE TABLE", "CREATE TEMP TABLE", 1))
+        self.con.commit()
+        return False
+
+    def preparar_lista(self):
+        """0.7.60: cria o que a Lista leve usa, numa gravação só. False se não deu (disco cheio, banco ocupado): nada fica pela metade, a
+        Lista e o Arquivo seguem pelo caminho antigo e a próxima abertura (ou o fim da próxima leitura) tenta de novo."""
+        def pronta():
+            nomes = {r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')")}
+            return all(n in nomes for n, _ in _DA_LISTA)
+        if not self.tem_lista and not pronta():
+            espera = self.con.execute("PRAGMA busy_timeout").fetchone()[0]
+            try:
+                self.con.execute(f"PRAGMA busy_timeout = {min(int(espera), 2000)}")
+                self.con.execute("BEGIN IMMEDIATE")
+                for _nome, sql in _DA_LISTA:
+                    self.con.execute(sql)
+                self.con.commit()
+            except sqlite3.OperationalError:
+                self.con.rollback()
+                return False
+            finally:
+                self.con.execute(f"PRAGMA busy_timeout = {int(espera)}")
+        self.tem_lista = True
+        return True
+
+    def tem_folga(self, n, bytes_cada):
+        """Cabe guardar mais `n` processos sem o disco chegar ao nível crítico (1 GB livre), em que o RADAR deixa de gravar a planilha?"""
+        from . import armazenamento
+        return _cabe(os.path.dirname(self.caminho or ""), armazenamento.DISCO_CRITICO_GB * armazenamento.GB + n * bytes_cada)
 
     def _versao(self):
         return (self.con.execute("PRAGMA user_version").fetchone() or [0])[0] or 0
@@ -1461,13 +1520,15 @@ class Banco:
     # ---------- 0.7.60: a busca do Arquivo ----------
     def busca_completa(self):
         """Todo processo tem o seu registro na busca (os que faltam refazer têm texto NULL) e a regra do texto é a desta versão."""
+        if not self.tem_lista:
+            return False
         r = self.con.execute("SELECT (SELECT count(*) FROM leads) = (SELECT count(*) FROM busca), (SELECT max(regra) FROM busca_regra)").fetchone()
         return bool(r[0]) and r[1] == REGRA_DA_BUSCA
 
     def total_do_arquivo(self):
-        """Quantos processos o Arquivo mostra. Com os textos completos, sem os que ele esconde; antes disso, todos os guardados."""
+        """Quantos processos o Arquivo mostra. None = os textos ainda não estão completos: a conta incluiria os que ele esconde."""
         if not self.busca_completa():
-            return self.con.execute("SELECT count(*) FROM leads").fetchone()[0]
+            return None
         ultimo = self.con.execute("SELECT max(n) FROM busca").fetchone()[0] or 0  # em partes, para não segurar quem grava
         return sum(self.con.execute("SELECT count(*) FROM busca WHERE n > ? AND n <= ? AND (texto IS NULL OR texto <> '')", (i, i + FAIXA_DA_BUSCA)).fetchone()[0]
                    for i in range(0, ultimo, FAIXA_DA_BUSCA))
@@ -1480,8 +1541,14 @@ class Banco:
                              "ON CONFLICT(processo) DO UPDATE SET quando = excluded.quando, texto = excluded.texto", prontas)
 
     def preencher_busca(self, montar, lote=500, parar=None):
-        """Os textos que faltam, em lotes curtos, no processo da leitura. Para quando pedem e continua de onde parou. Devolve quantos."""
+        """Os textos que faltam, em lotes curtos, no processo da leitura. Para quando pedem (ou quando o disco não tem folga) e continua
+        de onde parou. Devolve quantos."""
+        parar = parar or (lambda: False)
         ultimo, regra = 0, self.con.execute("SELECT max(regra) FROM busca_regra").fetchone()[0]
+        faltam = self.con.execute("SELECT (SELECT count(*) FROM leads) - ? * ((SELECT count(*) FROM busca) - (SELECT count(*) FROM busca WHERE texto IS NULL))",
+                                  (regra == REGRA_DA_BUSCA,)).fetchone()[0]
+        if faltam > 0 and not self.tem_folga(faltam, BYTES_POR_TEXTO):
+            return 0
         if regra != REGRA_DA_BUSCA:
             while regra:  # regra nova: todos de novo
                 if parar and parar():
@@ -1494,7 +1561,7 @@ class Banco:
             self.con.execute("DELETE FROM busca_regra")
             self.con.execute("INSERT INTO busca_regra VALUES (?)", (REGRA_DA_BUSCA,))
             self.con.commit()
-        n = len(self._em_partes(self._textos_a_refazer(), montar, self._guardar_textos, lote, True, parar))
+        n = len(self._em_partes(self._textos_a_refazer(), montar, self._guardar_textos, lote, True, parar, BYTES_POR_TEXTO))
         if self.busca_completa():
             return n
         while not (parar and parar()):
@@ -1503,7 +1570,7 @@ class Banco:
             if not faltam:
                 break
             ultimo = faltam[-1][0]
-            n += len(self._em_partes([x[1] for x in faltam], montar, self._guardar_textos, lote, True, parar))
+            n += len(self._em_partes([x[1] for x in faltam], montar, self._guardar_textos, lote, True, parar, BYTES_POR_TEXTO))
         return n
 
     def buscar_texto(self, q, montar, cursor=None, limite=1000):
@@ -1514,7 +1581,7 @@ class Banco:
         fora = {}  # os que não deu para guardar (banco ocupado) valem pela memória
         faltam = self._textos_a_refazer()
         if faltam:
-            self._em_partes(faltam, montar, self._guardar_textos, 500)
+            self._em_partes(faltam, montar, self._guardar_textos, 500, cada=BYTES_POR_TEXTO)
         quando, proc = cursor or ("\uffff", "")
         achados, total = [], 0
         ultimo = self.con.execute("SELECT max(n) FROM busca").fetchone()[0] or 0
@@ -1556,12 +1623,16 @@ class Banco:
                                  [x for x in prontas if max(x[2], x[3][:10]) >= guardar_desde])
         return self._em_partes(processos, montar, gravar if guardar_desde else None, 100, respirar, parar)
 
-    def _em_partes(self, processos, montar, gravar=None, lote=100, respirar=False, parar=None):
+    def _em_partes(self, processos, montar, gravar=None, lote=100, respirar=False, parar=None, cada=BYTES_POR_LINHA):
         """Monta e guarda em lotes o que se calcula de cada processo. O que é guardado não nasce velho: o lote é montado antes, e a
         gravação só o aceita se ninguém mudou o banco nesse meio-tempo (`PRAGMA data_version`); se mudou, lê e monta de novo com a
         gravação aberta. Assim ela fica aberta 2 ou 3 ms, não os 30 ms da montagem, e quem quer gravar (a pessoa, a leitura) quase
-        não espera. Guardar é oportunista: com o banco ocupado, o resto é montado só na memória. Devolve {processo: tupla}."""
-        saida, guardar = {}, bool(gravar) and not self.con.in_transaction
+        não espera. Guardar é oportunista: com o banco ocupado ou o disco sem folga, o resto é montado só na memória (quem prepara, e só
+        quem prepara, passa `parar`: sem poder guardar, nem monta). Devolve {processo: tupla}."""
+        folga = not gravar or not processos or self.tem_folga(len(processos), cada)
+        if parar and not folga:
+            return {}
+        saida, guardar = {}, bool(gravar) and folga and not self.con.in_transaction
         espera = self.con.execute("PRAGMA busy_timeout").fetchone()[0]
         try:
             if guardar:

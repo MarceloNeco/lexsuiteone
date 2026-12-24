@@ -217,7 +217,7 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 ## 18. Testes da 0.7.60 (depois de publicada; ~10 min)
 1. Abra o programa. Na primeira vez a Lista pode demorar um pouco mais; feche e abra de novo: deve abrir em poucos segundos.
 2. Clique num cartão: aparece "Carregando a ficha…" por um instante e a ficha inteira (endereço, sócios, contatos, histórico).
-3. Na aba Arquivo, com mais de 5 mil processos, o aviso diz "Mostrando os 5.000 mais recentes de N"; clique em "Mostrar mais 5 mil".
+3. Depois da primeira leitura completa: na aba Arquivo, com mais de 5 mil processos, o aviso diz "Mostrando os 5.000 mais recentes de N"; clique em "Mostrar mais 5 mil".
 4. Ainda no Arquivo, procure uma empresa antiga: ela deve aparecer mesmo sem estar na tela antes.
 5. "Baixar a lista (.csv)": o botão mostra o andamento e o arquivo abre no Excel como antes.
 6. Marque vários processos, mude a situação e clique em Desfazer: todos mudam e todos voltam.
