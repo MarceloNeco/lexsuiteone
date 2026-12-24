@@ -1,13 +1,15 @@
 # Protótipo da Lista leve (0.7.60)
 
 Abrir `prototipo.html` no navegador (arquivo único, dados FICTÍCIOS, sem pedido à internet). **Não é o programa**: nada daqui vai no
-pacote. O código da 0.7.60 só começa com o "pode" do dono (pergunta 80 do quadro) e com o desenho da Arquitetura.
+pacote. O código da 0.7.60 só começa com o desenho da Arquitetura.
+**Aprovado pelo dono em 24/Dez/2026** (pergunta 80, "Sim"). A proposta técnica, com um ensaio que corrige a suposição de página e
+totais no programa, está em `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`; onde os dois divergirem, vale a proposta.
 
 ## O que muda para quem usa
 
 | Onde | Hoje (0.7.59) | Lista leve |
 |---|---|---|
-| Abrir, trocar o período | O programa monta todos os processos do período antes de mostrar 10 | Chegam os totais e os 10 primeiros |
+| Abrir, trocar o período | O programa monta todos os processos do período antes de mostrar 10 | A tela abre com os totais e os 10 primeiros, sem essa espera |
 | Abrir um processo | A ficha já está na tela | A ficha chega ao clicar; "Carregando a ficha…" por um instante |
 | Filtros, busca, ordem e totais | Contam o período inteiro | Iguais: contam o período inteiro |
 | "Selecionar todos" e mudar a situação | Marca a lista inteira, mas só os 20 mil primeiros mudam | Mudam todos os marcados |

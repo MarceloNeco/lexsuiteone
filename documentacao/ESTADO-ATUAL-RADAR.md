@@ -35,7 +35,7 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
   Interromper; gravação que não prende a tela mesmo com 1,4 milhão de processos; totais que não encolhem depois da limpeza.
 - **0.7.59 publicada** (24/Dez, tag v0.7.59; testes do dono: seção 17): leitura que não termina não perde dia
   (até 10 dias úteis); o instalador pede para o programa parar antes de trocar os arquivos; correções menores.
-- **Depois:** 0.7.60 (Lista leve; protótipo pronto em `documentacao/prototipos/lista-leve/`, esperando o "pode" do dono),
+- **Depois:** 0.7.60 (Lista leve; protótipo aprovado pelo dono em 24/Dez; falta o desenho da Arquitetura, proposta em `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`),
   AssistONE 1.3.0 com "Perguntar ao assistente" desligado (pergunta 70, respondida).
 - **0.7.55 publicada** (20/Dez, tag v0.7.55): Painel com período vazio, Diário vazio ou incompleto relido, "Atualizado em". Testes: seção 13.
 - **0.7.54** (26/Nov; feedback do dono com a 0.7.53 no escritório; espera o "publica a versão 0.7.54"): Lista, Arquivo e limpeza da
