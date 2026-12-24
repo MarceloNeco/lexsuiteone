@@ -589,6 +589,7 @@ button.chip.ocupado::after { border-color: var(--tinta) transparent var(--tinta)
 .al-passos .al-p { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; }
 .al-passos .al-p small { font-size: .7rem; color: var(--tinta-3); } .al-passos .al-p.atual small { color: var(--tinta); font-weight: 600; }
 .al-limite-aviso { color: var(--al-t); font-size: .82rem; }
+.al-cortados { color: var(--al-t); margin: 0 0 6px; }
 .al-resposta.arrastando { outline: 2px dashed var(--latao); outline-offset: -4px; }
 .janela .conteudo { padding: 18px 20px; display: grid; gap: 12px; } .janela h3 { margin: 0; font-size: 1.05rem; }
 .janela .botoes { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
@@ -2371,7 +2372,7 @@ window.LEXSUITE_RADAR = null;
       motivo_sem_cnpj: "O Diário não trouxe o CNPJ desta empresa, então não deu para consultar a Receita. Dá para buscar na área logada do PJe (marque e use \u201cTrazer dados da área logada…\u201d).",
       motivo_receita_sem: "A Receita não tem telefone nem e-mail desta empresa. Dá para buscar na área logada do PJe (petição inicial).",
       motivo_cnpj_a_conferir: "O CNPJ que veio no Diário é de outro nome na Receita; confira no PJe antes de usar.",
-      feito_n: "{n} processos agora em \u201c{s}\u201d.", feito_1: "1 processo agora em \u201c{s}\u201d.", arquivar: "Arquivar", aplicar: "Aplicar", conf_titulo_n: "Mudar {n} processos para \u201c{s}\u201d?", conf_titulo_1: "Mudar para \u201c{s}\u201d?",
+      feito_n: "{n} processos agora em \u201c{s}\u201d.", feito_1: "1 processo agora em \u201c{s}\u201d.", feito_parte: "{n} de {m} processos agora em \u201c{s}\u201d. O programa estava gravando outra coisa e parou aí; repita para os que faltam.", desfeito_parte: "{n} de {m} processos voltaram. O programa estava gravando outra coisa; clique em Desfazer de novo para os que faltam.", arquivar: "Arquivar", aplicar: "Aplicar", conf_titulo_n: "Mudar {n} processos para \u201c{s}\u201d?", conf_titulo_1: "Mudar para \u201c{s}\u201d?",
       conf_arquivar: "Eles saem da Lista e continuam no Arquivo e na planilha. Dá para desfazer logo depois.", conf_mudar: "A situação de {n} processo(s) muda agora. Dá para desfazer logo depois.",
       mot_sem_interesse: "sem interesse", mot_ja_cliente: "já é cliente", mot_fora_perfil: "fora do perfil", mot_outro: "outro motivo", motivo: "Motivo", cancelar: "Cancelar",
       aplicar_n: "Mudar {n} processos", aplicar_1: "Mudar", desfazer: "Desfazer", sel_todos: "Selecionar todos os {n} desta lista", sel_limpar: "Limpar seleção", com_sel: "Com os selecionados:",
@@ -2469,7 +2470,7 @@ window.LEXSUITE_RADAR = null;
       motivo_sem_cnpj: "The Court Journal did not bring this company's tax ID, so the federal tax registry (Receita Federal) could not be checked. It can be searched in the PJe logged-in area (select it and use \u201cBring in logged-in area data…\u201d).",
       motivo_receita_sem: "The federal tax registry (Receita Federal) has no phone or e-mail for this company. It can be searched in the PJe logged-in area (initial petition).",
       motivo_cnpj_a_conferir: "The tax ID in the Court Journal belongs to another name in the federal tax registry (Receita Federal); check in PJe before using it.",
-      feito_n: "{n} cases now \u201c{s}\u201d.", feito_1: "1 case now \u201c{s}\u201d.", arquivar: "Archive", aplicar: "Apply", conf_titulo_n: "Change {n} cases to \u201c{s}\u201d?", conf_titulo_1: "Change to \u201c{s}\u201d?",
+      feito_n: "{n} cases now \u201c{s}\u201d.", feito_1: "1 case now \u201c{s}\u201d.", feito_parte: "{n} of {m} cases now \u201c{s}\u201d. The program was saving something else and stopped there; repeat for the remaining ones.", desfeito_parte: "{n} of {m} cases restored. The program was saving something else; click Undo again for the remaining ones.", arquivar: "Archive", aplicar: "Apply", conf_titulo_n: "Change {n} cases to \u201c{s}\u201d?", conf_titulo_1: "Change to \u201c{s}\u201d?",
       conf_arquivar: "They leave the List and stay in the Archive and the spreadsheet. You can undo right after.", conf_mudar: "The status of {n} case(s) changes now. You can undo right after.",
       mot_sem_interesse: "not interested", mot_ja_cliente: "already a client", mot_fora_perfil: "outside the profile", mot_outro: "other reason", motivo: "Reason", cancelar: "Cancel",
       aplicar_n: "Change {n} cases", aplicar_1: "Change", desfazer: "Undo", sel_todos: "Select all {n} in this list", sel_limpar: "Clear selection", com_sel: "With the selected:",
@@ -2584,7 +2585,7 @@ window.LEXSUITE_RADAR = null;
     al_esc_prim: "Os primeiros da lista filtrada", al_esc_prim_x: "Na ordem da lista de agora ({n} processos na tela).", al_esc_prox: "Os próximos da lista filtrada que ainda não foram ao PJe",
     al_esc_prox_x: "Pula os que já foram pedidos (os marcados \u201ctentar depois\u201d voltam). O próximo pedido continua de onde este parou.", al_n_rot: "Quantos:",
     al_dados_rot: "Quais dados:", al_d_valor: "Valor da causa", al_d_data: "Data de ajuizamento", al_d_contato: "Contatos da empresa (endereço, e-mail, telefone, site)", al_d_socio: "Sócio ou administrador citado nos autos (nunca CPF)", al_d_uf: "Estado (UF)",
-    al_resumo: "Vão no pedido: {q} processos, em {l} lote(s) de até 25, só com o que falta em cada um. Tempo estimado na ferramenta: uns {m} min.", al_fora: "({n} da lista também têm algo faltando e ficam para o próximo pedido.)",
+    al_resumo: "Vão no pedido: {q} processos, em {l} lote(s) de até 25, só com o que falta em cada um. Tempo estimado na ferramenta: uns {m} min.", al_fora: "({n} da lista também têm algo faltando e ficam para o próximo pedido.)", al_cortados: "Você marcou {m}; entram na conta os {n} primeiros.", al_cortados_lista: "A lista tem {m}; entram na conta os {n} primeiros.",
     al_nada: "Nenhum processo com dado faltando nessa escolha.", al_limite_x: "Limite por pedido: {n} processos (Configuração → Área logada), em lotes de 25.",
     al_limite_ajuda: "Cada pedido é uma sessão do PJe: o login com token expira em pouco tempo. Por isso o limite é por pedido, não por dia. Processos em que o advogado não atua podem ser bloqueados pelo tribunal; o pedido manda a ferramenta pular esses.",
     al_continuar: "Gerar o pedido", al_p2_x: "Pedido pronto e copiado: {q} processos em {l} lote(s). Tempo estimado: uns {m} min.", al_ferr_rot: "Em qual ferramenta você vai colar?", al_f_outra: "Outra ferramenta",
@@ -2693,7 +2694,7 @@ window.LEXSUITE_RADAR = null;
     al_esc_prim: "The first ones in the filtered list", al_esc_prim_x: "In the current list order ({n} cases on screen).", al_esc_prox: "The next ones in the filtered list not yet sent to PJe",
     al_esc_prox_x: "Skips the ones already asked (the \u201ctry later\u201d ones come back). The next request continues where this one stopped.", al_n_rot: "How many:",
     al_dados_rot: "Which data:", al_d_valor: "Claim value", al_d_data: "Filing date", al_d_contato: "Company contacts (address, e-mail, phone, website)", al_d_socio: "Partner or director mentioned in the case (never a personal tax ID)", al_d_uf: "State",
-    al_resumo: "In the request: {q} cases, in {l} batch(es) of up to 25, only with what each one is missing. Estimated time in the tool: about {m} min.", al_fora: "({n} more in the list are also missing something and stay for the next request.)",
+    al_resumo: "In the request: {q} cases, in {l} batch(es) of up to 25, only with what each one is missing. Estimated time in the tool: about {m} min.", al_fora: "({n} more in the list are also missing something and stay for the next request.)", al_cortados: "You selected {m}; only the first {n} are considered.", al_cortados_lista: "The list has {m}; only the first {n} are considered.",
     al_nada: "No case with missing data in this choice.", al_limite_x: "Limit per request: {n} cases (Settings → Logged-in area), in batches of 25.",
     al_limite_ajuda: "Each request is one PJe session: the token login expires quickly. That is why the limit is per request, not per day. Cases where the lawyer does not act may be blocked by the court; the request tells the tool to skip them.",
     al_continuar: "Create the request", al_p2_x: "Request ready and copied: {q} cases in {l} batch(es). Estimated time: about {m} min.", al_ferr_rot: "Which tool will you paste it into?", al_f_outra: "Another tool",
@@ -4955,8 +4956,9 @@ window.LEXSUITE_RADAR = null;
   function mudarSituacao(ids, sit, motivo, silencioso) {
     return post("/situacao", { processos: ids, situacao: sit, motivo: motivo || "" }).then(function (r) {
       if (!r.ok) { mostrarAviso(r.motivo || t("falha")); return r; }
-      aplicarLocal(r.antes || {}, sit); if (sit === "arquivado") ids.forEach(function (id) { delete selecionados[id]; });
-      if (!silencioso) { ultimoDesfazer = r.antes; mostrarDesfazer(t(r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), s: t("st_" + sit) })); }
+      aplicarLocal(r.antes || {}, sit); if (sit === "arquivado") ids.forEach(function (id) { if (!r.parou || id in r.antes) delete selecionados[id]; });
+      // 0.7.60: parou no meio (outro programa gravando): diz quantos de quantos, e o Desfazer cobre os que mudaram
+      if (!silencioso || r.parou) { ultimoDesfazer = r.antes; mostrarDesfazer(t(r.parou ? "feito_parte" : r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), m: num(r.pedidos), s: t("st_" + sit) })); }
       cabecalho(); desenhar(); return r;
     }).catch(function () { mostrarAviso(t("falha")); });
   }
@@ -5012,7 +5014,11 @@ window.LEXSUITE_RADAR = null;
     var antes = deNovo || ultimoDesfazer;
     b.addEventListener("click", function () { a.remove(); post("/desfazer", { antes: antes }).then(function (r) {
       if (!r.ok) { if (avisoDesfazer === a) { mostrarDesfazer(txt, antes); } avisoRapidoApp(noIdioma(r.motivo || t("falha")), "erro"); return; }  // 0.7.56 (Operação, B3): não gravou: nada muda e dá para tentar de novo
-      aplicarLocal(antes, null); cabecalho(); desenhar();
+      if (r.parou) {  // 0.7.60: voltaram só alguns: na tela também, e o Desfazer continua para os outros
+        var voltaram = {}; Object.keys(antes).forEach(function (k) { if (!(k in r.restam)) voltaram[k] = antes[k]; });
+        aplicarLocal(voltaram, null); ultimoDesfazer = r.restam; mostrarDesfazer(t("desfeito_parte", { n: num(r.quantos), m: num(r.pedidos) }), r.restam);
+      } else aplicarLocal(antes, null);
+      cabecalho(); desenhar();
     }).catch(function () { avisoRapidoApp(t("falha"), "erro"); }); });
     setTimeout(function () { if (a.parentNode) a.remove(); }, 12000);
   }
@@ -5117,6 +5123,7 @@ window.LEXSUITE_RADAR = null;
       clearTimeout(tm_); resumo.textContent = t("carregando"); resumo.classList.add("al-carregando");
       tm_ = setTimeout(function () { post("/area-logada/simular", corpo()).then(function (r) {
         ultimo_ = r; resumo.textContent = ""; resumo.classList.remove("al-carregando");
+        if (r.cortados) resumo.appendChild(el("p", "al-cortados", t(AL.escopo === "marcados" ? "al_cortados" : "al_cortados_lista", { m: num(r.pedidos), n: num(r.na_conta) })));  // 0.7.60: nenhum teto corta calado
         if (!r.quantos) { resumo.appendChild(el("span", "erro", t("al_nada"))); return; }
         resumo.appendChild(document.createTextNode(t("al_resumo", { q: num(r.quantos), l: num(r.lotes), m: num(r.minutos) })));
         if (r.fora_do_limite) resumo.appendChild(el("small", null, " " + t("al_fora", { n: num(r.fora_do_limite) })));

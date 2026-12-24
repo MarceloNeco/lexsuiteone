@@ -1766,9 +1766,12 @@ class Tratador(BaseHTTPRequestHandler):
             s.planilha_depois()
             return self._responder({"ok": True, **r})
         if caminho == "/desfazer":
-            n = bd.Banco(s.caminho_db).desfazer_situacao(corpo.get("antes") or {}, perfil=s.config()["usuario"].get("email", ""))
+            try:
+                r = bd.Banco(s.caminho_db).desfazer_em_lotes(corpo.get("antes") if isinstance(corpo.get("antes"), dict) else {}, perfil=s.config()["usuario"].get("email", ""))
+            except ValueError as e:
+                return self._responder({"ok": False, "motivo": str(e)}, status=400)
             s.planilha_depois()
-            return self._responder({"ok": True, "quantos": n})
+            return self._responder({"ok": True, **r})
         if caminho == "/migrar-situacoes":  # uma vez: o que estava guardado no navegador vai para o banco do computador
             banco = bd.Banco(s.caminho_db)
             atuais = {l["processo"]: l["status"] for l in banco.todos_leads()}
@@ -1908,7 +1911,8 @@ class Tratador(BaseHTTPRequestHandler):
             from . import contatos as ct
             cfg = s.config()
             banco = bd.Banco(s.caminho_db)
-            pedidos_ = [str(x) for x in (corpo.get("processos") or []) if isinstance(x, (str, int))][:5000]
+            pedidos_ = list(dict.fromkeys(str(x) for x in (corpo.get("processos") or []) if isinstance(x, (str, int))))
+            total_pedido, pedidos_ = len(pedidos_), pedidos_[:AREA_NA_CONTA]  # 0.7.60: o teto fica, e a tela diz quantos ficaram de fora
             por_id = radar.itens_de(cfg, banco, pedidos_)  # 0.7.48: só os escolhidos (antes remontava o Arquivo inteiro)
             ordem = [x for x in pedidos_ if x in por_id]
             limite = limite_por_pedido(cfg["radar"])
@@ -1928,7 +1932,7 @@ class Tratador(BaseHTTPRequestHandler):
                         faltas[pid] = f
             q = len(faltas)
             resumo = {"ok": True, "quantos": q, "lotes": ct.lotes_de(q), "limite": limite, "com_falta": total_falta,
-                      "fora_do_limite": max(0, total_falta - q), "minutos": max(1, round(q * 20 / 60)) if q else 0}
+                      "fora_do_limite": max(0, total_falta - q), "minutos": max(1, round(q * 20 / 60)) if q else 0, "pedidos": total_pedido, "na_conta": len(pedidos_), "cortados": total_pedido - len(pedidos_)}
             if caminho == "/area-logada/simular" or not q:
                 return self._responder(resumo)
             import uuid
@@ -1966,6 +1970,10 @@ class Tratador(BaseHTTPRequestHandler):
                         dias_ = 90
                     return self._responder(dict(radar.copiar_contato_empresa(s.config(), banco, str(corpo.get("chave") or "")[:120], dias_, cnpj_, nome_, quem), ok=True))
                 ids_ = corpo.get("ids") if isinstance(corpo.get("ids"), list) else []
+                try:
+                    bd.recusar_acima(len(ids_))
+                except ValueError as e:
+                    return self._responder({"ok": False, "motivo": str(e)})
                 return self._responder({"ok": True, "desfeitos": banco.desfazer_copia(ids_)})
             finally:
                 banco.con.close()
@@ -1993,7 +2001,10 @@ class Tratador(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001 - pasta fora do ar
                 return self._responder({"ok": False, "motivo": f"A pasta do escritório não respondeu ({e.__class__.__name__}). / The office folder did not answer."})
         if caminho == "/completar":  # 0.7.51 (decisão do dono): "Tentar de novo" de uma fonte pública (CNJ, histórico do Diário)
-            procs_ = [str(x)[:40] for x in (corpo.get("processos") or []) if x][:200]
+            procs_ = [str(x)[:40] for x in (corpo.get("processos") or []) if x]
+            if len(procs_) > 200:  # 0.7.60: recusa com o número, em vez de fazer só uma parte
+                return self._responder({"ok": False, "motivo": f"São {len(procs_)} processos de uma vez; o máximo é 200.",
+                                        "motivo_en": f"That is {len(procs_)} cases at once; the maximum is 200."})
             if not procs_:
                 return self._responder({"ok": False, "motivo": "Nenhum processo.", "motivo_en": "No case."})
             banco, regras_ = bd.Banco(s.caminho_db), radar.regras_da_fila(s.config()["radar"])
@@ -2202,6 +2213,7 @@ _TRAVA_TROCA = threading.Lock()  # 0.7.53: uma junção ou exportação da troca
 # Ramos oferecidos na tela: só a frente trabalhista por enquanto (os TJs e TRFs são de outras frentes).
 FRENTES = ("Trabalhista",)
 ARQUIVO_NA_TELA = 5000  # 0.7.16: quantas ações do Arquivo vão à tela de uma vez (a busca vai ao programa)
+AREA_NA_CONTA = 5000  # processos olhados num pedido à área logada (cada pedido leva até 50)
 MARCA_PADRAO = {"nome": "RADAR JUDICIAL", "curto": "RADAR", "destaque": "IA"}
 
 

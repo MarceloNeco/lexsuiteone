@@ -818,6 +818,31 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
         confere(p._erros.length === 0, '0.7.59 i: nenhum erro ' + p._erros.join(' | ')); await p.close();
       }
       mudar = null; }
+
+    // j) 0.7.60: mudança em massa sem corte calado: quando para no meio, a tela diz quantos de quantos; na área logada, o teto aparece
+    { estado = null; mudar = null; p = await abrir(); await p.evaluate(() => document.getElementById('v-lista').click()); await espera(900);
+      const marcar = n => p.evaluate(k => { [...document.querySelectorAll('#lista article.item input[type=checkbox]')].slice(0, k).forEach(c => c.click()); }, n);
+      const sits = () => p.evaluate(() => [...document.querySelectorAll('#lista article.item')].slice(0, 3).map(a => (a.querySelector('.st') || a.querySelector('select.sit') || {}).textContent || ''));
+      await marcar(3); await espera(500);
+      let ids = []; await p.route('**/situacao', r => { ids = JSON.parse(r.request().postData()).processos; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, quantos: 2, pedidos: 3, parou: true, antes: { [ids[0]]: 'novo', [ids[1]]: 'novo' } }) }); });
+      await p.evaluate(() => { const s = document.querySelector('#lote select'); s.value = 'arquivado'; s.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('#lote button.forte').click(); }); await espera(400);
+      await p.evaluate(() => document.querySelector('#janela .botoes .primario').click()); await espera(900);
+      const av = await texto(p, '.aviso-desfazer'), sobra = await p.evaluate(() => (document.querySelector('#lote b') || {}).textContent);
+      confere(ids.length === 3 && /^2 de 3 processos agora em/.test(av), '0.7.60: parou no meio, a tela diz 2 de 3 (' + av.slice(0, 120) + ')');
+      confere(sobra === '1', '0.7.60: o que não mudou continua marcado para repetir (' + sobra + ')');
+      let pedido = null; await p.route('**/desfazer', r => { pedido = JSON.parse(r.request().postData()).antes; const k = Object.keys(pedido); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(k.length === 2 ? { ok: true, quantos: 1, pedidos: 2, parou: true, restam: { [k[1]]: 'novo' } } : { ok: true, quantos: 1, pedidos: 1, parou: false, restam: {} }) }); });
+      await p.click('.aviso-desfazer button'); await espera(700); const dv = await texto(p, '.aviso-desfazer');
+      confere(Object.keys(pedido).length === 2 && /^1 de 2 processos voltaram/.test(dv), '0.7.60: o Desfazer cobre só os que mudaram e diz 1 de 2 (' + dv.slice(0, 120) + ')');
+      await p.click('.aviso-desfazer button'); await espera(700);
+      confere(Object.keys(pedido).join() === ids[1] && await p.evaluate(() => !document.querySelector('.aviso-desfazer')), '0.7.60: Desfazer de novo pede só o que faltava');
+      await p.route('**/area-logada/simular', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, quantos: 25, lotes: 1, limite: 25, com_falta: 4000, fora_do_limite: 3975, minutos: 8, pedidos: 25000, na_conta: 5000, cortados: 20000 }) }));
+      await p.evaluate(() => { [...document.querySelectorAll('#lote button')].find(b => /área logada|Preparar|Trazer/i.test(b.textContent)).click(); }); await espera(1200);
+      const al = await texto(p, '.al-resumo');
+      confere(/Você marcou 25\.000; entram na conta os 5\.000 primeiros\./.test(al), '0.7.60: a área logada diz o teto (' + al.replace(/\n/g, ' ').slice(0, 160) + ')');
+      await p.unroute('**/area-logada/simular'); await p.route('**/area-logada/simular', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, quantos: 0, lotes: 0, limite: 25, com_falta: 0, fora_do_limite: 0, minutos: 0, pedidos: 25000, na_conta: 5000, cortados: 20000 }) }));
+      await p.evaluate(() => { const c = document.querySelector('.al-dados input'); c.click(); }); await espera(900); const an = await texto(p, '.al-resumo');
+      confere(/5\.000 primeiros/.test(an) && /Nenhum processo com dado faltando/.test(an), '0.7.60: o teto aparece também quando nada falta nos primeiros (' + an.replace(/\n/g, ' ').slice(0, 160) + ')');
+      confere(p._erros.length === 0, '0.7.60 j: nenhum erro ' + p._erros.join(' | ')); await p.close(); }
   }
 
   await b.close();
