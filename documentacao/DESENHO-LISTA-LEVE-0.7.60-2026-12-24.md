@@ -18,7 +18,8 @@ Dois achados novos, além dos da proposta:
 
 - **Reproduzido:** o Arquivo diz "Mostrando os 5.000 processos mais recentes" (`radar_modelo.html:2580`), mas manda os 5.000 de **maior
   valor** (`radar.py:348` ordena por valor antes do corte de `app.py:1334`). Com 59.840 processos: os 5 mil da tela vinham dos 22 dias do
-  banco, o menor valor era R$ 274 mil, e do dia mais recente apareciam 225 de 2.720. É a pergunta 81 ao dono.
+  banco, o menor valor era R$ 274 mil, e do dia mais recente apareciam 225 de 2.720. **Pergunta 81, respondida pelo dono em 24/Dez
+  ("Sim, pode."): o Arquivo abre com os mais recentes.**
 - **Lido:** com "mínimo de ações" maior que 1, cada `/dados` abre de novo todos os processos da janela (`radar.py:337-342`); medido, só
   abrir os processos de 30 dias custa 2,4 s. O desenho resolve isso junto (seção 3.2).
 
@@ -212,7 +213,7 @@ uma vez). Se a medida no Windows incomodar, o próprio pedido da situação pode
 |---|---|---|
 | 1 | Tetos (seção 6), com o teste que hoje falha (25 mil marcados, 20 mil mudam) | Nada. Pode ser publicada sozinha. |
 | 2 | Linha pronta, gatilhos, `/dados` formato 2, `/ficha`, `/fichas` e "Baixar a lista" em blocos, na Lista e no Painel | — |
-| 3 | Arquivo por blocos de chegada e tabela `busca` | Fatia 2; e a resposta à pergunta 81 |
+| 3 | Arquivo por blocos de chegada e tabela `busca` | Fatia 2 (pergunta 81 respondida: mais recentes) |
 
 ## 8. Como provar (testes antes do código)
 

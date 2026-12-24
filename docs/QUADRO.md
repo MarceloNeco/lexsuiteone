@@ -439,9 +439,8 @@ migram depois de quinta 12/Nov), SQL do Supabase (`nuvem/supabase/*.sql`) e as f
 migração para a organização `solverone`, e as regras deste repositório (`CLAUDE.md`, `.claude/`).
 
 ### Fazendo agora
-- **Lista leve, 0.7.60 (24/Dez): desenho ENTREGUE** (`documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`). Espera a resposta do dono à
-  pergunta 81 (só a fatia 3, o Arquivo, depende dela; as fatias 1 e 2 a Produto já pode fichar). Próximo da Arquitetura: acompanhar a
-  ficha e a prova lado a lado.
+- **Lista leve, 0.7.60 (24/Dez): desenho entregue e pergunta 81 respondida** ("Sim, pode."): as três fatias estão liberadas para a Produto.
+  Prompt: `documentacao/PROMPT-PRODUTO-0.7.60-2026-12-24.md`. Próximo da Arquitetura: acompanhar a ficha e a prova lado a lado.
 - **Staging e CI/CD (iniciativa do dono, 12/Nov; prioridade DEPOIS da KR Law)**: desenho da parte do RADAR pronto em
   `documentacao/DESENHO-STAGING-RADAR-2026-11-12.md`, levado ao dono; espera o "pode" dele e o padrão geral da conversa de
   diretrizes. Nada implementado. Até lá, o processo de publicação não muda (Operação avisada no quadro).
@@ -814,7 +813,7 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   linha não nascer velha; a conta do mínimo de ações usa o nome como veio do Diário e a consulta usa o nome limpo (`radar.py:341`,
   `preferencias.py:544`). O limite de 200 KB por resposta vira exceção declarada na folha (pedido que não sai do computador), com o orçamento
   da seção 5. Testes antes do código na seção 8; o primeiro é o lado a lado campo a campo. **Fatias 1 e 2 podem ser fichadas já; a fatia 3
-  (Arquivo) espera a pergunta 81.** Regra zero: liste o que falta e confirme com o dono antes de codar.
+  (Arquivo) espera a pergunta 81.** **[24/Dez, mais tarde: 81 respondida, "Sim, pode."; as três fatias liberadas; prompt em `documentacao/PROMPT-PRODUTO-0.7.60-2026-12-24.md`.]** Regra zero: liste o que falta e confirme com o dono antes de codar.
 - **Produto → Arquitetura (24/Dez): desenho da Lista leve (0.7.60)**, com protótipo aprovado pelo dono. Proposta, medições e o que falta
   decidir em `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`. Preciso de: (1) sim ou não para a linha leve pronta com os filtros na tela, e
   página no banco só no Arquivo; (2) tabela, gatilhos e o que invalida a linha; (3) o contrato do `/dados` e da ficha por processo; (4) se os
@@ -1528,10 +1527,13 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 78 | Arquitetura (`documentacao/CONSULTA-FILA-CNJ-SO-CONTAGENS.md`) | Pode rodar no computador de teste uma linha de comando que só lê e mostra **só contagens** (nenhum nome, processo ou texto)? Ela diz qual banco de dados vem no programa e quanto tempo o CNJ leva para ter um processo novo; hoje esses dois pontos são suposição. | Sim, quando puder (pode ser junto com a 69) | respondida (23/Dez: o dono tenta rodar depois, com o passo a passo; o arquivo não abriu para ele, então o passo a passo foi entregue na conversa). Pedido à Produto: o programa mostrar esses números no relatório de diagnóstico |
 | 79 | Arquitetura (`documentacao/DESENHO-BASE-HISTORICA-24-TRTS-2026-12-23.md`; decisão 75) | A base dos 24 TRTs pode seguir pelo caminho recomendado: contar uma vez num computador no Brasil e entregar só os totais dentro da atualização? Primeiro passo, sem custo: uma prova no computador de teste; depois, criar o Linux grátis da Oracle no Brasil (precisa do seu login) e fazer um único pedido de teste. | Sim, depois da 0.7.58 | respondida (23/Dez: **não agora**; Oracle descartada; o dono não quer servidor com dado de cliente; ofereceu um compartimento na VPS da Hostinger para testes). Desenho guardado, sem data |
 | 80 | Produto (`documentacao/prototipos/lista-leve/`) | A Lista leve pode seguir como no protótipo (a Lista abre com os 10 primeiros e os totais; a ficha chega ao clicar; o Arquivo mostra todos aos poucos)? | Sim | respondida (24/Dez: "Sim") |
-| 81 | Arquitetura (`documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`, seção 0) | No Arquivo, a tela diz "Mostrando os 5.000 processos mais recentes", mas o programa manda os 5.000 de **maior valor** (reproduzido). Na Lista leve, o Arquivo pode abrir com os **mais recentes**, como a tela já diz, e trazer os mais antigos em "Mostrar mais"? Dentro do que foi carregado, a ordem por valor continua funcionando. | Sim, os mais recentes | aberta |
+| 81 | Arquitetura (`documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`, seção 0) | No Arquivo, a tela diz "Mostrando os 5.000 processos mais recentes", mas o programa manda os 5.000 de **maior valor** (reproduzido). Na Lista leve, o Arquivo pode abrir com os **mais recentes**, como a tela já diz, e trazer os mais antigos em "Mostrar mais"? Dentro do que foi carregado, a ordem por valor continua funcionando. | Sim, os mais recentes | respondida (24/Dez: "Sim, pode.") |
 
 ## Decisões do dono registradas aqui
 
+- **24/Dez (pergunta 81, na conversa da Arquitetura; "Sim, pode."):** na Lista leve, o **Arquivo abre com os processos mais recentes**, como a
+  tela já diz, e traz os mais antigos em "Mostrar mais"; dentro do que foi carregado, a ordem por valor continua. As três fatias da 0.7.60
+  estão liberadas para a Produto fichar (`documentacao/PROMPT-PRODUTO-0.7.60-2026-12-24.md`). Isto não autoriza publicar.
 - **24/Dez (pergunta 80, na conversa da Produto):** a **Lista leve segue como no protótipo** ("Sim"). Próximo passo: desenho da Arquitetura;
   depois, o código da 0.7.60. Isto não autoriza publicar.
 - **23/Dez (noite; perguntas 76 a 79, respondidas na conversa da Arquitetura):** (76) a **0.7.58 entra sem ligar o WAL**, "com o
