@@ -36,7 +36,7 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 - **0.7.59 publicada** (24/Dez, tag v0.7.59; testes do dono: seção 17): leitura que não termina não perde dia
   (até 10 dias úteis); o instalador pede para o programa parar antes de trocar os arquivos; correções menores.
 - **0.7.60 pronta, não publicada** (Lista leve; testes do dono: seção 18): Lista rápida com muitos processos, ficha ao abrir o cartão,
-  Arquivo em blocos de 5 mil com busca em todos, mudança de situação sem limite. Sai quando o dono escrever "publica a versão 0.7.60" na Operação.
+  Arquivo em blocos de 5 mil com busca em todos, mudança de situação em todos os marcados. Sai quando o dono escrever "publica a versão 0.7.60" na Operação.
 - **Depois:**
   AssistONE 1.3.0 com "Perguntar ao assistente" desligado (pergunta 70, respondida).
 - **0.7.55 publicada** (20/Dez, tag v0.7.55): Painel com período vazio, Diário vazio ou incompleto relido, "Atualizado em". Testes: seção 13.
