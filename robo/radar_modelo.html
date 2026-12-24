@@ -2509,8 +2509,10 @@ window.LEXSUITE_RADAR = null;
   // 0.7.16: textos novos (PT e EN)
   Object.assign(T.pt, {
     lic_validade: "Validade", lic_ate: "válida até {d}", lic_sem_venc: "sem data de vencimento", pf_lic_rot: "Licença:", tema_t: "Aparência", tema_claro: "Claro", tema_escuro: "Escuro", tema_sistema: "Igual ao sistema", tema_x: "Vale só para este computador. “Igual ao sistema” segue o modo claro ou escuro do Windows.", lic_aceite_t: "Falta aceitar os termos", lic_bloq_t: "A licença não está ativa", agora_nao: "Agora não", lic_ver_perfil: "Ver a licença", lic_ativa: "ativa", lic_sem_resposta: "sem confirmação agora", lic_aceite: "aguardando o aceite dos termos", lic_bloqueada: "inativa", lic_sem_codigo: "sem código",
-    etapa_de: "Etapa {i} de 5: {e}", et_diarios: "Diários", et_receita: "Receita Federal", et_cnj: "CNJ", et_historico: "histórico do Diário", et_gravacao: "gravação", aprox_min: "aprox. {m} min", e_mais: "e mais {n}",
+    etapa_de: "Etapa {i} de {n}: {e}", et_diarios: "Diários", et_receita: "Receita Federal", et_cnj: "CNJ", et_historico: "histórico do Diário", et_gravacao: "gravação", aprox_min: "aprox. {m} min", e_mais: "e mais {n}",
     gravados_1: "1 processo novo gravado nesta leitura.", gravados_n: "{n} processos novos gravados nesta leitura.", mostrar: "Mostrar", proxima_1: "{l} fica para a próxima leitura.", proxima_n: "{l} ficam para a próxima leitura.", ler_seguida: "Ler em seguida", salvar_seguida: "Salvar e ler em seguida",
+    fontes_cnj: "Completando com o CNJ: {k} de {n}.", fontes_ini: "Completando com o CNJ…", fontes_hist: "Completando com o histórico do Diário: {k}.", fontes_grava: "Gravando a planilha com o que veio do CNJ…",
+    fontes_x: "A leitura já terminou. O que faltar continua na próxima leitura.", fontes_fim_1: "1 processo completado com o CNJ e o histórico do Diário.", fontes_fim_n: "{n} processos completados com o CNJ e o histórico do Diário.",
     fila_leitura: "Na fila: {l}.", fila_estat: "Na fila: estatísticas dos meses anteriores.", fila_x: "Começa quando a leitura em andamento terminar", fila_cancelar: "Cancelar", fila_ok: "Leitura na fila: começa quando a leitura em andamento terminar.", interromper_fila: "O que está na fila também é cancelado.",
     nunca_1: "{l} ainda não foi lido neste computador.", nunca_n: "{l} ainda não foram lidos neste computador.", nunca_lendo: "A leitura em andamento inclui esses tribunais.", saz_na_fila: "A busca começa quando a leitura do Diário terminar.", trib_alterar: "Alterar os tribunais da leitura",
     longa_sem: "Vai ler {d} dias úteis de {n} tribunais e pode demorar: um Diário grande leva alguns minutos. O tempo aproximado aparece depois das primeiras leituras neste computador. Os processos podem ser vistos antes do fim, e o programa continua livre.",
@@ -2616,8 +2618,10 @@ window.LEXSUITE_RADAR = null;
   });
   Object.assign(T.en, {
     lic_validade: "Validity", lic_ate: "valid until {d}", lic_sem_venc: "no expiration date", pf_lic_rot: "Licence:", tema_t: "Appearance", tema_claro: "Light", tema_escuro: "Dark", tema_sistema: "Same as system", tema_x: "Applies to this computer only. “Same as system” follows the Windows light or dark mode.", lic_aceite_t: "The terms still need to be accepted", lic_bloq_t: "The licence is not active", agora_nao: "Not now", lic_ver_perfil: "See the licence", lic_ativa: "active", lic_sem_resposta: "not confirmed right now", lic_aceite: "waiting for the terms to be accepted", lic_bloqueada: "inactive", lic_sem_codigo: "no code",
-    etapa_de: "Step {i} of 5: {e}", et_diarios: "Court Journals", et_receita: "federal tax registry", et_cnj: "CNJ", et_historico: "Court Journal history", et_gravacao: "saving", aprox_min: "approx. {m} min", e_mais: "and {n} more",
+    etapa_de: "Step {i} of {n}: {e}", et_diarios: "Court Journals", et_receita: "federal tax registry", et_cnj: "CNJ", et_historico: "Court Journal history", et_gravacao: "saving", aprox_min: "approx. {m} min", e_mais: "and {n} more",
     gravados_1: "1 new case saved in this reading.", gravados_n: "{n} new cases saved in this reading.", mostrar: "Show", proxima_1: "{l} stays for the next reading.", proxima_n: "{l} stay for the next reading.", ler_seguida: "Read next", salvar_seguida: "Save and read next",
+    fontes_cnj: "Completing with the CNJ: {k} of {n}.", fontes_ini: "Completing with the CNJ…", fontes_hist: "Completing with the Court Journal history: {k}.", fontes_grava: "Saving the spreadsheet with what came from the CNJ…",
+    fontes_x: "The reading has already finished. Whatever is left continues in the next reading.", fontes_fim_1: "1 case completed with the CNJ and the Court Journal history.", fontes_fim_n: "{n} cases completed with the CNJ and the Court Journal history.",
     fila_leitura: "Queued: {l}.", fila_estat: "Queued: previous months' statistics.", fila_x: "Starts when the reading in progress finishes", fila_cancelar: "Cancel", fila_ok: "Reading queued: it starts when the reading in progress finishes.", interromper_fila: "Whatever is queued is cancelled too.",
     nunca_1: "{l} has not been read on this computer yet.", nunca_n: "{l} have not been read on this computer yet.", nunca_lendo: "The reading in progress includes these courts.", saz_na_fila: "The fetch starts when the Court Journal reading finishes.", trib_alterar: "Change the courts to be read",
     longa_sem: "It will read {d} working days of {n} courts and may take a while: a large Court Journal takes a few minutes. The approximate time appears after the first readings on this computer. Cases can be seen before the end, and the program stays free.",
@@ -2810,13 +2814,15 @@ window.LEXSUITE_RADAR = null;
     if (fs.cnj && fs.cnj.estado === "aguardando" && !(i.cnj && i.cnj.ajuizado)) linhas_.push([t("fs_aguarda"), "fs-cinza", false]);
     if (fs.cnj && fs.cnj.estado === "nao_encontrado") linhas_.push([t("fs_nao", { f: t("fs_cnj") }), "fs-cinza", true]);
     if (fs.cnj && fs.cnj.estado === "falhou") linhas_.push([t("fs_falhou", { f: t("fs_cnj"), c: trCausa(fs.cnj.causa) }), "fs-erro", true]);
-    if (fs.diario_hist && fs.diario_hist.estado === "falhou") linhas_.push([t("fs_falhou", { f: t("fs_hist"), c: trCausa(fs.diario_hist.causa) }), "fs-erro", true]);
+    if (fs.diario_hist && fs.diario_hist.estado === "falhou") linhas_.push([t("fs_falhou", { f: t("fs_hist"), c: trCausa(fs.diario_hist.causa) }), "fs-erro", true, true]);
     linhas_.forEach(function (l) {
       var d_ = el("div", "fs-linha " + l[1]); d_.appendChild(el("span", null, l[0]));
       if (l[2] && MODO === "app") {
         var bt = el("button", "fs-tentar", t("fs_tentar")); bt.type = "button";
         bt.addEventListener("click", function (ev) { ev.stopPropagation(); bt.disabled = true; bt.textContent = t("fs_conferindo");
-          post("/completar", { processos: [i.id] }).then(function () { setTimeout(function () { cacheDados = {}; geracaoCache++; carregar(); }, 8000); }).catch(function () { bt.disabled = false; bt.textContent = t("fs_tentar"); mostrarAviso(t("falha")); }); });
+          post("/completar", { processos: [i.id] }).then(function (r) {
+            if (r && r.espera && !l[3]) { d_.firstChild.textContent = lang === "en" ? r.espera_en : r.espera; bt.remove(); return; }  // 0.7.58: em pausa ou no limite do dia (o histórico do Diário é consultado mesmo assim)
+            setTimeout(function () { cacheDados = {}; geracaoCache++; carregar(); }, 8000); }).catch(function () { bt.disabled = false; bt.textContent = t("fs_tentar"); mostrarAviso(t("falha")); }); });
         d_.appendChild(bt);
       }
       jr.appendChild(d_);
@@ -3069,6 +3075,7 @@ window.LEXSUITE_RADAR = null;
       if (APP && (!(APP.conta && APP.conta.codigo) || !APP.config.escritorio || !(APP.usuario && APP.usuario.email)) && !configVista) { configVista = true; abrirWizard(); }
       else if (APP && !APP.config.pasta && !configVista) { configVista = true; abrirConfig(true); }
       if (APP && APP.estado && (APP.estado.rodando || temFila(APP.estado))) vigiar();
+      else if (APP && APP.estado && APP.estado.fontes && APP.estado.fontes.rodando) vigiarFontes();
       if (!migrou) { migrou = true; migrarSituacoesDoNavegador(); migrarValoresDoNavegador(); }
       if (APP && !noAssistente) { semearFiltrosFabrica(); if (typeof cabecalho === "function" && visao !== "painel") { var fs__ = $("b-salvos"); if (fs__) cabecalho(); } }
       if (visao === "arquivo") { DA = null; carregarArquivo(); }
@@ -3127,12 +3134,45 @@ window.LEXSUITE_RADAR = null;
         function () { post("/fila/cancelar", { item: k }).then(function () { vigiar(); }).catch(function () { avisoRapidoApp(t("falha"), "erro"); }); }, t("fila_x"));
     });
   }
+  /* 0.7.58 (decisão 77): o CNJ e o histórico do Diário seguem depois da leitura. Uma linha própria, atualizada no lugar, com a tela livre */
+  var fontesAgora = null, fontesVistas = null, vigiaFontes = null;
+  function desenharFontes(e) {
+    if (e && e.fontes) fontesAgora = e.fontes;
+    var f = fontesAgora || {}, l = $("fontes-linha");
+    if (fontesVistas === null && e) fontesVistas = f.rodando ? "" : (f.fim || "");  // o que terminou antes de a tela abrir já está nela
+    var txt = lendoAgora() ? "" : f.rodando ? (f.etapa === "gravacao" ? t("fontes_grava") : f.etapa === "historico" ? t("fontes_hist", { k: num(f.feitos) }) : f.total ? t("fontes_cnj", { k: num(f.feitos), n: num(f.total) }) : t("fontes_ini"))
+      : f.completados && f.fim && f.fim !== fontesVistas ? t(f.completados === 1 ? "fontes_fim_1" : "fontes_fim_n", { n: num(f.completados) }) : "";
+    var modo = !txt ? "" : !f.rodando ? "fim" : f.parando ? "parando" : f.etapa === "gravacao" ? "gravacao" : "anda";
+    if (!l && txt) { l = el("span", "linha-leitura"); l.id = "fontes-linha"; l.appendChild(el("span")); $("estado").appendChild(l); }
+    if (!l) return;
+    if (!txt) { l.remove(); return; }
+    l.firstChild.textContent = txt; l.title = f.rodando ? t("fontes_x") : "";
+    if (l.dataset.modo === modo + lang) return;  // só o número mudou: o botão continua o mesmo (não perde o foco)
+    l.dataset.modo = modo + lang; while (l.childNodes.length > 1) l.lastChild.remove();
+    if (modo === "parando") { l.appendChild(el("span", "aviso-leve", t("parando"))); return; }
+    if (modo === "gravacao" || MODO !== "app") return;
+    var b = el("button", "btn-txt", t(modo === "fim" ? "mostrar" : "interromper")); b.type = "button";
+    b.addEventListener("click", function () {
+      if (modo === "fim") { fontesVistas = fontesAgora.fim; cacheDados = {}; geracaoCache++; carregar(); desenharFontes(); return; }
+      b.disabled = true; post("/interromper", {}).then(vigiarFontes).catch(function () { b.disabled = false; avisoRapidoApp(t("falha"), "erro"); });
+    });
+    l.appendChild(b);
+  }
+  function vigiarFontes() {
+    clearTimeout(vigiaFontes);
+    fetch("/estado", { headers: cabecalhosApp() }).then(function (r) { return r.json(); }).then(function (e) {
+      if (vigia) return;
+      if (e.rodando || temFila(e)) { mostrarEstado(e); vigiar(); return; }
+      desenharFontes(e);
+      if (e.fontes && e.fontes.rodando) vigiaFontes = setTimeout(vigiarFontes, 3000);
+    }).catch(function () { vigiaFontes = setTimeout(vigiarFontes, 6000); });
+  }
   function rotuloSalvarRodar() { $("b-salvar-rodar").textContent = t(lendoAgora() ? "salvar_seguida" : "salvar_rodar"); }
   function mostrarEstado(e) {
     var box = $("estado"); box.textContent = "";
     var antes_ = estadoAgora, quem_ = function (x) { return x ? [!!x.rodando, (x.tribunais || []).join(","), !!(x.fila && x.fila.leitura)].join("|") : "false||false"; };
     if (quem_(antes_) !== quem_(e) && D && D.itens && [].slice.call(document.querySelectorAll(".vazio-lista")).some(function (v) { return v.offsetParent; })) setTimeout(desenhar, 0);  // a tela vazia diz se a leitura está em andamento ou na fila
-    estadoAgora = e || null; $("bloco-leitura").classList.toggle("lendo", lendoAgora()); rotuloSalvarRodar();
+    estadoAgora = e || null; setTimeout(function () { desenharFontes(e); }, 0); $("bloco-leitura").classList.toggle("lendo", lendoAgora()); rotuloSalvarRodar();
     if (!e) return;
     if (typeof e.erro === "string") e = Object.assign({}, e, { erro: noIdioma(e.erro) });  // 0.7.52: motivo "pt / en" só no idioma escolhido
     if (e.rodando) {
@@ -3154,7 +3194,7 @@ window.LEXSUITE_RADAR = null;
       // 0.7.37 (revisão da Operação): sem caminho de arquivo e sem a frase que o anunciava ("Gravando em C:\…", pasta com espaço, rede \\servidor)
       ultima = msgIdioma(String(ultima || "")).replace(/\s*(Página|Page):\s*\S.*$/, "").replace(/[^.;·]*(?:[A-Za-z]:\\|\\\\)[\s\S]*$/, "").replace(/[\s:·,—-]+$/, "").trim();
       // 0.7.57: a leitura do botão roda em processo à parte e também vem como "externa"; só a do Windows é "automática"
-      var ix_ = ETAPAS_.indexOf(e.etapa), partes_ = [(e.externa && e.origem !== "botão" ? t("rodando_auto", { h: String(e.inicio || "").slice(11, 16) }) : t("rodando")) + (e.tribunais && e.tribunais.length ? " " + nomesTribs(e.tribunais) : ""), pct + "%"];
+      var etapas_ = e.etapas && e.etapas.length ? e.etapas : ETAPAS_, ix_ = etapas_.indexOf(e.etapa), partes_ = [(e.externa && e.origem !== "botão" ? t("rodando_auto", { h: String(e.inicio || "").slice(11, 16) }) : t("rodando")) + (e.tribunais && e.tribunais.length ? " " + nomesTribs(e.tribunais) : ""), pct + "%"];
       if (ultima) partes_.push(ultima);
       var and_ = partes_.join(" · ");
       var sp_ = el("span", "andando", and_); sp_.title = and_; fila_.appendChild(sp_);  // uma linha; o texto inteiro ao passar o mouse
@@ -3170,7 +3210,7 @@ window.LEXSUITE_RADAR = null;
         }
       }
       // a etapa e o tempo na linha de baixo: na primeira, num notebook, ficavam cortados
-      var et_ = (ix_ >= 0 ? [t("etapa_de", { i: ix_ + 1, e: t("et_" + e.etapa) })] : []).concat(e.faltam_min ? [t("aprox_min", { m: num(e.faltam_min) })] : []);
+      var et_ = (ix_ >= 0 ? [t("etapa_de", { i: ix_ + 1, n: etapas_.length, e: t("et_" + e.etapa) })] : []).concat(e.faltam_min ? [t("aprox_min", { m: num(e.faltam_min) })] : []);
       if (et_.length) box.appendChild(el("span", "linha-leitura", et_.join(" · ")));
       linhasDaLeitura(box, e);
       var ant_ = (e.mensagens || []).slice(-4, -1);
@@ -3339,6 +3379,7 @@ window.LEXSUITE_RADAR = null;
       if (e) { cnjSolverone = e.cnj_solverone || null; avaliarCnj(e.cnj); }  // 0.7.44 (dono): conferência automática do CNJ; 0.7.47: o que a SolverONE vê
       var nSin_ = e && e.sinais ? e.sinais.map(function (g) { return g.chave; }).join(",") : "";  // 0.7.47: sinal novo do antivírus aparece sem recarregar
       if (e && nSin_ !== sinaisVistos && !e.rodando && !vigia) { sinaisVistos = nSin_; mostrarEstado(e); }
+      if (e && e.fontes && e.fontes.rodando && !vigia) vigiarFontes();  // 0.7.58: a etapa do CNJ de uma leitura agendada
       if (e && e.chamado) {  // 0.7.28 (dono): clicaram no atalho de novo; esta tela avisa e tenta vir para a frente
         mostrarAviso(t("ja_aberto", { m: marcaInfo().curto })); try { window.focus(); } catch (x) {}
         var tit_ = document.title, n_ = 0, pisca_ = setInterval(function () { document.title = n_++ % 2 ? tit_ : "● " + t("ja_aberto_curto", { m: marcaInfo().curto }); if (n_ > 9) { clearInterval(pisca_); document.title = tit_; } }, 700);
@@ -3402,6 +3443,7 @@ window.LEXSUITE_RADAR = null;
         }
         vigia = null; $("b-rodar").disabled = false;
         cacheDados = {}; geracaoCache++; carregar();  // leitura nova: o que estava na memória ficou velho
+        vigiarFontes();  // 0.7.58: a etapa do CNJ começa logo depois
       }).catch(function () { vigia = setTimeout(passo, 4000); });
     }
     vigia = setTimeout(passo, 1500);
@@ -3633,9 +3675,10 @@ window.LEXSUITE_RADAR = null;
     devolverFoco();
   }
   // 0.7.58: contar os processos guardados varre o banco inteiro; só acontece ao abrir o Armazenamento ou o Arquivo (o programa guarda a conta)
+  var ultimaConta = null;  // 0.7.58: ao redesenhar, fica o último número até chegar o novo
   function contarGuardados(pronto) {
     if (MODO !== "app") return;
-    fetch("/armazenamento", { headers: cabecalhosApp() }).then(function (r) { return r.json(); }).then(function (c) { if (c && c.espaco) pronto(c); }).catch(function () {});
+    fetch("/armazenamento", { headers: cabecalhosApp() }).then(function (r) { return r.json(); }).then(function (c) { if (c && c.espaco) { ultimaConta = c.espaco; pronto(c); } }).catch(function () {});
   }
   function desenharArmConfig(sit) {
     var box = $("c-arm"); box.textContent = ""; sit = sit || (D && D.armazenamento) || {};
@@ -3646,7 +3689,7 @@ window.LEXSUITE_RADAR = null;
       linha(t("arm_planilha", { f: pl.frente_legivel }), " " + t("arm_linhas", { n: num(pl.linhas), l: num(pl.limite), p: pl.pct }) + " · " + mb(pl.bytes), barra);
     });
     if (!(sit.planilhas || []).length) linha(t("arm_planilha", { f: "" }), t("arm_sem_planilha"));
-    var nb_ = (sit.banco || {}).acoes, rot_ = function (n) { return t("arm_banco", { n: n == null ? "…" : num(n) }); }, thb_ = linha(rot_(nb_), mb((sit.banco || {}).bytes));
+    var nb_ = (sit.banco || {}).acoes, rot_ = function (n) { return t("arm_banco", { n: n == null ? "…" : num(n) }); }, thb_ = linha(rot_(nb_ == null && ultimaConta ? ultimaConta.acoes : nb_), mb((sit.banco || {}).bytes));
     if (nb_ == null && !$("config").hidden) contarGuardados(function (c) { thb_.textContent = rot_(c.espaco.acoes || 0); });  // 0.7.58: conta só ao abrir
     linha(t("arm_saida"), mb((sit.saida || {}).bytes));
     linha(t("arm_copias", { n: num((sit.copias || {}).n || 0), g: (sit.copias || {}).guardadas || 6 }), mb((sit.copias || {}).bytes));
@@ -5684,7 +5727,7 @@ window.LEXSUITE_RADAR = null;
     var a = $("arquivo-info"); a.textContent = ""; a.hidden = visao !== "arquivo" || MODO !== "app"; if (a.hidden) return;
     var esp = (DA && DA.espaco) || (D && D.espaco) || {}, si_ = el("span");
     var dizer_ = function (e) { si_.textContent = t("arq_info", { n: e.acoes == null ? "…" : num(e.acoes), d: e.acoes == null ? "…" : dataCurta(e.desde || ""), mb: (Math.round((e.bytes || 0) / 104857.6) / 10).toLocaleString(loc()) }); };
-    dizer_(esp); a.appendChild(si_); if (esp.acoes == null) contarGuardados(function (c) { dizer_(c.espaco); });
+    dizer_(esp.acoes == null && ultimaConta ? ultimaConta : esp); a.appendChild(si_); if (esp.acoes == null) contarGuardados(function (c) { dizer_(c.espaco); });
     if (DA && DA.arquivo_busca) a.appendChild(el("span", "nota", " " + t("arq_busca", { n: num(DA.arquivo_total || 0), q: DA.arquivo_busca })));
     else if (DA && DA.arquivo_total > (DA.itens || []).length) a.appendChild(el("span", "nota", " " + t("arq_parcial", { m: num((DA.itens || []).length), n: num(DA.arquivo_total) })));
     var meses = (APP && APP.config.guardar_meses) || 12, b = el("button", "chip", t("arq_limpar", { m: meses })); b.type = "button";
@@ -6934,6 +6977,7 @@ window.LEXSUITE_RADAR = null;
                 { pt: "“Último mês” deixa tudo rápido (só os últimos 30 dias).", en: "“Last month” keeps everything fast (last 30 days only)." },
                 { pt: "Período sem processo: o Painel avisa e os botões do período continuam ali.", en: "Period with no cases: the Dashboard says so and the period buttons stay there." },
                 { pt: "Durante “Ler o Diário agora”, o programa continua livre; a faixa mostra a etapa, o tempo aproximado, “Mostrar” (processos já gravados) e “Ler em seguida”.", en: "During “Read the Court Journal now”, the program stays free; the panel shows the step, the approximate time, “Show” (cases already saved) and “Read next”." },
+                { pt: "Depois da leitura, “Completando com o CNJ” segue em segundo plano; “Ler o Diário agora” passa na frente e “Interromper” para.", en: "After the reading, “Completing with the CNJ” goes on in the background; “Read the Court Journal now” goes ahead of it and “Stop” stops it." },
                 { pt: "“Separar por” divide as barras por tribunal, situação, valor ou setor.", en: "“Split by” divides the bars by court, status, value or sector." }] },
               { t: { pt: "Meses anteriores e falhas", en: "Previous months and failures" }, itens: [
                 { pt: "Sazonalidade: Buscar estatísticas (durante uma leitura, fica na fila), Pausar e Continuar à noite.", en: "Seasonality: Fetch statistics (during a reading, it is queued), Pause and Continue tonight." },
@@ -7071,6 +7115,8 @@ window.LEXSUITE_RADAR = null;
           { termo: { pt: "Aparência (claro ou escuro)", en: "Appearance (light or dark)" }, sinonimos: ["tema", "escuro", "claro", "modo escuro", "theme", "dark", "light"], destino: function () { abrirConfig(true, "c-tema-wrap"); }, icone: "›", descricao: { pt: "Configurações → Tela → Aparência (também no Perfil)", en: "Settings → Screen → Appearance (also in Profile)" } },
           { termo: { pt: "Histórico de leituras", en: "Reading history" }, sinonimos: ["historico", "leituras", "falha", "tentativas", "reading history", "history"], destino: function () { abrirHistorico(false); }, icone: "›", descricao: { pt: "Configurações → Sobre este computador → Ver histórico de leituras", en: "Settings → About this computer → View reading history" } },
           { termo: { pt: "Sair do programa", en: "Exit the program" }, sinonimos: ["sair", "encerrar", "fechar", "exit", "quit", "close"], destino: sairDoRadar, icone: "›", descricao: { pt: "Menu ☰ → Sair", en: "☰ menu → Exit" } },
+          { termo: { pt: "Completando com o CNJ", en: "Completing with the CNJ" }, sinonimos: ["cnj", "data de ajuizamento", "completar", "histórico do diário", "segundo plano", "filing date", "background"], destino: "#bloco-leitura", icone: "›", descricao: { pt: "Depois da leitura: andamento da consulta ao CNJ e ao histórico do Diário", en: "After the reading: progress of the CNJ and Court Journal history lookups" } },
+          { termo: { pt: "Versões e números do CNJ", en: "Versions and CNJ figures" }, sinonimos: ["versão do banco", "sqlite", "python", "fila do cnj", "suporte", "versions", "support"], destino: function () { abrirConfig(true, "c-s-sobre"); }, icone: "›", descricao: { pt: "Configurações → Sobre este computador", en: "Settings → About this computer" } },
           { termo: { pt: "Sobre este computador", en: "About this computer" }, sinonimos: ["sobre", "registro", "ver registro", "about this computer", "log"], destino: function () { abrirConfig(true, "c-s-sobre"); }, icone: "›", descricao: { pt: "Configurações → Sobre este computador", en: "Settings → About this computer" } },
           { termo: { pt: "Novidades da versão", en: "What\u2019s new" }, sinonimos: ["novidades", "versao", "mudou", "atualizacao", "new", "release notes"], destino: function () { mostrarNovidades(true); }, icone: "›", descricao: { pt: "O que mudou nesta versão", en: "What changed in this version" } },
           { termo: { pt: "Jornada do processo", en: "Case journey" }, sinonimos: ["jornada", "marcos", "audiencia", "sentenca", "acordo", "ajuizamento", "ajuizado", "journey", "filing date"], destino: function () { trocarVisao("lista"); }, icone: "›", descricao: { pt: "Abra o cartão: a jornada fica no alto da ficha", en: "Open the card: the journey is at the top of the profile" } },
@@ -7094,6 +7140,18 @@ window.LEXSUITE_RADAR = null;
     try { var ks_ = window.LEX_CHAVES_ANTES || []; return ks_.some(function (k_) { return k_.indexOf("lexsuite:") === 0 && k_.indexOf("lexsuite:novidades-") !== 0; }); } catch (e) { return false; }
   })();
   var NOVIDADES = {  // diretriz do dono (12/Nov): linguagem formal e curta, uma linha por mudança, sem detalhe de tela nem frase de efeito
+    "0.7.58": {  // desenho da gravação e fila do CNJ (decisões 76 a 79)
+      pt: ["Consulta ao CNJ e ao histórico do Diário depois do término da leitura, em segundo plano, com andamento e Interromper.",
+        "Melhoria de desempenho da leitura, da gravação e da abertura do programa com muitos processos guardados.",
+        "Correção dos totais das estatísticas depois da limpeza automática.",
+        "Inclusão das versões e dos números do CNJ em Sobre este computador.",
+        "Correções e atualização do manual."],
+      en: ["CNJ and Court Journal history lookups after the reading finishes, in the background, with progress and Stop.",
+        "Performance improvements to the reading, saving and program start with many saved cases.",
+        "Fix to the statistics totals after the automatic clean-up.",
+        "Versions and CNJ figures in About this computer.",
+        "Fixes and manual update."]
+    },
     "0.7.57": {  // diagnóstico de 23/Dez, os 7 ajustes, e o tracejado vermelho da Sazonalidade
       pt: ["Inclusão das etapas e do tempo aproximado na leitura do Diário.",
         "Opção de deixar a próxima leitura e a busca de estatísticas na fila.",

@@ -68,14 +68,14 @@ def normalizar(item):
     }
 
 
-def buscar_filtrado(filtros, data_inicio, data_fim, diagnostico=None, aviso=print, rotulo=""):
+def buscar_filtrado(filtros, data_inicio, data_fim, diagnostico=None, aviso=print, rotulo="", **pedido):
     """Publicações do período que batem com os filtros da API (ex.: numeroOab+ufOab,
-    numeroProcesso, nomeParte, siglaTribunal). Datas 'aaaa-mm-dd'."""
+    numeroProcesso, nomeParte, siglaTribunal). Datas 'aaaa-mm-dd'. `pedido`: opções de `rede.pedir` (tentativas, tempo)."""
     pagina, total, saida = 1, None, []
     while True:
         params = dict(filtros, dataDisponibilizacaoInicio=data_inicio, dataDisponibilizacaoFim=data_fim,
                       pagina=pagina, itensPorPagina=POR_PAGINA)
-        resp = rede.pedir_json(URL + "?" + urllib.parse.urlencode(params), intervalo_minimo=1.0)
+        resp = rede.pedir_json(URL + "?" + urllib.parse.urlencode(params), intervalo_minimo=1.0, **pedido)
         if diagnostico and pagina == 1:
             os.makedirs(diagnostico, exist_ok=True)
             nome = re.sub(r"[^A-Za-z0-9]+", "-", cl.sem_acento("_".join(str(v) for v in filtros.values())))[:60]

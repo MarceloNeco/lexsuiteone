@@ -136,6 +136,10 @@ def _faixa(n, faixas):
     return next(nome for teto, nome in faixas if n <= teto)
 
 
+def faixa_de_dias(n):
+    return _faixa(n, _FAIXAS_DIAS)
+
+
 def fila_do_cnj(banco):
     """A fila do CNJ: quantos processos por estado e por tribunal, dias entre o programa ver o processo e o CNJ responder, tentativas
     dos que ainda faltam e causas das falhas."""

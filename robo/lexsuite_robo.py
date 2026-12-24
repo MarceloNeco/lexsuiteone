@@ -513,27 +513,32 @@ def cmd_radar(a):
         if estado.atrasada:
             print(f"  Fazendo agora a leitura das {estado.atrasada}, que não rodou na hora (computador desligado ou em repouso).", flush=True)
     estado.comecar(manter_parada=bool(getattr(a, "origem", None)))
+    _app.parar_fontes(AQUI, ceder=True)  # 0.7.58: a etapa do CNJ de uma leitura anterior cede a vez a esta
+    estado.cnj_depois = bool(radar.regras_da_fila(cfg["radar"]))
+    inicio_tudo = time.monotonic()
     try:
         com_hora = estado.aviso  # janela preta com a hora e andamento para a tela (barra de progresso)
         situacao = radar.executar(cfg, banco, com_hora, AQUI, dias=a.dias, sem_cnpj=a.sem_cnpj, pasta_diag=pasta_diag, versao=VERSAO,
                                   caminho_config=a.config, origem=estado.origem, parar=estado.parar, plano=estado.definir_plano)
+        acabou = dt.datetime.now().isoformat()  # com a fração do segundo: o pedido de vez feito no começo desta leitura não vale mais
         estado.terminar(situacao)
         if cfg["radar"].get("avisar_ao_terminar", True):
             from lexsuite import agendar, app
             m = app.marca(AQUI)
             agendar.notificar(m.get("nome", "RADAR JUDICIAL"), agendar.texto_aviso(situacao, m.get("curto", "RADAR")))
-        if getattr(a, "agendado", False):
+        # 0.7.58 (decisão 77 do dono): a leitura acabou para a pessoa; o CNJ e o histórico do Diário seguem agora, com a tela livre
+        cedeu = _app.completar_depois(AQUI, cfg, banco, desde=acabou, situacao=situacao)
+        if getattr(a, "agendado", False) and not cedeu:
             # 0.7.33 (dono): à noite, depois da leitura agendada, termina a fila das estatísticas antigas (só totais), em lotes,
-            # com a pausa. Revisão da 0.7.33: só depois de terminar a leitura e avisar, e com limite: para às 7h ou após 3 horas
+            # com a pausa. Revisão da 0.7.33: só depois de terminar a leitura e avisar, e com limite: para às 7h ou 3h30 depois do começo de tudo
             # (não ocupa a leitura da manhã nem esbarra no limite de 4 horas do Agendador)
             try:
                 from lexsuite import historico
-                inicio_h = time.monotonic()
                 hora = dt.datetime.now().hour
                 sit_h = historico.situacao(banco)
                 def parar_h():
                     h_ = dt.datetime.now().hour
-                    return estado.parar() or (7 <= h_ < 18) or time.monotonic() - inicio_h > 3 * 3600
+                    return estado.parar() or (7 <= h_ < 18) or time.monotonic() - inicio_tudo > 3.5 * 3600
                 if (hora >= 18 or hora < 7) and (sit_h["na_fila"] or sit_h["erros"]):
                     historico.processar_tudo(banco, aviso=print, parar=parar_h,
                                              lote=int(cfg["radar"].get("estatisticas_por_vez") or historico.POR_VEZ))

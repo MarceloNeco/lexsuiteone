@@ -253,6 +253,57 @@ class TotaisSoDoQueMudou(unittest.TestCase):
         radar.limpar_banco(b, {"resumir_meses": 6, "apagar_meses": 24}, "Limpar agora")
         self.assertIn(("2024-11", "TRT2", "trabalhista", "situacao", "descartado", 1), _foto(b)[1])
 
+    def test_conta_de_outra_etapa_no_meio_nao_deixa_total_velho(self):
+        """Revisor: a etapa do CNJ e uma leitura nova contando o mesmo dia; a que contou antes gravava por cima da que contou depois."""
+        for conta in ("dia", "leve"):
+            pasta = tempfile.mkdtemp()
+            b, outro = _novo(pasta), _novo(pasta)
+            self.addCleanup(b.con.close)
+            self.addCleanup(outro.con.close)
+            b.guardar_leads([_lead(1)])
+            vez = []
+
+            def no_meio(sql):
+                if sql.startswith("BEGIN IMMEDIATE") and not vez:
+                    vez.append(1)
+                    outro.guardar_leads([_lead(2)])
+                    self._atualizar(outro)
+            b.con.set_trace_callback(no_meio)
+            b.atualizar_estatisticas() if conta == "dia" else b.atualizar_estatisticas_leves(radar.setor_do_lead)
+            b.con.set_trace_callback(None)
+            self.assertTrue(vez)
+            self._atualizar(b)
+            self.assertEqual(_total(b, "2026-12-21"), 2, conta)
+            self.assertEqual(b.con.execute("SELECT sum(n) FROM estatisticas_leves WHERE dimensao = 'situacao'").fetchone()[0], 2, conta)
+
+    def test_pessoa_marcando_processos_no_meio_nao_faz_a_conta_prender_o_banco(self):
+        """Volume: contar de novo a cada gravação da pessoa acabava contando com a gravação aberta, e a tela esperava 433 ms."""
+        pasta = tempfile.mkdtemp()
+        b, tela = _novo(pasta), _novo(pasta)
+        self.addCleanup(b.con.close)
+        self.addCleanup(tela.con.close)
+        b.guardar_leads([_lead(1), _lead(2)])
+        ordem, sit = [], iter(["em_contato", "visto"] * 20)
+
+        def ver(sql):
+            if sql.startswith("BEGIN IMMEDIATE"):
+                ordem.append("grava")
+                tela.mudar_situacao([_lead(1)["processo"]], next(sit))
+            elif sql.startswith("SELECT rowid"):
+                ordem.append("conta")
+            elif sql.startswith("COMMIT"):
+                ordem.append("fim")
+        b.con.set_trace_callback(ver)
+        b.atualizar_estatisticas_leves(radar.setor_do_lead)
+        b.con.set_trace_callback(None)
+        self.assertEqual(ordem.count("conta"), 1, ordem)
+
+    def test_chave_dos_totais_vale_tambem_na_limpeza(self):
+        b = _novo()
+        self.addCleanup(b.con.close)
+        radar.limpar_banco(b, {"totais_parciais": False}, "teste")
+        self.assertFalse(b.totais_parciais)
+
     def test_parcial_igual_ao_completo_depois_de_cada_mudanca(self):
         b = self._banco()
 
@@ -334,7 +385,7 @@ class TotaisSoDoQueMudou(unittest.TestCase):
         self._atualizar(b2)
         self.assertEqual((_total(b2, "2024-11-04"), _total(b2, "2026-12-21")), (10, 5))
         self.assertEqual(_total(b2, "2024-10-07", "TRT15"), 40, "o dia de que a limpeza antiga já apagou nasce fechado")
-        self.assertEqual(b2.con.execute("SELECT count(*) FROM estatisticas_refazer").fetchone()[0], 0)
+        self.assertEqual(b2.con.execute("SELECT count(*) FROM estatisticas_refazer WHERE tipo <> 'carimbo'").fetchone()[0], 0)
 
     def test_chave_volta_aos_totais_de_todos_os_dias(self):
         b = self._banco()

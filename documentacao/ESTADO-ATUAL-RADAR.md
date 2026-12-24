@@ -27,7 +27,9 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 - **0.7.57 publicada** (24/Dez, tag v0.7.57; testes do dono: seção 15): filtro de tribunais sem os que saíram da leitura, tela vazia com o motivo certo,
   etapas e "aprox. X min", "Mostrar" antes do fim, fila de leitura e de estatísticas, Interromper alinhado, texto do recesso e tracejado
   vermelho por tribunal nos meses incompletos da sazonalidade.
-- **Depois:** 0.7.58 (jeito de gravar o banco: WAL e lotes), 0.7.59 (Lista leve),
+- **0.7.58** (24/Dez, pronta para publicar depois do teste da 0.7.57; testes do dono: seção 16): a leitura termina antes e o CNJ segue por trás, com andamento e
+  Interromper; gravação que não prende a tela mesmo com 1,4 milhão de processos; totais que não encolhem depois da limpeza.
+- **Depois:** 0.7.59 (Lista leve),
   AssistONE 1.3.0 com "Perguntar ao assistente" desligado (pergunta 70, respondida).
 - **0.7.55 publicada** (20/Dez, tag v0.7.55): Painel com período vazio, Diário vazio ou incompleto relido, "Atualizado em". Testes: seção 13.
 - **0.7.54** (26/Nov; feedback do dono com a 0.7.53 no escritório; espera o "publica a versão 0.7.54"): Lista, Arquivo e limpeza da
@@ -187,3 +189,12 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 4. "Mostrar" traz os processos novos antes de a leitura acabar. "Interromper" fica na mesma linha dos outros dois botões.
 5. Painel, Sazonalidade, "Separar por: Tribunal": mês encerrado que não foi lido até o fim com tracejado vermelho só no TRT que falta;
    depois de "Buscar estatísticas" daquele período, o vermelho some.
+
+## 16. Testes da 0.7.58 (depois de publicada; ~10 min)
+1. "Ler o Diário agora": a faixa mostra "Etapa X de 3" e a leitura acaba antes. Logo depois aparece "Completando com o CNJ: 40 de N",
+   com o "Ler o Diário agora" livre. No fim, "N processos completados" com "Mostrar".
+2. Com o CNJ andando, clique em "Interromper" ao lado dele: deve parar em segundos e a planilha ser gravada.
+3. Com o CNJ andando, clique em "Ler o Diário agora": a leitura nova começa na hora, e o CNJ volta depois dela.
+4. Durante a leitura, marque a situação de alguns processos: nada pode travar nem avisar que está gravando.
+5. Configurações → Sobre este computador: linha "Versões" e "Números do CNJ". Cole um print na conversa da Produto.
+6. Rotina de limpeza → "Limpar agora": a tela continua respondendo durante a limpeza.

@@ -417,7 +417,7 @@ class BloqueiosDaOperacao(ServidorTeste):
                     break
                 time.sleep(0.05)
         matar.assert_called_once()
-        self.assertEqual(proc.wait.call_count, 90, "45 minutos acordado, sem nenhuma batida nova")
+        self.assertEqual(sum(c.kwargs.get("timeout") or 0 for c in proc.wait.call_args_list), 45 * 60, "45 minutos acordado, sem nenhuma batida nova")
 
     def test_sinal_do_antivirus_nao_segura_o_salvar_regras(self):
         livre = []
@@ -445,7 +445,17 @@ class BloqueiosDaOperacao(ServidorTeste):
         for _ in range(4):
             self.pedir("GET", "/dados?dias=3")
         self.pedir("GET", "/dados?dias=7")
-        self.assertEqual(sorted(m["dias"] for m in bd.Banco(self.srv.caminho_db).execucoes("dados_medida", 20)), [3, 7])
+        def medidas():
+            b = bd.Banco(self.srv.caminho_db)
+            try:
+                return sorted(m["dias"] for m in b.execucoes("dados_medida", 20))
+            finally:
+                b.con.close()
+        for _ in range(100):  # a medida é gravada depois da resposta: com o computador ocupado, chega um pouco mais tarde
+            if len(medidas()) >= 2:
+                break
+            time.sleep(0.05)
+        self.assertEqual(medidas(), [3, 7])
 
     # --- B3
     def test_b3_dados_espera_o_banco_mais_que_5_segundos(self):
