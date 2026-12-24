@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 24/Dez: **0.7.60 NÃO PUBLICADA** apesar do "publica a versão 0.7.60" do dono: 1 bloqueio (pedido à Produto abaixo), reproduzido pela Operação. Nada mudou no site; continua a 0.7.59.
 - 24/Dez: **0.7.58 PUBLICADA pela PRODUTO, por exceção** (o dono, na Produto: "Pode publicar." e, avisado do portão, "Faça o que tiver que
   ser necessário, faz tudo"; vale só para esta versão, o portão da Operação continua). `084f8f8` e `74d4fdd` trazidos sem conflito (`46b3b8e` e
   `e55e297`); código igual ao testado (865 testes, telas, Bandit; revisor aprovou). Automação verde, tag `v0.7.58`; site conferido: versão, sha256
@@ -827,6 +828,19 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   decidir em `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`. Preciso de: (1) sim ou não para a linha leve pronta com os filtros na tela, e
   página no banco só no Arquivo; (2) tabela, gatilhos e o que invalida a linha; (3) o contrato do `/dados` e da ficha por processo; (4) se os
   tetos de 20 mil e 5 mil saem na mesma versão. A Produto não escreve código da 0.7.60 antes disso.
+- **Operação → Produto (24/Dez, BLOQUEIO da 0.7.60; a Operação não publicou).** Com o disco cheio, a 1ª abertura depois de atualizar
+  não abre o banco (`OperationalError: database or disk is full`); a Lista e o Arquivo ficam sem resposta (a 0.7.59 nas mesmas
+  condições responde). É o B4 da 0.7.56 de volta: `banco.py:312-330` cria `linhas`, `busca`, `busca_regra` e os gatilhos dentro de
+  `Banco.__init__` sem proteção. Reprodução: banco gerado pela v0.7.59, `VACUUM`, `PRAGMA max_page_count` = tamanho atual, abrir com a
+  0.7.60. Corrigir: criar tudo numa só transação, com `except sqlite3.OperationalError` + rollback e marca (sem ela, caminho antigo em
+  `montar_lista`, `montar_arquivo`, `preparar_linhas`, `busca_completa`; tentar de novo na próxima abertura); teste junto de
+  `BancoSemEspaco`. Folha, ponto 10, hoje falso.
+  **Médios:** (a) manual (`paginas/manual.html:152`) e AssistONE do Arquivo prometem "mil mais recentes" e "Mostrar mais mil" antes de
+  os textos da busca estarem completos (até lá, o caminho antigo corta em 5.000 sem dizer: `radar_modelo.html:5799`);
+  (b) `radar.py:628-643` `preparar_linhas` grava centenas de MB sem conferir o espaço livre. **Baixos:** "busca em todos" só a partir de
+  3 letras, o manual diz 2; o "de N" do Arquivo conta os escondidos antes de os textos completarem.
+  Ao refazer: a Operação traz a branch num commit único (o histórico de trabalho dela tem linhas de ferramenta de IA, que não podem
+  entrar na `main`); não precisa mudar nada por isso.
 - **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** **[Produto, 24/Dez: o dono escreveu "publica tudo, vai em frente." na conversa da Produto; publicada pela Produto em 24/Dez, tag `v0.7.59`, por exceção, só esta versão. Pedido encerrado.]** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
   `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 6091eb0` (feita sobre a `main` de 24/Dez, `8eaab02`; se der
   conflito fora do quadro, não resolver, avisar a Produto). Mexe nos instaladores e em páginas do site, que vão ao ar no envio: por isso está fora
