@@ -630,6 +630,19 @@ def esperar_fontes(pasta, limite_s=None):
 
 
 def completar_depois(pasta, cfg, banco, aviso=print, desde=None, situacao=None, consultar=None, historico=None):
+    """A etapa do CNJ e, no fim, as linhas prontas da Lista (0.7.60). Devolve True se cedeu a vez a outra tarefa. Nunca levanta."""
+    inicio = desde or dt.datetime.now().isoformat()
+    cedeu = _completar_com_cnj(pasta, cfg, banco, aviso, inicio, situacao, consultar, historico)
+    if not cedeu:
+        try:
+            radar.preparar_linhas(cfg, banco, parar=lambda: bool(_pedido_de_parar(pasta, inicio)))
+        except Exception as e:  # noqa: BLE001 - só adianta trabalho: sem isto, a primeira abertura monta
+            banco.con.rollback()  # disco cheio no meio: a gravação não fica aberta
+            aviso(f"  Lista: a preparação ficou para a próxima abertura ({e.__class__.__name__}).")
+    return cedeu
+
+
+def _completar_com_cnj(pasta, cfg, banco, aviso=print, desde=None, situacao=None, consultar=None, historico=None):
     """A leitura já terminou e a tela está livre: completa os processos com o CNJ e o histórico do Diário, com o andamento em
     saida/fontes.json, e no fim grava a planilha de novo com o que veio. Para no Interromper e cede a vez a outra tarefa (o que falta
     fica na fila). `desde`: a hora em que a leitura terminou. Devolve True se cedeu a vez. Nunca levanta."""
@@ -1323,15 +1336,25 @@ class Tratador(BaseHTTPRequestHandler):
                 dias = min(dias, config.inteiro(qs.get("max", ["90"])[0], 90, 1, 90))
             banco = bd.Banco(s.caminho_db)
             visao = "arquivo" if qs.get("visao", [""])[0] == "arquivo" else "lista"
-            pagina = radar.montar_radar(cfg, banco, situacao=s.estado.situacao, dias=dias, visao=visao)
-            if visao == "arquivo":  # 0.7.16: com dezenas de milhares de ações, a tela recebe as 5 mil mais recentes; a busca vai ao programa
-                q = cl.sem_acento(str(qs.get("q", [""])[0] or "")).lower().strip()[:80]
+            q = cl.sem_acento(str(qs.get("q", [""])[0] or "")).lower().strip()[:80] if visao == "arquivo" else ""
+            pagina = None
+            if radar.lista_leve(cfg):  # 0.7.60: linhas prontas; a ficha vem quando a pessoa abre o cartão
+                respirar = s.leitura_ativa() or bool(etapa_fontes(s.pasta).get("rodando"))
+                if visao == "lista":
+                    pagina = radar.montar_lista(cfg, banco, situacao=s.estado.situacao, dias=dias, respirar=respirar)
+                else:  # None: os textos da busca ainda não estão completos
+                    pagina = radar.montar_arquivo(cfg, banco, q, qs.get("cursor", [""])[0], situacao=s.estado.situacao, dias=dias, respirar=respirar)
+            leve = pagina is not None
+            if not leve:
+                pagina = radar.montar_radar(cfg, banco, situacao=s.estado.situacao, dias=dias, visao=visao)
+            prontos, lidos = pagina.pop("itens_prontos", None), pagina.pop("lidos", set())
+            if visao == "arquivo" and not leve:  # 0.7.16: com dezenas de milhares de ações, a tela recebe até 5 mil; a busca vai ao programa
                 if q:
-                    pagina["itens"] = [i for i in pagina["itens"] if q in cl.sem_acento(" ".join(str(x) for x in (
-                        i.get("processo"), i.get("vara"), " ".join(i.get("empresas") or []), (i.get("empresa") or {}).get("cnpj"),
-                        (i.get("empresa") or {}).get("razao_social"), (i.get("empresa") or {}).get("municipio")))).lower()]
+                    pagina["itens"] = [i for i in pagina["itens"] if q in radar.texto_de_busca(i)]
                 pagina["arquivo_total"], pagina["arquivo_busca"] = len(pagina["itens"]), q
                 pagina["itens"] = pagina["itens"][:ARQUIVO_NA_TELA]
+                if radar.lista_leve(cfg):  # 0.7.60: a tela diz por que ainda não há "Mostrar mais"
+                    pagina["arquivo_preparando"] = True
             pedido_dias = dias  # `dias` é usado de novo abaixo (os dias da semana da tarefa do Windows)
             pagina["versao"] = VERSAO
             fixo = s.parte_fixa(cfg, banco)  # 0.7.56 (parte D): guardada 5 minutos ou até algo mudar
@@ -1343,7 +1366,7 @@ class Tratador(BaseHTTPRequestHandler):
                 pagina["armazenamento"]["limpeza"] = dict(pagina["armazenamento"].get("limpeza") or {}, rodando=bool(getattr(s, "limpando", False)))
             pagina["historico"] = dict(pagina.get("historico") or {}, rodando=dict(s.hist) if s.hist.get("rodando") else {})
             if visao == "lista":  # 0.7.57 (dono): tribunal escolhido que ainda não foi lido é dito pelo nome (fora da parte guardada: muda na hora)
-                lidos_ = banco.tribunais_lidos() | {i.get("tribunal") for i in pagina["itens"]}
+                lidos_ = banco.tribunais_lidos() | lidos | {i.get("tribunal") for i in pagina["itens"]}
                 pagina["nunca_lidos"] = [x for x in tribunais.validar(r.get("tribunais")) if x not in lidos_]
             pagina["area_logada"] = {"tem_resposta": banco.area_tem_resposta(), "pendente": banco.area_pedido()}  # 0.7.46
             comp = cfg["compartilhar"]
@@ -1383,9 +1406,17 @@ class Tratador(BaseHTTPRequestHandler):
                 "conta": conta.situacao(cfg), "marca": marca(s.pasta),
                 "computador": _computador_para_tela(s),  # 0.7.47: Configuração → Sobre este computador
             }
-            self._responder(pagina)
-            _medir_dados(s, banco, pedido_dias, visao, t_dados, getattr(self, "_tamanho_resposta", 0), len(pagina.get("itens") or []))
+            if leve:  # as linhas já são texto: entram na resposta sem virar objeto e voltar
+                del pagina["itens"]
+                self._responder((json.dumps(pagina, ensure_ascii=False)[:-1] + ', "itens": [' + ",".join(prontos) + "]}").encode("utf-8"))
+            else:
+                self._responder(pagina)
+            _medir_dados(s, banco, pedido_dias, visao, t_dados, getattr(self, "_tamanho_resposta", 0), len(prontos if leve else pagina.get("itens") or []))
             return None
+        if u.path == "/ficha":  # 0.7.60: o processo inteiro, para o cartão aberto
+            p = str(qs.get("processo", [""])[0] or "")[:40]
+            item = radar.fichas(s.config(), bd.Banco(s.caminho_db), [p]).get(p)
+            return self._responder({"ok": True, "item": item} if item else {"ok": False, "motivo": "apagado"})
         if u.path == "/armazenamento":  # 0.7.58: a contagem dos processos, só quando a pessoa abre a seção
             return self._responder(s.contagem(s.config(), bd.Banco(s.caminho_db)))
         if u.path == "/diagnostico/cnj":  # 0.7.58: Sobre este computador → números da fila do CNJ (só contagens)
@@ -1766,9 +1797,12 @@ class Tratador(BaseHTTPRequestHandler):
             s.planilha_depois()
             return self._responder({"ok": True, **r})
         if caminho == "/desfazer":
-            n = bd.Banco(s.caminho_db).desfazer_situacao(corpo.get("antes") or {}, perfil=s.config()["usuario"].get("email", ""))
+            try:
+                r = bd.Banco(s.caminho_db).desfazer_em_lotes(corpo.get("antes") if isinstance(corpo.get("antes"), dict) else {}, perfil=s.config()["usuario"].get("email", ""))
+            except ValueError as e:
+                return self._responder({"ok": False, "motivo": str(e)}, status=400)
             s.planilha_depois()
-            return self._responder({"ok": True, "quantos": n})
+            return self._responder({"ok": True, **r})
         if caminho == "/migrar-situacoes":  # uma vez: o que estava guardado no navegador vai para o banco do computador
             banco = bd.Banco(s.caminho_db)
             atuais = {l["processo"]: l["status"] for l in banco.todos_leads()}
@@ -1908,7 +1942,8 @@ class Tratador(BaseHTTPRequestHandler):
             from . import contatos as ct
             cfg = s.config()
             banco = bd.Banco(s.caminho_db)
-            pedidos_ = [str(x) for x in (corpo.get("processos") or []) if isinstance(x, (str, int))][:5000]
+            pedidos_ = list(dict.fromkeys(str(x) for x in (corpo.get("processos") or []) if isinstance(x, (str, int))))
+            total_pedido, pedidos_ = len(pedidos_), pedidos_[:AREA_NA_CONTA]  # 0.7.60: o teto fica, e a tela diz quantos ficaram de fora
             por_id = radar.itens_de(cfg, banco, pedidos_)  # 0.7.48: só os escolhidos (antes remontava o Arquivo inteiro)
             ordem = [x for x in pedidos_ if x in por_id]
             limite = limite_por_pedido(cfg["radar"])
@@ -1928,7 +1963,7 @@ class Tratador(BaseHTTPRequestHandler):
                         faltas[pid] = f
             q = len(faltas)
             resumo = {"ok": True, "quantos": q, "lotes": ct.lotes_de(q), "limite": limite, "com_falta": total_falta,
-                      "fora_do_limite": max(0, total_falta - q), "minutos": max(1, round(q * 20 / 60)) if q else 0}
+                      "fora_do_limite": max(0, total_falta - q), "minutos": max(1, round(q * 20 / 60)) if q else 0, "pedidos": total_pedido, "na_conta": len(pedidos_), "cortados": total_pedido - len(pedidos_)}
             if caminho == "/area-logada/simular" or not q:
                 return self._responder(resumo)
             import uuid
@@ -1943,7 +1978,9 @@ class Tratador(BaseHTTPRequestHandler):
             banco = bd.Banco(s.caminho_db)
             try:
                 emp_ = corpo.get("empresas") if isinstance(corpo.get("empresas"), list) else []
-                chaves = [c for c in emp_[:40] if isinstance(c, dict)]
+                if len(emp_) > 40:  # 0.7.60: a tela pede em blocos; nada é cortado sem dizer
+                    return self._responder({"ok": False, "motivo": f"São {len(emp_)} empresas de uma vez; o máximo é 40.", "motivo_en": f"That is {len(emp_)} companies at once; the maximum is 40."})
+                chaves = [c for c in emp_ if isinstance(c, dict)]
                 return self._responder({"ok": True, "empresas": radar.processos_das_empresas(s.config(), banco, chaves, str(corpo.get("alcance") or "hibrido"))})
             finally:
                 banco.con.close()
@@ -1966,6 +2003,10 @@ class Tratador(BaseHTTPRequestHandler):
                         dias_ = 90
                     return self._responder(dict(radar.copiar_contato_empresa(s.config(), banco, str(corpo.get("chave") or "")[:120], dias_, cnpj_, nome_, quem), ok=True))
                 ids_ = corpo.get("ids") if isinstance(corpo.get("ids"), list) else []
+                try:
+                    bd.recusar_acima(len(ids_))
+                except ValueError as e:
+                    return self._responder({"ok": False, "motivo": str(e)})
                 return self._responder({"ok": True, "desfeitos": banco.desfazer_copia(ids_)})
             finally:
                 banco.con.close()
@@ -1993,7 +2034,10 @@ class Tratador(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001 - pasta fora do ar
                 return self._responder({"ok": False, "motivo": f"A pasta do escritório não respondeu ({e.__class__.__name__}). / The office folder did not answer."})
         if caminho == "/completar":  # 0.7.51 (decisão do dono): "Tentar de novo" de uma fonte pública (CNJ, histórico do Diário)
-            procs_ = [str(x)[:40] for x in (corpo.get("processos") or []) if x][:200]
+            procs_ = [str(x)[:40] for x in (corpo.get("processos") or []) if x]
+            if len(procs_) > 200:  # 0.7.60: recusa com o número, em vez de fazer só uma parte
+                return self._responder({"ok": False, "motivo": f"São {len(procs_)} processos de uma vez; o máximo é 200.",
+                                        "motivo_en": f"That is {len(procs_)} cases at once; the maximum is 200."})
             if not procs_:
                 return self._responder({"ok": False, "motivo": "Nenhum processo.", "motivo_en": "No case."})
             banco, regras_ = bd.Banco(s.caminho_db), radar.regras_da_fila(s.config()["radar"])
@@ -2062,6 +2106,13 @@ class Tratador(BaseHTTPRequestHandler):
                 except (ValueError, TypeError) as e:
                     return self._responder({"ok": False, "motivo": str(e)})
             return self._responder(ler_resposta_area(s, texto[:5_000_000], nome_arq))
+        if caminho == "/fichas":  # 0.7.60: "Baixar a lista" pede os processos inteiros em blocos
+            lista = [str(x)[:40] for x in (corpo.get("processos") if isinstance(corpo.get("processos"), list) else []) if isinstance(x, (str, int))]
+            if len(lista) > radar.FICHAS_POR_PEDIDO:
+                return self._responder({"ok": False, "motivo": f"São {len(lista)} processos de uma vez; o máximo é 2.000 por pedido.",
+                                        "motivo_en": f"That is {len(lista)} cases at once; the maximum is 2,000 per request."})
+            achadas = radar.fichas(s.config(), bd.Banco(s.caminho_db), lista)
+            return self._responder({"ok": True, "itens": [achadas[p] for p in dict.fromkeys(lista) if p in achadas]})
         if caminho == "/contatos/preparar":
             from . import contatos as ct
             cfg = s.config()
@@ -2202,6 +2253,7 @@ _TRAVA_TROCA = threading.Lock()  # 0.7.53: uma junção ou exportação da troca
 # Ramos oferecidos na tela: só a frente trabalhista por enquanto (os TJs e TRFs são de outras frentes).
 FRENTES = ("Trabalhista",)
 ARQUIVO_NA_TELA = 5000  # 0.7.16: quantas ações do Arquivo vão à tela de uma vez (a busca vai ao programa)
+AREA_NA_CONTA = 5000  # processos olhados num pedido à área logada (cada pedido leva até 50)
 MARCA_PADRAO = {"nome": "RADAR JUDICIAL", "curto": "RADAR", "destaque": "IA"}
 
 
@@ -2291,7 +2343,7 @@ def _retomar_de(banco):
 
 # 0.7.56 (parte D): pedidos que não mudam o que o /dados guarda por 5 minutos (situação, valor e abrir só mexem nos processos)
 _NAO_MUDA_FIXO = {"/situacao", "/fila/cancelar", "/desfazer", "/valor", "/abrir", "/abrir-em-aba", "/chamado", "/testar-pasta", "/area-logada/estado",
-                  "/limpeza/estado", "/estatisticas/parar", "/interromper", "/troca/estado"}
+                  "/limpeza/estado", "/estatisticas/parar", "/interromper", "/troca/estado", "/fichas"}
 
 
 def _armazenamento(s, cfg, banco, esp):

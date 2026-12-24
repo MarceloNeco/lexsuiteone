@@ -53,8 +53,19 @@ ASSUNTOS_PESO = {
 }
 
 
+_MARCAS = re.compile("[\u0300-\u036f]")
+
+
 def sem_acento(s):
-    return "".join(c for c in unicodedata.normalize("NFD", s or "") if unicodedata.category(c) != "Mn")
+    """Sem os acentos. 0.7.60: texto só com letras latinas é tratado em C (era um terço do tempo de montar a Lista); abaixo de U+0370 as
+    únicas marcas são U+0300 a U+036F, e o resultado é o mesmo. Outra escrita continua letra a letra."""
+    s = s or ""
+    if s.isascii():
+        return s
+    d = unicodedata.normalize("NFD", s)
+    if max(d) < "\u0370":
+        return _MARCAS.sub("", d)
+    return "".join(c for c in d if unicodedata.category(c) != "Mn")
 
 
 def limpar_texto(html):

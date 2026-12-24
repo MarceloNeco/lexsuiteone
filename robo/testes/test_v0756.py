@@ -602,6 +602,24 @@ class BancoSemEspaco(unittest.TestCase):
             self._confere_sem_indice()
         self._confere_depois()
 
+    def test_b4_nada_novo_coube_de_verdade(self):
+        """24/Dez (Operação): o B4 voltou na 0.7.60. O arquivo não pode crescer nem uma página e nada do que é novo existe ainda."""
+        con = sqlite3.connect(self.arq, isolation_level=None)
+        for tipo in ("trigger", "table"):
+            for nome, in con.execute("SELECT name FROM sqlite_master WHERE type = ? AND (name LIKE 'linhas%' OR name LIKE 'busca%')", (tipo,)).fetchall():
+                con.execute(f"DROP {tipo} {nome}")
+        con.execute("VACUUM")
+        con.close()
+
+        class Cheio(sqlite3.Connection):
+            def __init__(self, *a, **k):
+                super().__init__(*a, **k)
+                self.execute("PRAGMA max_page_count = %d" % self.execute("PRAGMA page_count").fetchone()[0])
+        real = sqlite3.connect
+        with mock.patch.object(bd.sqlite3, "connect", side_effect=lambda *a, **k: real(*a, factory=Cheio, **k)):
+            self._confere_sem_indice()
+        self._confere_depois()
+
     def test_banco_ocupado_tenta_de_novo_logo(self):
         outra = sqlite3.connect(self.arq, isolation_level=None)
         outra.execute("BEGIN IMMEDIATE")

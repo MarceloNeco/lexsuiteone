@@ -507,43 +507,60 @@ def bloqueio(prefs, versao_atual, hoje=None):
     return ""
 
 
+class Exclusoes:
+    """As exclusões e o mínimo de ações de uma área, prontos para conferir muitos processos. 0.7.60: a regra é esta, uma só, para o
+    item completo (`aplicar`) e para a linha pronta da Lista (`radar.montar_lista`), que já guarda os nomes normalizados."""
+
+    def __init__(self, prefs):
+        # 0.7.41 (dono): o CNPJ é o critério exato; o nome vale escrito igual (só sem acento, caixa e pontuação: "Bebidas Ltda" não
+        # exclui "Bebidas S.A."); o CPF exclui o MEI ou empresário individual cujo nome traz esse CPF ("NOME 12345678901")
+        exclusoes = prefs.get("exclusoes") or []
+        self.cpfs = {}
+        for e in exclusoes:
+            d = re.sub(r"\D", "", str(e.get("nome") or ""))
+            if not e.get("cnpj") and len(d) == 11 and documento.cpf_valido(d):
+                self.cpfs[d] = e
+        self.por_nome = {cl.chave_exata(e["nome"]): e for e in exclusoes
+                         if cl.chave_exata(e["nome"]) and not documento.valido(e["nome"]) and re.sub(r"\D", "", str(e.get("nome") or "")) not in self.cpfs}
+        # 0.7.51 (ressalva da Operação; dono, 15/Nov: "a chave é o CNPJ"): exclusão gravada com CNPJ não alcança homônimo de OUTRO CNPJ;
+        # pelo nome, só alcança processo sem CNPJ (não dá para saber se é outra empresa)
+        self.nome_com_cnpj = {k for k, e in self.por_nome.items() if documento.valido(e.get("cnpj") or "")}
+        self.cnpjs = {documento.limpar(e.get("cnpj") or e["nome"]) for e in exclusoes if documento.valido(e.get("cnpj") or e["nome"])}  # 0.7.33: CNPJ com letras também
+        self.minimo, self.janela = int(prefs.get("minimo_acoes") or 1), int(prefs.get("janela_dias") or 30)
+
+    def motivo(self, nomes, cnpj, chaves, acoes_por_empresa):
+        """(motivo ou "", ações na janela ou None). `nomes`: pares (nome exato, CPFs escritos nele) das partes e da razão social;
+        `cnpj`: limpo; `chaves`: os nomes das partes sem LTDA e S.A., para o mínimo de ações."""
+        for exato, cpfs_do_nome in nomes:
+            e = self.por_nome.get(exato)
+            if e and cnpj and exato in self.nome_com_cnpj and documento.limpar(e.get("cnpj")) != cnpj:
+                e = None  # homônimo com outro CNPJ: é outra empresa
+            if not e and self.cpfs:
+                e = next((self.cpfs[c] for c in cpfs_do_nome if c in self.cpfs), None)
+            if e:
+                return "Exclusão: " + (e["motivo"] or e["nome"]), None
+        if cnpj and cnpj in self.cnpjs:
+            return "Exclusão: CNPJ na lista", None
+        if self.minimo > 1 and acoes_por_empresa is not None:
+            qtd = max((acoes_por_empresa.get(c, 0) for c in chaves), default=0)
+            return (f"Menos de {self.minimo} processos em {self.janela} dias" if qtd < self.minimo else ""), qtd
+        return "", None
+
+
+def nomes_para_excluir(it):
+    """Os nomes de um item que as exclusões olham: as partes e a razão social."""
+    razao = (it.get("empresa") or {}).get("razao_social") or ""
+    return list(it.get("empresas") or []) + ([razao] if razao else [])
+
+
 def aplicar(itens, prefs, acoes_por_empresa=None):
     """Marca item['excluida'] com o motivo (exclusão da planilha ou mínimo de ações). Não remove nada da lista."""
-    # 0.7.41 (dono): o CNPJ é o critério exato; o nome vale escrito igual (só sem acento, caixa e pontuação: "Bebidas Ltda" não
-    # exclui "Bebidas S.A."); o CPF exclui o MEI ou empresário individual cujo nome traz esse CPF ("NOME 12345678901")
-    exclusoes = prefs.get("exclusoes") or []
-    cpfs = {}
-    for e in exclusoes:
-        d = re.sub(r"\D", "", str(e.get("nome") or ""))
-        if not e.get("cnpj") and len(d) == 11 and documento.cpf_valido(d):
-            cpfs[d] = e
-    por_nome = {cl.chave_exata(e["nome"]): e for e in exclusoes
-                if cl.chave_exata(e["nome"]) and not documento.valido(e["nome"]) and re.sub(r"\D", "", str(e.get("nome") or "")) not in cpfs}
-    # 0.7.51 (ressalva da Operação; dono, 15/Nov: "a chave é o CNPJ"): exclusão gravada com CNPJ não alcança homônimo de OUTRO CNPJ;
-    # pelo nome, só alcança processo sem CNPJ (não dá para saber se é outra empresa)
-    nome_com_cnpj = {k for k, e in por_nome.items() if documento.valido(e.get("cnpj") or "")}
-    cnpjs = {documento.limpar(e.get("cnpj") or e["nome"]) for e in exclusoes if documento.valido(e.get("cnpj") or e["nome"])}  # 0.7.33: CNPJ com letras também
-    minimo = int(prefs.get("minimo_acoes") or 1)
+    regras = Exclusoes(prefs)
     for it in itens:
-        motivo = ""
-        nomes = it.get("empresas") or []
-        cnpj = documento.limpar((it.get("empresa") or {}).get("cnpj"))
-        razao = (it.get("empresa") or {}).get("razao_social") or ""
-        for n in list(nomes) + ([razao] if razao else []):
-            e = por_nome.get(cl.chave_exata(n))
-            if e and cnpj and cl.chave_exata(n) in nome_com_cnpj and documento.limpar(e.get("cnpj")) != cnpj:
-                e = None  # homônimo com outro CNPJ: é outra empresa
-            if not e and cpfs:
-                e = next((cpfs[c] for c in cl.cpfs_no_nome(n) if c in cpfs), None)
-            if e:
-                motivo = "Exclusão: " + (e["motivo"] or e["nome"])
-                break
-        if not motivo and cnpj and cnpj in cnpjs:
-            motivo = "Exclusão: CNPJ na lista"
-        if not motivo and minimo > 1 and acoes_por_empresa is not None:
-            qtd = max((acoes_por_empresa.get(cl.chave_nome(n), 0) for n in nomes), default=0)
+        motivo, qtd = regras.motivo(((cl.chave_exata(n), cl.cpfs_no_nome(n) if regras.cpfs else ()) for n in nomes_para_excluir(it)),
+                                    documento.limpar((it.get("empresa") or {}).get("cnpj")),
+                                    (cl.chave_nome(n) for n in it.get("empresas") or []), acoes_por_empresa)
+        if qtd is not None:
             it["acoes_na_janela"] = qtd
-            if qtd < minimo:
-                motivo = f"Menos de {minimo} processos em {int(prefs.get('janela_dias') or 30)} dias"
         it["excluida"] = motivo
     return itens

@@ -563,6 +563,8 @@ button.col:hover .pe, button.col:focus-visible .pe { background: var(--latao); }
 .selecionar-todos { font-size: .82rem; color: var(--tinta-2); display: flex; align-items: center; gap: 8px; padding: 0 2px 8px; flex-wrap: wrap; scroll-margin-top: 140px; } .selecionar-todos .sel-dir { margin-left: auto; display: flex; gap: 16px; }
 .aviso-desfazer { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--desfazer-b, 18px); z-index: 65; background: var(--folha); color: var(--tinta); border: 1px solid var(--ok-t); border-left: 5px solid var(--ok-t); border-radius: 12px; padding: 10px 14px; display: flex; gap: 14px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: .88rem; max-width: calc(100vw - 24px); }  /* 0.7.50 (dono): outra cor e acima da barra de seleção */
 .aviso-desfazer button { all: unset; cursor: pointer; color: var(--ok-t); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ficha-estado { grid-column: 1 / -1; color: var(--tinta-2); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.aviso-desfazer .fecha { text-decoration: none; color: var(--tinta-2); padding: 0 4px; }
 .aviso-desfazer button:focus-visible { outline: 2px solid var(--ok-t); outline-offset: 2px; border-radius: 4px; }
 .lote button:disabled { opacity: .45; cursor: default; }
 /* janela de confirmação */
@@ -589,6 +591,7 @@ button.chip.ocupado::after { border-color: var(--tinta) transparent var(--tinta)
 .al-passos .al-p { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; }
 .al-passos .al-p small { font-size: .7rem; color: var(--tinta-3); } .al-passos .al-p.atual small { color: var(--tinta); font-weight: 600; }
 .al-limite-aviso { color: var(--al-t); font-size: .82rem; }
+.al-cortados { color: var(--al-t); margin: 0 0 6px; }
 .al-resposta.arrastando { outline: 2px dashed var(--latao); outline-offset: -4px; }
 .janela .conteudo { padding: 18px 20px; display: grid; gap: 12px; } .janela h3 { margin: 0; font-size: 1.05rem; }
 .janela .botoes { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
@@ -2343,7 +2346,8 @@ window.LEXSUITE_RADAR = null;
       dica: "Cada tribunal publica um diário por dia, de 5 a 150 MB. Dois tribunais levam uns 5 minutos; os 24, de 30 a 60 minutos na primeira vez. O computador precisa estar no Brasil.",
       preparando_banco: "Preparando o banco de dados para esta versão (só na primeira vez)…",
       ultima: "Última atualização em {q}: {s}", nunca: "Ainda não leu neste computador.", erro: "A leitura parou. {e}", ver_detalhes: "Ver detalhes técnicos", ver_mensagens: "Mensagens anteriores", hist_abrir: "Histórico de leituras", hist_fechar: "Fechar o histórico", hist_vazio: "Nenhuma leitura registrada ainda.", hist_quando: "Quando", hist_origem: "Origem", hist_trib: "Tribunal", hist_dias: "Dias pedidos", hist_resp: "Resposta", hist_causa: "Situação", hist_fez: "O que o programa fez", hist_dur: "Duração", c_ok: "Lido", c_ainda_nao_liberado_3h: "Hoje só às 3h", c_nao_publicado: "Ainda não publicado", c_governo_fora: "Site do CNJ fora do ar", c_bloqueio_fora_do_brasil: "Fora do Brasil", c_sem_internet: "Sem internet", c_erro_do_programa: "Erro do programa", aviso_3h: "O Diário de hoje só fica disponível a partir das 3h da manhã. Li até o último dia já publicado ({d}); nada a fazer.", aviso_tribs: "{n} tribunal(is): {m}", carregando: "Carregando...", falha: "Não consegui falar com o programa. Ele pode ter sido encerrado: abra de novo pelo atalho.",
-      f_valor: "Acima de {min}", f_gig: "Sem jurídico próprio provável", trib_todos: "Todos os tribunais", ord_valor: "Maior valor primeiro", ord_hora: "Ordem de chegada", exportar: "Baixar a lista (.csv)",
+      f_valor: "Acima de {min}", f_gig: "Sem jurídico próprio provável", trib_todos: "Todos os tribunais", ord_valor: "Maior valor primeiro", ord_hora: "Ordem de chegada", exportar: "Baixar a lista (.csv)", exportar_n: "Preparando a lista… {n} %", exportar_falha: "Não foi possível preparar a lista agora. Tente de novo.",
+      ficha_vindo: "Carregando a ficha…", ficha_falha: "Não foi possível abrir esta ficha agora.", ficha_velha: "Esta ficha pode estar desatualizada: não foi possível buscar de novo agora.", exportar_fora: "{n} processos não estão mais neste computador e ficaram fora do arquivo.", exportar_fora1: "1 processo não está mais neste computador e ficou fora do arquivo.", ficha_apagada: "Este processo não está mais neste computador (limpeza dos dados antigos) e saiu da Lista.",
       mostrando: "Mostrando {a} de {b}", mais: "Mostrar mais {n}", grupo_hora: "{h}, {t}",
       conferir: "valor a conferir", conferir_sub: "no PJe, atrás do captcha", manual: "digitado",
       empresa: "Empresa", processo: "Processo",
@@ -2371,7 +2375,7 @@ window.LEXSUITE_RADAR = null;
       motivo_sem_cnpj: "O Diário não trouxe o CNPJ desta empresa, então não deu para consultar a Receita. Dá para buscar na área logada do PJe (marque e use \u201cTrazer dados da área logada…\u201d).",
       motivo_receita_sem: "A Receita não tem telefone nem e-mail desta empresa. Dá para buscar na área logada do PJe (petição inicial).",
       motivo_cnpj_a_conferir: "O CNPJ que veio no Diário é de outro nome na Receita; confira no PJe antes de usar.",
-      feito_n: "{n} processos agora em \u201c{s}\u201d.", feito_1: "1 processo agora em \u201c{s}\u201d.", arquivar: "Arquivar", aplicar: "Aplicar", conf_titulo_n: "Mudar {n} processos para \u201c{s}\u201d?", conf_titulo_1: "Mudar para \u201c{s}\u201d?",
+      feito_n: "{n} processos agora em \u201c{s}\u201d.", feito_1: "1 processo agora em \u201c{s}\u201d.", feito_parte: "{n} de {m} processos agora em \u201c{s}\u201d. O programa não conseguiu gravar os outros; repita para os que faltam.", desfeito_parte: "{n} de {m} processos voltaram. O programa não conseguiu gravar os outros; clique em Desfazer de novo.", arquivar: "Arquivar", aplicar: "Aplicar", conf_titulo_n: "Mudar {n} processos para \u201c{s}\u201d?", conf_titulo_1: "Mudar para \u201c{s}\u201d?",
       conf_arquivar: "Eles saem da Lista e continuam no Arquivo e na planilha. Dá para desfazer logo depois.", conf_mudar: "A situação de {n} processo(s) muda agora. Dá para desfazer logo depois.",
       mot_sem_interesse: "sem interesse", mot_ja_cliente: "já é cliente", mot_fora_perfil: "fora do perfil", mot_outro: "outro motivo", motivo: "Motivo", cancelar: "Cancelar",
       aplicar_n: "Mudar {n} processos", aplicar_1: "Mudar", desfazer: "Desfazer", sel_todos: "Selecionar todos os {n} desta lista", sel_limpar: "Limpar seleção", com_sel: "Com os selecionados:",
@@ -2441,7 +2445,8 @@ window.LEXSUITE_RADAR = null;
       dica: "Each court publishes one Court Journal a day, 5 to 150 MB. Two courts take about 5 minutes; all 24, 30 to 60 minutes the first time. The computer must be in Brazil.",
       preparando_banco: "Preparing the database for this version (first time only)…",
       ultima: "Last update at {q}: {s}", nunca: "Not read on this computer yet.", erro: "The reading stopped. {e}", ver_detalhes: "Show technical details", ver_mensagens: "Earlier messages", hist_abrir: "Reading history", hist_fechar: "Close the history", hist_vazio: "No reading recorded yet.", hist_quando: "When", hist_origem: "Source", hist_trib: "Court", hist_dias: "Days requested", hist_resp: "Response", hist_causa: "Status", hist_fez: "What the program did", hist_dur: "Duration", c_ok: "Read", c_ainda_nao_liberado_3h: "Today only after 3 a.m.", c_nao_publicado: "Not published yet", c_governo_fora: "CNJ site down", c_bloqueio_fora_do_brasil: "Outside Brazil", c_sem_internet: "No internet", c_erro_do_programa: "Program error", aviso_3h: "Today\u2019s Court Journal is only available from 3 a.m. I read up to the last published day ({d}); nothing to do.", aviso_tribs: "{n} court(s): {m}", carregando: "Loading...", falha: "Could not reach the program. It may have stopped: open it again from the shortcut.",
-      f_valor: "Above {min}", f_gig: "Without likely in-house counsel", trib_todos: "All courts", ord_valor: "Highest value first", ord_hora: "Arrival order", exportar: "Download the list (.csv)",
+      f_valor: "Above {min}", f_gig: "Without likely in-house counsel", trib_todos: "All courts", ord_valor: "Highest value first", ord_hora: "Arrival order", exportar: "Download the list (.csv)", exportar_n: "Preparing the list… {n} %", exportar_falha: "The list could not be prepared right now. Try again.",
+      ficha_vindo: "Loading the profile…", ficha_falha: "This profile could not be opened right now.", ficha_velha: "This profile may be out of date: it could not be fetched again right now.", exportar_fora: "{n} cases are no longer on this computer and were left out of the file.", exportar_fora1: "1 case is no longer on this computer and was left out of the file.", ficha_apagada: "This case is no longer on this computer (old data cleanup) and has left the List.",
       mostrando: "Showing {a} of {b}", mais: "Show {n} more", grupo_hora: "{h}, {t}",
       conferir: "value to check", conferir_sub: "in PJe, behind the captcha", manual: "typed",
       empresa: "Company", processo: "Case",
@@ -2469,7 +2474,7 @@ window.LEXSUITE_RADAR = null;
       motivo_sem_cnpj: "The Court Journal did not bring this company's tax ID, so the federal tax registry (Receita Federal) could not be checked. It can be searched in the PJe logged-in area (select it and use \u201cBring in logged-in area data…\u201d).",
       motivo_receita_sem: "The federal tax registry (Receita Federal) has no phone or e-mail for this company. It can be searched in the PJe logged-in area (initial petition).",
       motivo_cnpj_a_conferir: "The tax ID in the Court Journal belongs to another name in the federal tax registry (Receita Federal); check in PJe before using it.",
-      feito_n: "{n} cases now \u201c{s}\u201d.", feito_1: "1 case now \u201c{s}\u201d.", arquivar: "Archive", aplicar: "Apply", conf_titulo_n: "Change {n} cases to \u201c{s}\u201d?", conf_titulo_1: "Change to \u201c{s}\u201d?",
+      feito_n: "{n} cases now \u201c{s}\u201d.", feito_1: "1 case now \u201c{s}\u201d.", feito_parte: "{n} of {m} cases now \u201c{s}\u201d. The program could not save the others; repeat for the remaining ones.", desfeito_parte: "{n} of {m} cases restored. The program could not save the others; click Undo again.", arquivar: "Archive", aplicar: "Apply", conf_titulo_n: "Change {n} cases to \u201c{s}\u201d?", conf_titulo_1: "Change to \u201c{s}\u201d?",
       conf_arquivar: "They leave the List and stay in the Archive and the spreadsheet. You can undo right after.", conf_mudar: "The status of {n} case(s) changes now. You can undo right after.",
       mot_sem_interesse: "not interested", mot_ja_cliente: "already a client", mot_fora_perfil: "outside the profile", mot_outro: "other reason", motivo: "Reason", cancelar: "Cancel",
       aplicar_n: "Change {n} cases", aplicar_1: "Change", desfazer: "Undo", sel_todos: "Select all {n} in this list", sel_limpar: "Clear selection", com_sel: "With the selected:",
@@ -2577,14 +2582,18 @@ window.LEXSUITE_RADAR = null;
     termos_aceito: "aceitos por {n} em {d}", termos_linha: "Versão {v}, aceitos por {n} em {d}.", hist_ver: "Ver histórico de leituras", falha_ok_ate: "Nada se perdeu: o {t} já foi lido até {d}; o que faltou entra na próxima leitura.", cnj_fora: "O programa confere o CNJ de 15 em 15 minutos e avisa quando voltar. Última conferência: {h}, ainda fora do ar.", cnj_voltou: "O CNJ voltou a responder ({h}). Clique em Ler o Diário agora para ler os Diários que faltaram.", cnj_voltou_lendo: "O CNJ voltou a responder ({h}). Lendo os Diários que faltaram.", ver_registro_tec: "Ver registro técnico", pc_como_liberar: "Como liberar o {c} no {a}", bg_diag_cnj: "CNJ fora: é daqui ou do CNJ?", bg_leitura_auto: "Leitura automática (tarefa do Windows)", pc_seu_antivirus: "seu antivírus", ag_avisar_cnj: "Avisar por e-mail quando o CNJ ficar fora por mais de 4 horas em dia útil", ag_avisar_cnj_x: "O aviso vai para {e} (o e-mail do seu primeiro acesso neste computador); um e-mail na queda e um na volta.", ag_avisar_cnj_sem: "Para receber o aviso, cadastre-se primeiro (o primeiro acesso pede o seu e-mail).", pc_lendo: "Lendo o que o Windows informa…", pc_so_windows: "Só no Windows.", pc_nao_ident: "Não identificado (este Windows não informa o antivírus instalado).", pc_nenhum: "Nenhum encontrado.", pc_ligado: "ligado", pc_desligado: "desligado", pc_sem_estado: "estado não informado", pc_lido: "Conferido em {d} (uma vez por dia).", pc_antivirus: "Antivírus", pc_antivirus_ajuda: "O que a Central de Segurança do Windows informa sobre este computador. Se o antivírus bloquear a leitura automática ou um arquivo do programa, o link mostra onde cadastrar a exceção da pasta C:\\LexSuiteONE, com a fonte oficial do fabricante. Nunca é preciso desligar o antivírus.", pc_versoes: "Versões", pc_versoes_aj: "O sistema deste computador e as partes do programa que leem e guardam os dados. O suporte pode pedir estas linhas.", pc_cnj_ver: "Ver os números da fila do CNJ", pc_cnj_x: "Só quantidades, para o suporte: nenhum processo, empresa ou pessoa.", pc_cnj_estado: "Processos por estado no CNJ", pc_cnj_dias: "Dias até o CNJ responder", pc_cnj_tent: "Tentativas dos que ainda faltam", pc_cnj_causas: "Motivos das falhas", pc_firewall: "Firewall", pc_recursos: "Recursos da licença", pc_recursos_ajuda: "O que a licença do escritório liga ou desliga neste computador. É conferido com a SolverONE ao abrir e de 30 em 30 minutos com a tela aberta; sem internet, vale o último estado.", pc_rec_area: "Trazer dados da área logada", pc_rec_on: "ligado", pc_rec_off: "desligado pela licença", c_voltar: "← Voltar às Configurações", c_chave_ajuda: "Confere que cada atualização veio mesmo da SolverONE. É a mesma em todo computador e não muda com a licença.", falha_painel: "A última leitura não deu certo em {t} ({q}): {c}", c_ret_ajuda: "Ao fim de cada leitura, o programa envia à SolverONE estas quantidades e as amostras de formato com o conteúdo trocado (abaixo). Este é o horário do último envio, não da conferência da licença.", termos_vigente: "versão vigente {v}", termos_nao: "ainda não aceitos", termos_ler: "ler os termos",
     termos_sem: "A situação dos termos aparece depois da próxima conferência da licença.", termos_antiga: "aceitos na versão {v}; a versão {w} precisa de novo aceite",
     w_termos: "Li e aceito os termos de uso", w_termos_falta: "Para continuar, marque que leu e aceita os termos de uso.",
-    arq_parcial: "Mostrando os {m} processos mais recentes de {n}. Para achar um mais antigo, use a busca (ela procura em tudo o que o programa guarda).",
+    arq_parcial: "Mostrando os {m} mais recentes de {n}. Os filtros valem para os que estão na tela; a busca procura em tudo.",
+    arq_parte: "Mostrando {m} processos de {n}. Os filtros valem para os que estão na tela; a busca procura em tudo.",
+    arq_mais: "Mostrar mais 5 mil", arq_mais_busca: "Mostrar mais mil", arq_so_recentes: "Mostrando os {m} mais recentes.", arq_so_alguns: "Mostrando {m} deles.",
+    arq_filtros: "Os filtros valem para os que estão na tela; a busca procura em tudo.",
+    arq_preparando: "\"Mostrar mais\" aparece quando a próxima leitura terminar de preparar o Arquivo (precisa de espaço livre no disco).",
     arq_busca: "Busca no programa: {n} processo(s) com \"{q}\".",
     al_titulo: "Trazer dados da área logada", al_passo_1: "O que pedir", al_passo_2: "O pedido", al_passo_3: "A resposta", al_passo_4: "O que mudou", al_passo_n: "Passo {n} de 4",
     al_p1_x: "O que pedir ao PJe? O programa só pede o que ainda falta em cada processo.", al_esc_marc: "Só os {n} processos marcados", al_esc_marc_x: "Os que você marcou na lista.",
     al_esc_prim: "Os primeiros da lista filtrada", al_esc_prim_x: "Na ordem da lista de agora ({n} processos na tela).", al_esc_prox: "Os próximos da lista filtrada que ainda não foram ao PJe",
     al_esc_prox_x: "Pula os que já foram pedidos (os marcados \u201ctentar depois\u201d voltam). O próximo pedido continua de onde este parou.", al_n_rot: "Quantos:",
     al_dados_rot: "Quais dados:", al_d_valor: "Valor da causa", al_d_data: "Data de ajuizamento", al_d_contato: "Contatos da empresa (endereço, e-mail, telefone, site)", al_d_socio: "Sócio ou administrador citado nos autos (nunca CPF)", al_d_uf: "Estado (UF)",
-    al_resumo: "Vão no pedido: {q} processos, em {l} lote(s) de até 25, só com o que falta em cada um. Tempo estimado na ferramenta: uns {m} min.", al_fora: "({n} da lista também têm algo faltando e ficam para o próximo pedido.)",
+    al_resumo: "Vão no pedido: {q} processos, em {l} lote(s) de até 25, só com o que falta em cada um. Tempo estimado na ferramenta: uns {m} min.", al_fora: "({n} da lista também têm algo faltando e ficam para o próximo pedido.)", al_cortados: "Você marcou {m}; entram na conta os {n} primeiros.", al_cortados_lista: "A lista tem {m}; entram na conta os {n} primeiros.",
     al_nada: "Nenhum processo com dado faltando nessa escolha.", al_limite_x: "Limite por pedido: {n} processos (Configuração → Área logada), em lotes de 25.",
     al_limite_ajuda: "Cada pedido é uma sessão do PJe: o login com token expira em pouco tempo. Por isso o limite é por pedido, não por dia. Processos em que o advogado não atua podem ser bloqueados pelo tribunal; o pedido manda a ferramenta pular esses.",
     al_continuar: "Gerar o pedido", al_p2_x: "Pedido pronto e copiado: {q} processos em {l} lote(s). Tempo estimado: uns {m} min.", al_ferr_rot: "Em qual ferramenta você vai colar?", al_f_outra: "Outra ferramenta",
@@ -2686,14 +2695,18 @@ window.LEXSUITE_RADAR = null;
     termos_aceito: "accepted by {n} on {d}", termos_linha: "Version {v}, accepted by {n} on {d}.", hist_ver: "View reading history", falha_ok_ate: "Nothing was lost: {t} has been read up to {d}; what was missing comes in the next reading.", cnj_fora: "The program checks the CNJ every 15 minutes and lets you know when it is back. Last check: {h}, still down.", cnj_voltou: "The CNJ is responding again ({h}). Click Read the Court Journal now to read the missing Court Journals.", cnj_voltou_lendo: "The CNJ is responding again ({h}). Reading the missing Court Journals.", ver_registro_tec: "View technical log", pc_como_liberar: "How to allow {c} in {a}", bg_diag_cnj: "CNJ down: is it here or the CNJ?", bg_leitura_auto: "Automatic reading (Windows task)", pc_seu_antivirus: "your antivirus", ag_avisar_cnj: "E-mail me when the CNJ is down for more than 4 hours on a business day", ag_avisar_cnj_x: "The notice goes to {e} (the e-mail of your first access on this computer); one e-mail when it goes down and one when it is back.", ag_avisar_cnj_sem: "To get the notice, register first (the first access asks for your e-mail).", pc_lendo: "Reading what Windows reports…", pc_so_windows: "Windows only.", pc_nao_ident: "Not identified (this Windows does not report the installed antivirus).", pc_nenhum: "None found.", pc_ligado: "on", pc_desligado: "off", pc_sem_estado: "status not reported", pc_lido: "Checked on {d} (once a day).", pc_antivirus: "Antivirus", pc_antivirus_ajuda: "What Windows Security Center reports about this computer. If the antivirus blocks the automatic reading or a program file, the link shows where to add the exception for the folder C:\\LexSuiteONE, with the vendor's official source. Turning the antivirus off is never needed.", pc_versoes: "Versions", pc_versoes_aj: "This computer's system and the program parts that read and store the data. Support may ask for these lines.", pc_cnj_ver: "See the CNJ queue numbers", pc_cnj_x: "Quantities only, for support: no case, company or person.", pc_cnj_estado: "Cases by CNJ status", pc_cnj_dias: "Days until CNJ answered", pc_cnj_tent: "Attempts for those still missing", pc_cnj_causas: "Reasons for failures", pc_firewall: "Firewall", pc_recursos: "Licence features", pc_recursos_ajuda: "What the firm's licence turns on or off on this computer. It is checked with SolverONE on opening and every 30 minutes while the screen is open; without internet, the last state applies.", pc_rec_area: "Bring data from the logged-in area", pc_rec_on: "on", pc_rec_off: "turned off by the licence", c_voltar: "← Back to Settings", c_chave_ajuda: "Checks that each update really came from SolverONE. It is the same on every computer and does not change with the licence.", falha_painel: "The last reading did not work for {t} ({q}): {c}", c_ret_ajuda: "At the end of each reading, the program sends SolverONE these counts and the format samples with content replaced (below). This is the time of the last sending, not of the licence check.", termos_vigente: "current version {v}", termos_nao: "not accepted yet", termos_ler: "read the terms",
     termos_sem: "The terms status shows after the next licence check.", termos_antiga: "accepted in version {v}; version {w} needs a new acceptance",
     w_termos: "I have read and accept the terms of use", w_termos_falta: "To continue, tick that you have read and accept the terms of use.",
-    arq_parcial: "Showing the {m} most recent cases out of {n}. To find an older one, use the search (it searches everything the program keeps).",
+    arq_parcial: "Showing the {m} most recent out of {n}. The filters apply to what is on the screen; the search covers everything.",
+    arq_parte: "Showing {m} cases out of {n}. The filters apply to what is on the screen; the search covers everything.",
+    arq_mais: "Show 5 thousand more", arq_mais_busca: "Show one thousand more", arq_so_recentes: "Showing the {m} most recent.", arq_so_alguns: "Showing {m} of them.",
+    arq_filtros: "The filters apply to what is on the screen; the search covers everything.",
+    arq_preparando: "\"Show more\" appears once the next reading finishes preparing the Archive (it needs free disk space).",
     arq_busca: "Program search: {n} case(s) with \"{q}\".",
     al_titulo: "Bring in logged-in area data", al_passo_1: "What to ask", al_passo_2: "The request", al_passo_3: "The answer", al_passo_4: "What changed", al_passo_n: "Step {n} of 4",
     al_p1_x: "What to ask PJe? The program only asks what each case is still missing.", al_esc_marc: "Only the {n} selected cases", al_esc_marc_x: "The ones you selected in the list.",
     al_esc_prim: "The first ones in the filtered list", al_esc_prim_x: "In the current list order ({n} cases on screen).", al_esc_prox: "The next ones in the filtered list not yet sent to PJe",
     al_esc_prox_x: "Skips the ones already asked (the \u201ctry later\u201d ones come back). The next request continues where this one stopped.", al_n_rot: "How many:",
     al_dados_rot: "Which data:", al_d_valor: "Claim value", al_d_data: "Filing date", al_d_contato: "Company contacts (address, e-mail, phone, website)", al_d_socio: "Partner or director mentioned in the case (never a personal tax ID)", al_d_uf: "State",
-    al_resumo: "In the request: {q} cases, in {l} batch(es) of up to 25, only with what each one is missing. Estimated time in the tool: about {m} min.", al_fora: "({n} more in the list are also missing something and stay for the next request.)",
+    al_resumo: "In the request: {q} cases, in {l} batch(es) of up to 25, only with what each one is missing. Estimated time in the tool: about {m} min.", al_fora: "({n} more in the list are also missing something and stay for the next request.)", al_cortados: "You selected {m}; only the first {n} are considered.", al_cortados_lista: "The list has {m}; only the first {n} are considered.",
     al_nada: "No case with missing data in this choice.", al_limite_x: "Limit per request: {n} cases (Settings → Logged-in area), in batches of 25.",
     al_limite_ajuda: "Each request is one PJe session: the token login expires quickly. That is why the limit is per request, not per day. Cases where the lawyer does not act may be blocked by the court; the request tells the tool to skip them.",
     al_continuar: "Create the request", al_p2_x: "Request ready and copied: {q} cases in {l} batch(es). Estimated time: about {m} min.", al_ferr_rot: "Which tool will you paste it into?", al_f_outra: "Another tool",
@@ -4465,7 +4478,7 @@ window.LEXSUITE_RADAR = null;
       if (F.valorSel === "sem" && valorDe(i).v != null) return false;
       if (F.valorSel && F.valorSel !== "sem" && !(valorDe(i).v >= Number(F.valorSel))) return false;
       if (F.idade) { var nv_ = i.novo, di_ = diasDesde(i.ajuizado || diaDe(i)); if (F.idade === "novo" ? nv_ !== true : F.idade === "antigo" ? nv_ !== false : !(di_ <= Number(F.idade))) return false; }  // 0.7.51 (dono)
-      if (F.andamento) { var an_ = (i.cnj && i.cnj.andamento) || ""; if (F.andamento === "sem" ? an_ !== "" : F.andamento === "fim" ? !(an_ === "transito" || an_ === "arquivado") : F.andamento === "sentenca" ? !(an_ === "sentenca" || an_ === "transito" || an_ === "arquivado") : an_ !== F.andamento && !(F.andamento === "acordo" && ((i.cnj && i.cnj.marcos) || []).some(function (m) { return m[1] === 466; }))) return false; }
+      if (F.andamento) { var an_ = (i.cnj && i.cnj.andamento) || ""; if (F.andamento === "sem" ? an_ !== "" : F.andamento === "fim" ? !(an_ === "transito" || an_ === "arquivado") : F.andamento === "sentenca" ? !(an_ === "sentenca" || an_ === "transito" || an_ === "arquivado") : an_ !== F.andamento && !(F.andamento === "acordo" && teveAcordo(i))) return false; }
       if (F.contato === "com" && !(i.contato && i.contato.tem)) return false;
       if (F.contato === "sem" && (i.contato && i.contato.tem)) return false;
       if (F.gig && i.gigante && i.esconder_gig !== false) return false;
@@ -4771,6 +4784,44 @@ window.LEXSUITE_RADAR = null;
     dl.appendChild(dd);
     return dd;
   }
+  /* 0.7.60 (Lista leve): a Lista chega só com o que ela mostra (`ficha: false`); o resto do processo vem quando a pessoa abre o cartão.
+     O que a Lista já tem continua valendo (situação, valor e contato mudados aqui); a ficha só acrescenta o que falta. */
+  var fichasVistas = {}, fichasPedidas = {};
+  function teveAcordo(i) { return i.ficha === undefined ? ((i.cnj && i.cnj.marcos) || []).some(function (m) { return m[1] === 466; }) : !!(i.cnj && i.cnj.acordo); }
+  function juntarFicha(i, f) {
+    i.empresa = i.empresa || {}; i.cnj = i.cnj || {};
+    var b = i._linha || (i._linha = { i: Object.assign({}, i), e: Object.assign({}, i.empresa), c: Object.assign({}, i.cnj) });
+    [[i, f, b.i], [i.empresa, f.empresa || {}, b.e], [i.cnj, f.cnj || {}, b.c]].forEach(function (x) { Object.keys(x[1]).forEach(function (k) { if (!(k in x[2])) x[0][k] = x[1][k]; }); });
+    i.ficha = true; return i;
+  }
+  function pedirFicha(id) {
+    return fichasPedidas[id] || (fichasPedidas[id] = fetch("/ficha?processo=" + encodeURIComponent(id), { headers: cabecalhosApp() }).then(function (r) { return r.json(); })
+      .then(function (r) { delete fichasPedidas[id]; if (!r.ok && r.motivo !== "apagado") throw new Error("ficha"); return r; }, function (e) { delete fichasPedidas[id]; throw e; }));
+  }
+  function trazerFicha(i, alvo, preencher) {  // depois de recarregar a Lista, um cartão aberto mostra a ficha que já tinha enquanto a nova chega
+    var velha = fichasVistas[i.id];
+    if (velha) { juntarFicha(i, velha); i.ficha = false; preencher(); }  // continua "por buscar": um redesenho no meio não pode dar a antiga por atual
+    else { alvo.textContent = ""; var es_ = el("div", "ficha-estado"); es_.setAttribute("role", "status"); es_.appendChild(el("span", "roda-mini")); es_.appendChild(document.createTextNode(" " + t("ficha_vindo"))); alvo.appendChild(es_); }
+    var avisar_ = function (txt, limpar) {
+      if (limpar) alvo.textContent = ""; else { var ja_ = alvo.querySelector(".ficha-estado"); if (ja_) ja_.remove(); }
+      var er_ = el("div", "ficha-estado erro"), b_ = el("button", "btn-txt", t("fs_tentar")); er_.setAttribute("role", "status"); b_.type = "button";
+      b_.addEventListener("click", function () { trazerFicha(i, alvo, preencher); }); er_.appendChild(el("span", null, txt)); er_.appendChild(b_); alvo.insertBefore(er_, alvo.firstChild);
+    };
+    pedirFicha(i.id).then(function (r) {
+      if (!r.ok) { delete fichasVistas[i.id]; if (acharItem(i.id)) { tirarDaMemoria(i.id); avisoRapidoApp(t("ficha_apagada"), "ok"); cabecalho(); desenhar(); } return; }
+      var mudou = !velha || JSON.stringify(velha) !== JSON.stringify(r.item), foco = document.activeElement;
+      var vistas_ = Object.keys(fichasVistas); if (vistas_.length > 300) delete fichasVistas[vistas_[0]];
+      fichasVistas[i.id] = r.item; juntarFicha(i, r.item);
+      if (mudou && alvo.isConnected && !(foco && /^(INPUT|SELECT)$/.test(foco.tagName) && alvo.contains(foco))) preencher();  // não apaga o que a pessoa está digitando
+    }).catch(function () {
+      if (alvo.isConnected) avisar_(t(velha ? "ficha_velha" : "ficha_falha"), !velha);
+    });
+  }
+  function tirarDaMemoria(id) {
+    var fica = function (x) { return x.id !== id; };
+    [D, DA].concat(Object.keys(cacheDados).map(function (k) { return cacheDados[k] && cacheDados[k].d; }), Object.keys(cacheEmp).map(function (k) { return cacheEmp[k]; })).forEach(function (d) { if (d && d.itens) d.itens = d.itens.filter(fica); });
+    delete selecionados[id]; delete aberto[id]; memoF = null; cacheValor = null;
+  }
   function linha(i) {
     var e = i.empresa || {}, temCnpj = !!e.cnpj, box = el("article", "item" + (selecionados[i.id] ? " marcado" : "")), corpo = el("div", "corpo"), cab = el("button", "cab"); cab.type = "button"; cab.setAttribute("aria-expanded", String(!!aberto[i.id]));
     cab.appendChild(el("span", "nome", nomeDe(i)));
@@ -4811,7 +4862,8 @@ window.LEXSUITE_RADAR = null;
     corpo.appendChild(cab); corpo.appendChild(faixaCartao(i));
     var ficha = el("div", "ficha"); ficha.hidden = !aberto[i.id];
     // 0.7.51 (dono, item 4: "expandir está lento"): a ficha só é montada quando o cartão abre (antes, era montada em todo cartão fechado)
-    var fichaFeita = false, montarFicha = function () { if (fichaFeita) return; fichaFeita = true;
+    var fichaFeita = false, montarFicha = function () { if (fichaFeita) return; fichaFeita = true; if (i.ficha === false && MODO === "app") trazerFicha(i, ficha, preencherFicha); else preencherFicha(); };
+    var preencherFicha = function () { ficha.textContent = ""; e = i.empresa || {};
     ficha.appendChild(blocoJornada(i));  // 0.7.51 (dono): jornada do processo e de onde vem cada dado
     if (!temCnpj) ficha.appendChild(el("div", "aviso", i.cnpj_a_conferir ? t("cnpj_conferir", { c: cnpjFmt(i.cnpj_a_conferir) }) : t("sem_cnpj")));
     if (temCnpj && e.situacao === "fonte_sem_suporte") ficha.appendChild(el("div", "aviso", t("cnpj_novo")));
@@ -4955,8 +5007,15 @@ window.LEXSUITE_RADAR = null;
   function mudarSituacao(ids, sit, motivo, silencioso) {
     return post("/situacao", { processos: ids, situacao: sit, motivo: motivo || "" }).then(function (r) {
       if (!r.ok) { mostrarAviso(r.motivo || t("falha")); return r; }
-      aplicarLocal(r.antes || {}, sit); if (sit === "arquivado") ids.forEach(function (id) { delete selecionados[id]; });
-      if (!silencioso) { ultimoDesfazer = r.antes; mostrarDesfazer(t(r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), s: t("st_" + sit) })); }
+      aplicarLocal(r.antes || {}, sit); if (sit === "arquivado") ids.forEach(function (id) { if (!r.parou || id in r.antes) delete selecionados[id]; });
+      // 0.7.60: parou no meio (outro programa gravando): diz quantos de quantos, e o Desfazer cobre os que mudaram
+      // e, ao repetir para os que faltam, o Desfazer volta também os que já tinham mudado (o "antes" do primeiro vale)
+      if (!silencioso || r.parou) {
+        // só junta se for o mesmo pedido de novo (com a mesma seleção ou só o que faltou), não outro processo mudado depois
+        var p_ = mudouParte && mudouParte.sit === sit ? mudouParte : null, faltam_ = {};
+        var repete_ = p_ && ids.every(function (id) { return id in p_.antes || p_.faltam[id]; }) && ids.some(function (id) { return p_.faltam[id]; });
+        ultimoDesfazer = repete_ ? Object.assign({}, r.antes, p_.antes) : r.antes; (repete_ ? Object.keys(p_.faltam) : ids).forEach(function (id) { if (!(id in r.antes)) faltam_[id] = true; });
+        mudouParte = r.parou ? { sit: sit, antes: ultimoDesfazer, faltam: faltam_ } : null; mostrarDesfazer(t(r.parou ? "feito_parte" : r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), m: num(r.pedidos), s: t("st_" + sit) }), null, r.parou); }
       cabecalho(); desenhar(); return r;
     }).catch(function () { mostrarAviso(t("falha")); });
   }
@@ -5005,16 +5064,22 @@ window.LEXSUITE_RADAR = null;
   })();
   function mostrarAviso(txt) { var n = el("span", "erro", noIdioma(txt)); $("estado").insertBefore(n, $("estado").firstChild); setTimeout(function () { if (n.parentNode) n.remove(); }, 9000); }
   var avisoDesfazer = null;
-  function mostrarDesfazer(txt, deNovo) {
+  var mudouParte = null;
+  function mostrarDesfazer(txt, deNovo, fica) {  // `fica` (0.7.60): parou no meio; o aviso não some sozinho
     if (avisoDesfazer) avisoDesfazer.remove();
     var a = el("div", "aviso-desfazer"); a.setAttribute("role", "status"); a.appendChild(el("span", null, txt));
     var b = el("button", null, t("desfazer")); b.type = "button"; a.appendChild(b); document.body.appendChild(a); avisoDesfazer = a; posDesfazer();
     var antes = deNovo || ultimoDesfazer;
-    b.addEventListener("click", function () { a.remove(); post("/desfazer", { antes: antes }).then(function (r) {
-      if (!r.ok) { if (avisoDesfazer === a) { mostrarDesfazer(txt, antes); } avisoRapidoApp(noIdioma(r.motivo || t("falha")), "erro"); return; }  // 0.7.56 (Operação, B3): não gravou: nada muda e dá para tentar de novo
-      aplicarLocal(antes, null); cabecalho(); desenhar();
+    if (fica) { var fx_ = el("button", "fecha", "✕"); fx_.type = "button"; fx_.title = t("fechar"); fx_.setAttribute("aria-label", t("fechar")); fx_.addEventListener("click", function () { mudouParte = null; a.remove(); }); a.appendChild(fx_); }
+    b.addEventListener("click", function () { mudouParte = null; a.remove(); post("/desfazer", { antes: antes }).then(function (r) {
+      if (!r.ok) { if (avisoDesfazer === a) { mostrarDesfazer(txt, antes, fica); } avisoRapidoApp(noIdioma(r.motivo || t("falha")), "erro"); return; }  // 0.7.56 (Operação, B3): não gravou: nada muda e dá para tentar de novo
+      if (r.parou) {  // 0.7.60: voltaram só alguns: na tela também, e o Desfazer continua para os outros
+        var voltaram = {}; Object.keys(antes).forEach(function (k) { if (!(k in r.restam)) voltaram[k] = antes[k]; });
+        aplicarLocal(voltaram, null); ultimoDesfazer = r.restam; mostrarDesfazer(t("desfeito_parte", { n: num(r.quantos), m: num(r.pedidos) }), r.restam, true);
+      } else aplicarLocal(antes, null);
+      cabecalho(); desenhar();
     }).catch(function () { avisoRapidoApp(t("falha"), "erro"); }); });
-    setTimeout(function () { if (a.parentNode) a.remove(); }, 12000);
+    if (!fica) setTimeout(function () { if (a.parentNode) a.remove(); }, 12000);
   }
   function posDesfazer() {  // 0.7.50 (dono): o aviso fica acima da barra "Com os selecionados", sem cobri-la
     if (!avisoDesfazer || !avisoDesfazer.parentNode) return; var l_ = $("lote"), r_ = l_ && !l_.hidden ? l_.getBoundingClientRect() : null;
@@ -5117,6 +5182,7 @@ window.LEXSUITE_RADAR = null;
       clearTimeout(tm_); resumo.textContent = t("carregando"); resumo.classList.add("al-carregando");
       tm_ = setTimeout(function () { post("/area-logada/simular", corpo()).then(function (r) {
         ultimo_ = r; resumo.textContent = ""; resumo.classList.remove("al-carregando");
+        if (r.cortados) resumo.appendChild(alCortados(r));
         if (!r.quantos) { resumo.appendChild(el("span", "erro", t("al_nada"))); return; }
         resumo.appendChild(document.createTextNode(t("al_resumo", { q: num(r.quantos), l: num(r.lotes), m: num(r.minutos) })));
         if (r.fora_do_limite) resumo.appendChild(el("small", null, " " + t("al_fora", { n: num(r.fora_do_limite) })));
@@ -5158,9 +5224,11 @@ window.LEXSUITE_RADAR = null;
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/markdown;charset=utf-8" })); a.download = nome;
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
+  function alCortados(r) { return el("p", "al-cortados", t(AL.escopo === "marcados" ? "al_cortados" : "al_cortados_lista", { m: num(r.pedidos), n: num(r.na_conta) })); }  // 0.7.60: nenhum teto corta calado
   function alPasso2(r, sem_copiar) {
     var c = el("div", "al-janela"); c.appendChild(el("h3", null, t("al_titulo"))); c.appendChild(alPassos(2));
     c.appendChild(el("p", null, t("al_p2_x", { q: num(r.quantos), l: num(r.lotes), m: num(r.minutos) })));
+    if (r.cortados) c.appendChild(alCortados(r));
     var g = el("div", "al-opcoes al-ferr");
     [["claude", "Claude in Chrome"], ["codex", "Codex (OpenAI)"], ["outra", t("al_f_outra")]].forEach(function (o) {
       var l = el("label", "al-opcao" + (AL.ferramenta === o[0] ? " on" : "")), rd = el("input"); rd.type = "radio"; rd.name = "al-fer"; rd.checked = AL.ferramenta === o[0];
@@ -5731,8 +5799,15 @@ window.LEXSUITE_RADAR = null;
     var esp = (DA && DA.espaco) || (D && D.espaco) || {}, si_ = el("span");
     var dizer_ = function (e) { si_.textContent = t("arq_info", { n: e.acoes == null ? "…" : num(e.acoes), d: e.acoes == null ? "…" : dataCurta(e.desde || ""), mb: (Math.round((e.bytes || 0) / 104857.6) / 10).toLocaleString(loc()) }); };
     dizer_(esp.acoes == null && ultimaConta ? ultimaConta : esp); a.appendChild(si_); if (esp.acoes == null) contarGuardados(function (c) { dizer_(c.espaco); });
-    if (DA && DA.arquivo_busca) a.appendChild(el("span", "nota", " " + t("arq_busca", { n: num(DA.arquivo_total || 0), q: DA.arquivo_busca })));
-    else if (DA && DA.arquivo_total > (DA.itens || []).length) a.appendChild(el("span", "nota", " " + t("arq_parcial", { m: num((DA.itens || []).length), n: num(DA.arquivo_total) })));
+    var tem_ = DA ? (DA.itens || []).length : 0;  // 0.7.60: blocos por ordem de chegada; o cursor diz se há mais
+    var cortou_ = !!DA && !DA.formato && DA.arquivo_total > tem_;  // sem blocos (a busca ainda sendo preparada): vêm até 5 mil, e a tela diz
+    if (DA && DA.arquivo_busca) a.appendChild(el("span", "nota", " " + t("arq_busca", { n: num(DA.arquivo_total || 0), q: DA.arquivo_busca }) + (DA.cursor ? " " + t("arq_so_recentes", { m: num(tem_) }) : cortou_ ? " " + t("arq_so_alguns", { m: num(tem_) }) : "")));
+    else if (DA && (DA.formato ? DA.cursor : cortou_)) a.appendChild(el("span", "nota", " " + (DA.formato && DA.arquivo_total == null ? t("arq_so_recentes", { m: num(tem_) }) + " " + t("arq_filtros") : t(DA.formato ? "arq_parcial" : "arq_parte", { m: num(tem_), n: num(DA.arquivo_total) }))));
+    if (cortou_ && DA.arquivo_preparando) a.appendChild(el("span", "nota", " " + t("arq_preparando")));
+    if (DA && DA.cursor) {
+      var bm_ = el("button", "chip", maisArquivo === DA ? t("carregando") : t(DA.arquivo_busca ? "arq_mais_busca" : "arq_mais")); bm_.type = "button"; bm_.id = "b-arq-mais"; bm_.disabled = maisArquivo === DA;
+      bm_.addEventListener("click", carregarMaisArquivo); a.appendChild(bm_);
+    }
     var meses = (APP && APP.config.guardar_meses) || 12, b = el("button", "chip", t("arq_limpar", { m: meses })); b.type = "button";
     b.addEventListener("click", function () {
       var c = el("div"); c.appendChild(el("h3", null, t("arq_limpar", { m: meses }))); c.appendChild(el("p", null, t("arq_limpar_x", { m: meses })));
@@ -5740,7 +5815,22 @@ window.LEXSUITE_RADAR = null;
     });
     a.appendChild(b); a.appendChild(ajuda(t("arq_ajuda")));
   }
-  var seqArq = 0;
+  var seqArq = 0, maisArquivo = null;  // maisArquivo: a página (DA) que espera o bloco seguinte
+  function carregarMaisArquivo() {  // 0.7.60: o bloco seguinte entra no fim do que já está na tela
+    if (!DA || maisArquivo === DA || !DA.cursor) return;
+    var alvo_ = maisArquivo = DA; desenharArquivoInfo();
+    fetch("/dados?visao=arquivo&dias=" + periodo + (DA.arquivo_busca ? "&q=" + encodeURIComponent(DA.arquivo_busca) : "") + "&cursor=" + encodeURIComponent(DA.cursor), { headers: cabecalhosApp() }).then(respostaDados).then(function (d) {
+      if (maisArquivo === alvo_) maisArquivo = null;
+      if (DA !== alvo_) return;  // buscou outra coisa ou recarregou no meio
+      var ja_ = {}; DA.itens.forEach(function (i) { ja_[i.id] = true; });
+      DA = Object.assign({}, DA, { itens: DA.itens.concat(d.itens.filter(function (i) { return !ja_[i.id]; })), cursor: d.cursor });
+      cabecalho(); desenhar();
+    }).catch(function (e) {
+      if (maisArquivo === alvo_) maisArquivo = null;
+      if (DA !== alvo_) return;
+      desenharArquivoInfo(); avisoRapidoApp(e && e.motivo ? noIdioma(e.motivo) : t("falha"), "erro");
+    });
+  }
   function carregarArquivo(q) {  // 0.7.16: as 5 mil mais recentes; a busca vai ao programa (procura em tudo)
     var url = "/dados?visao=arquivo&dias=" + periodo + (q ? "&q=" + encodeURIComponent(q) : "");
     var meu_ = ++seqArq;  // 0.7.56 (revisão): só a busca mais nova vale
@@ -6500,7 +6590,7 @@ window.LEXSUITE_RADAR = null;
         var ac = el("div", "ge-acoes");
         if (semCnpj_) {
           var pv = cacheProv[g.k];
-          if (pv === undefined) { cacheProv[g.k] = null; fetch("/empresas/cnpj-provavel", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ nome: nomeDe(g.rep) }) }).then(function (r_) { return r_.json(); }).then(function (r) {  /* só leitura: não apaga a memória */ cacheProv[g.k] = (r && r.sugestao) || {}; if (agrupar === "empresa") desenhar(); }).catch(function () { cacheProv[g.k] = {}; }); }
+          if (pv === undefined) { cacheProv[g.k] = null; fetch("/empresas/cnpj-provavel", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ nome: nomeDe(g.rep) }) }).then(function (r_) { return r_.json(); }).then(function (r) {  /* só leitura: não apaga a memória */ cacheProv[g.k] = (r && r.sugestao) || {}; if (cacheProv[g.k].cnpj && agrupar === "empresa") desenhar();  /* 0.7.60: sem sugestão, nada muda (antes redesenhava e pedia as empresas de novo, uma vez por empresa) */ }).catch(function () { cacheProv[g.k] = {}; }); }
           else if (pv && pv.cnpj) { var bp = el("button", "lk", t("cp_link", { c: cnpjFmt(pv.cnpj), n: num(pv.com_cnpj) })); bp.type = "button"; bp.addEventListener("click", function () { usarCnpjProvavel(g, pv); }); ac.appendChild(bp); }
         }
         var temC_ = todos.some(function (i) { return i.contato && i.contato.tem; }), semC2_ = todos.some(function (i) { return !(i.contato && i.contato.tem); });
@@ -6526,7 +6616,11 @@ window.LEXSUITE_RADAR = null;
     desenharLote();
     if (falta.length && MODO === "app") {
       var al_ = alcance, gc_ = geracaoCache;
-      fetch("/empresas/processos", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ alcance: al_, empresas: falta.map(function (g) { return { chave: g.k, cnpj: (g.rep.empresa || {}).cnpj || g.rep.cnpj_inferido || "", nome: nomeDe(g.rep) }; }) }) }).then(function (r_) { return r_.json(); }).then(function (r) {  // fetch direto: buscar os anteriores não apaga a memória dos períodos
+      // 0.7.60: em blocos de 40 (o que cada pedido aceita); antes, da 41ª empresa em diante os anteriores não vinham
+      var blocos_ = [], junto_ = { empresas: {} }; for (var ib_ = 0; ib_ < falta.length; ib_ += 40) blocos_.push(falta.slice(ib_, ib_ + 40));
+      blocos_.reduce(function (antes_, bl_) { return antes_.then(function () {
+        return fetch("/empresas/processos", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ alcance: al_, empresas: bl_.map(function (g) { return { chave: g.k, cnpj: (g.rep.empresa || {}).cnpj || g.rep.cnpj_inferido || "", nome: nomeDe(g.rep) }; }) }) }).then(function (r_) { return r_.json(); }).then(function (r) { Object.assign(junto_.empresas, (r && r.empresas) || {}); });
+      }); }, Promise.resolve()).then(function () { return junto_; }).then(function (r) {  // fetch direto: buscar os anteriores não apaga a memória dos períodos
         if (gc_ !== geracaoCache) { if (agrupar === "empresa" && visao !== "painel") desenhar(); return; }  // revisão da Operação: houve gravação no meio (situação velha): não guarda; o desenho novo pede de novo
         Object.keys((r && r.empresas) || {}).forEach(function (k) { cacheEmp[k + "|" + al_] = r.empresas[k]; });
         falta.forEach(function (g) { if (!cacheEmp[g.k + "|" + al_]) cacheEmp[g.k + "|" + al_] = { total: g.itens.length, itens: [] }; });
@@ -6591,15 +6685,43 @@ window.LEXSUITE_RADAR = null;
     var sl_ = $("alcance"); sl_.textContent = ""; ["hibrido", "30d", "6m", "12m", "10", "50", "todos"].forEach(function (k) { var op = el("option", null, t("alc_" + k)); op.value = k; sl_.appendChild(op); }); sl_.value = alcance; sl_.hidden = agrupar !== "empresa";
     $("ordem").disabled = $("ordem2").disabled = agrupar === "empresa"; $("ordem").title = $("ordem2").title = agrupar === "empresa" ? t("agr_desliga") : "";
     var oa_ = $("ordem-ajuda"); oa_.textContent = ""; oa_.appendChild(ajuda(function () { return emBlocos(t("ord_ajuda")); }));
-    $("exportar").textContent = t("exportar"); $("exportar").title = t("csv_dica");
+    if (!exportando) $("exportar").textContent = t("exportar"); $("exportar").title = t("csv_dica");
     $("rodape1").textContent = t("rodape1", { q: D.gerado_em ? dataHora(D.gerado_em) : "—" }); $("rodape2").textContent = t("rodape2", { v: D.versao || "?", m: marcaNome() });
     $("rodape3").hidden = true;
     $("b-pt").setAttribute("aria-pressed", String(lang === "pt")); $("b-en").setAttribute("aria-pressed", String(lang === "en"));
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en"; document.title = marcaNome() + " · LexSuiteONE";
   }
+  var exportando = false;
   function exportar() {
+    if (exportando) return;
+    var itens = visiveis(), bt = $("exportar"), faltam = itens.filter(function (i) { return i.ficha === false; }), prontas = {}, n = 0;
+    if (!faltam.length || MODO !== "app") { baixarLista(itens.map(linhaCsv)); return; }
+    // 0.7.60: as fichas vêm em blocos de 2.000; de cada uma fica só a linha do arquivo, e o arquivo só sai inteiro
+    var fim = function () { exportando = false; bt.disabled = false; bt.textContent = t("exportar"); }, andar = function () { bt.textContent = t("exportar_n", { n: Math.floor(100 * n / faltam.length) }); };
+    exportando = true; bt.disabled = true; andar();
+    var bloco = function () {
+      var parte = faltam.slice(n, n + 2000); if (!parte.length) return null;
+      return fetch("/fichas", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ processos: parte.map(function (i) { return i.id; }) }) }).then(function (r) { return r.json(); }).then(function (r) {
+        if (!r.ok) throw new Error("fichas");
+        var veio = {}; r.itens.forEach(function (f) { veio[f.id] = f; });
+        parte.forEach(function (i) { prontas[i.id] = veio[i.id] ? linhaCsv(juntarFicha(Object.assign({}, i, { _linha: null, empresa: Object.assign({}, i.empresa), cnj: Object.assign({}, i.cnj) }), veio[i.id])) : null; });
+        n += parte.length; andar(); return bloco();
+      });
+    };
+    bloco().then(function () {
+      var fora = 0, linhas = [];
+      itens.forEach(function (i) {
+        var l = i.id in prontas ? prontas[i.id] : linhaCsv(i); if (!l) { fora++; return; }
+        var v = valorDe(i); l[21] = v.v == null ? "" : v.v; l[22] = v.fonte; l[23] = t("st_" + statusDe(i)); linhas.push(l);  // mudados pela pessoa enquanto as fichas chegavam
+      });
+      baixarLista(linhas); fim(); if (fora) mostrarAviso(t(fora === 1 ? "exportar_fora1" : "exportar_fora", { n: num(fora) }));
+    }).catch(function () { fim(); mostrarAviso(t("exportar_falha")); });
+  }
+  function linhaCsv(i) {
+    var e = i.empresa || {}, v = valorDe(i); return [i.tribunal, i.vara, i.processo, i.classe, i.rito, i.diario_em || i.distribuida_em, (i.ajuizado && i.ajuizado_fonte !== "aproximada" ? i.ajuizado : i.ajuizada_em), e.razao_social || (i.empresas || [])[0], (i.empresas || []).slice(1).join(" | "), cnpjFmt(e.cnpj), cnaeFmt(e.cnae), e.atividade, e.porte_legivel || e.porte, e.capital_social, e.simples == null ? "" : (e.simples ? "sim" : "não"), e.municipio, e.uf, [e.telefone, e.telefone2].filter(Boolean).join(" | "), e.email, (e.socios || []).map(function (s) { return s.nome; }).join(" | "), i.gigante ? "sim" : "", v.v == null ? "" : v.v, v.fonte, t("st_" + statusDe(i)), i.excluida || ""];
+  }
+  function baixarLista(linhas) {
     var cab = ["Tribunal", "Vara", "Processo", "Classe", "Rito", "No Diário de", "Ajuizado em", "Empresa", "Outras empresas", "CNPJ", "CNAE", "Atividade", "Porte", "Capital social", "Simples", "Cidade", "UF", "Telefone", "E-mail", "Sócios", "Jurídico próprio provável", "Valor da causa", "Origem do valor", "Status", "Excluída (motivo)"];
-    var linhas = visiveis().map(function (i) { var e = i.empresa || {}, v = valorDe(i); return [i.tribunal, i.vara, i.processo, i.classe, i.rito, i.diario_em || i.distribuida_em, (i.ajuizado && i.ajuizado_fonte !== "aproximada" ? i.ajuizado : i.ajuizada_em), e.razao_social || (i.empresas || [])[0], (i.empresas || []).slice(1).join(" | "), cnpjFmt(e.cnpj), cnaeFmt(e.cnae), e.atividade, e.porte_legivel || e.porte, e.capital_social, e.simples == null ? "" : (e.simples ? "sim" : "não"), e.municipio, e.uf, [e.telefone, e.telefone2].filter(Boolean).join(" | "), e.email, (e.socios || []).map(function (s) { return s.nome; }).join(" | "), i.gigante ? "sim" : "", v.v == null ? "" : v.v, v.fonte, t("st_" + statusDe(i)), i.excluida || ""]; });
     var csv = "﻿" + [cab].concat(linhas).map(function (l) { return l.map(function (c) { c = c == null ? "" : String(c); if (/^[=+\-@\t\r]/.test(c)) c = "'" + c; return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";"); }).join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "radar-" + (D.dia || "dia") + ".csv"; document.body.appendChild(a); a.click(); a.remove();
   }
@@ -6766,8 +6888,8 @@ window.LEXSUITE_RADAR = null;
   var buscaTimer = null;
   var buscaArqTimer = null;
   $("f-busca").addEventListener("input", function (e) {
-    if (visao === "arquivo" && DA && (DA.arquivo_total > (DA.itens || []).length || DA.arquivo_busca)) {
-      var q = e.target.value.trim(); clearTimeout(buscaArqTimer); buscaArqTimer = setTimeout(function () { carregarArquivo(q.length >= 3 ? q : ""); }, 600);
+    if (visao === "arquivo" && DA && (DA.cursor || DA.arquivo_total > (DA.itens || []).length || DA.arquivo_busca)) {  // 24/Dez: 2 letras, como na Lista
+      var q = e.target.value.trim(); clearTimeout(buscaArqTimer); buscaArqTimer = setTimeout(function () { carregarArquivo(q.length >= 2 ? q : ""); }, 600);
     }
   });
   // 0.7.43 (dono): digitar não trava: a busca espera uma pausa na digitação e começa com 2 letras (apagar tudo vale na hora)
@@ -6996,7 +7118,7 @@ window.LEXSUITE_RADAR = null;
             frase: { pt: "Cada cartão é um processo novo contra uma empresa.", en: "Each card is a new case against a company." },
             topicos: [
               { t: { pt: "Cartão e ficha", en: "Card and profile" }, itens: [
-                { pt: "Clique no cartão para abrir a ficha da empresa e do processo.", en: "Click the card to open the company and case profile." },
+                { pt: "Clique no cartão para abrir a ficha da empresa e do processo; ela é carregada nessa hora.", en: "Click the card to open the company and case profile; it is loaded at that moment." },
                 { pt: "O ícone de copiar fica ao lado do número, CNPJ, telefone e e-mail.", en: "The copy icon sits next to the number, tax ID, phone and e-mail." },
                 { pt: "Mude a situação e complete valor e contato.", en: "Change the status and fill in value and contact." },
                 { pt: "“Visto por” e “Marcado por” mostram quem do escritório viu ou marcou, em qualquer computador.", en: "“Seen by” and “Marked by” show who at the firm saw or marked it, on any computer." }] },
@@ -7018,6 +7140,11 @@ window.LEXSUITE_RADAR = null;
           arquivo: { titulo: { pt: "Arquivo", en: "Archive" },
             frase: { pt: "Tudo o que já passou pela Lista, com busca e filtros. O que foi trabalhado fica guardado neste computador.",
                      en: "Everything that has been through the List, with search and filters. Worked items stay saved on this computer." },
+            topicos: [
+              { t: { pt: "Com muitos processos", en: "With many cases" }, itens: [
+                { pt: "A tela abre com os 5 mil mais recentes; “Mostrar mais 5 mil” traz os anteriores.", en: "The screen opens with the 5 thousand most recent; “Show 5 thousand more” brings the earlier ones." },
+                { pt: "A busca procura em tudo o que está guardado; os filtros valem para os que estão na tela.", en: "The search covers everything kept; the filters apply to what is on the screen." },
+                { pt: "Logo depois de atualizar, até a primeira leitura terminar, a busca mostra até 5 mil processos, sem “Mostrar mais”.", en: "Right after an update, until the first reading finishes, the search shows up to 5 thousand cases, without “Show more”." }] }],
             atalhos: [{ rotulo: { pt: "Procurar no Arquivo", en: "Search the Archive" }, acao: "#f-busca", principal: true }] },
           historico: { titulo: { pt: "Histórico de leituras", en: "Reading history" },
             frase: { pt: "Cada leitura do Diário, por tribunal: quando foi e o resultado.", en: "Each Court Journal reading, per court: when it ran and the result." },
@@ -7122,6 +7249,7 @@ window.LEXSUITE_RADAR = null;
           { termo: { pt: "Versões e números do CNJ", en: "Versions and CNJ figures" }, sinonimos: ["versão do banco", "sqlite", "python", "fila do cnj", "suporte", "versions", "support"], destino: function () { abrirConfig(true, "c-s-sobre"); }, icone: "›", descricao: { pt: "Configurações → Sobre este computador", en: "Settings → About this computer" } },
           { termo: { pt: "Sobre este computador", en: "About this computer" }, sinonimos: ["sobre", "registro", "ver registro", "about this computer", "log"], destino: function () { abrirConfig(true, "c-s-sobre"); }, icone: "›", descricao: { pt: "Configurações → Sobre este computador", en: "Settings → About this computer" } },
           { termo: { pt: "Novidades da versão", en: "What\u2019s new" }, sinonimos: ["novidades", "versao", "mudou", "atualizacao", "new", "release notes"], destino: function () { mostrarNovidades(true); }, icone: "›", descricao: { pt: "O que mudou nesta versão", en: "What changed in this version" } },
+          { termo: { pt: "Arquivo: mostrar mais processos", en: "Archive: show more cases" }, sinonimos: ["arquivo", "mostrar mais", "processos antigos", "mais antigos", "5 mil", "archive", "show more", "older cases"], destino: function () { trocarVisao("arquivo"); setTimeout(irPara("#arquivo-info"), 300); }, icone: "›", descricao: { pt: "A tela abre com os 5 mil mais recentes; a busca procura em todos", en: "The screen opens with the 5 thousand most recent; the search covers all of them" } },
           { termo: { pt: "Jornada do processo", en: "Case journey" }, sinonimos: ["jornada", "marcos", "audiencia", "sentenca", "acordo", "ajuizamento", "ajuizado", "journey", "filing date"], destino: function () { trocarVisao("lista"); }, icone: "›", descricao: { pt: "Abra o cartão: a jornada fica no alto da ficha", en: "Open the card: the journey is at the top of the profile" } },
           { termo: { pt: "Processo antigo ou novo", en: "Old or new case" }, sinonimos: ["processo antigo", "processo novo", "idade do processo", "dias para ser novo", "30 dias", "old case", "case age"], destino: function () { abrirConfig(true, "c-regras-wrap"); }, icone: "›", descricao: { pt: "Novo = ajuizado há até N dias (Destaques e exclusões); filtro Idade do processo em Mais filtros", en: "New = filed up to N days ago (Highlights and exclusions); Case age filter under More filters" } },
           { termo: { pt: "Tentar de novo (CNJ ou Diário)", en: "Try again (CNJ or Court Journal)" }, sinonimos: ["tentar de novo", "cnj", "datajud", "fonte", "sem resposta", "try again"], destino: function () { trocarVisao("lista"); }, icone: "›", descricao: { pt: "Na ficha do processo, quando uma fonte não respondeu", en: "In the case profile, when a source did not answer" } },
@@ -7143,6 +7271,16 @@ window.LEXSUITE_RADAR = null;
     try { var ks_ = window.LEX_CHAVES_ANTES || []; return ks_.some(function (k_) { return k_.indexOf("lexsuite:") === 0 && k_.indexOf("lexsuite:novidades-") !== 0; }); } catch (e) { return false; }
   })();
   var NOVIDADES = {  // diretriz do dono (12/Nov): linguagem formal e curta, uma linha por mudança, sem detalhe de tela nem frase de efeito
+    "0.7.60": {  // Lista leve (protótipo e desenho aprovados em 24/Dez)
+      pt: ["Melhoria de desempenho da Lista com muitos processos: a ficha é carregada ao abrir o cartão.",
+        "Arquivo em blocos de 5 mil processos, dos mais recentes para os mais antigos, com busca em todos os guardados.",
+        "Correção da mudança de situação e do Desfazer com muitos processos marcados.",
+        "Correções e atualização do manual."],
+      en: ["Performance improvement of the List with many cases: the profile is loaded when the card is opened.",
+        "Archive in blocks of 5 thousand cases, from the most recent to the oldest, with search across every case kept.",
+        "Correction of the status change and Undo with many selected cases.",
+        "Corrections and an updated manual."]
+    },
     "0.7.59": {  // correções registradas em 24/Dez
       pt: ["Correção da leitura interrompida: os dias que faltaram entram na leitura seguinte, em qualquer período.",
         "Encerramento do programa pelo instalador antes da troca dos arquivos.",

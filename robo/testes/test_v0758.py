@@ -599,13 +599,17 @@ class Compactacao(ServidorTeste):
         for k in range(1, 1001):
             b.con.execute("INSERT INTO publicacoes (chave, processo) VALUES (?, ?)", (str(k), _lead(k)["processo"]))
         b.con.commit()
-        por_gravacao, abertas = [], [0]
+        por_gravacao, abertas, vistos = [], [0], set()
 
         def ver(sql):
             if sql.startswith("COMMIT"):
                 por_gravacao.append(abertas[0])
                 abertas[0] = 0
-            elif sql.startswith("DELETE FROM leads"):
+                vistos.clear()
+            if sql in vistos:  # 0.7.60: com gatilhos, o SQLite avisa o mesmo comando mais uma vez por gatilho e por processo
+                return
+            vistos.add(sql)
+            if sql.startswith("DELETE FROM leads"):
                 abertas[0] += sql.count("5.02.0001")
             elif sql.startswith("UPDATE leads SET dados"):
                 abertas[0] += 1
