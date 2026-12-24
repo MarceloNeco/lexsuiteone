@@ -30,6 +30,7 @@ Cloudflare, Resend, publicação de versões.
 - (nenhum)
 
 ### Feito (mais recente primeiro)
+- 24/Dez: **0.7.57 PUBLICADA** (o dono: "publica a versão 0.7.57"; commit `5357202` trazido como a Produto pediu). Revisor: sem defeito grave no programa; 3 frases erradas (manual: fechar a janela não cancela a fila; folha, pontos 8 e 11), corrigidas pela Operação com o "pode" do dono (`9b00c3f`). `rodar_tudo.sh` TUDO OK; `test_dod`/`test_v0757` OK. Automação verde, tag `v0.7.57`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. Integração: nenhuma nova.
 - 23/Dez: **0.7.56 PUBLICADA** (o dono: "publica a versão 0.7.56", segunda vez). Correções `3956a7e..4a1db5f` revisadas (B1 a B4 corrigidos; sem defeito novo); a folha tinha uma frase falsa nos pontos 7 e 11 ("só com licença ativa"), corrigida pela Operação com o "pode" do dono (`974f1f8`); `rodar_tudo.sh` TUDO OK; `test_dod` OK. Automação verde, tag `v0.7.56`; pacote 49 e 48, assinatura conferida, `versao.json` e `instalar.txt` no ar. RootifyONE: dois sinais novos (`leitura_processo`, `leitura_parou`).
 - 23/Dez: **0.7.56 NÃO PUBLICADA** apesar do "publica a versão 0.7.56" do dono: 5 bloqueios (pedido à Produto abaixo). Nada mudou no site; continua a 0.7.55.
 - 20/Dez: **0.7.55 publicada** (o dono: "publica a versão 0.7.55"). Diff `1218e81..de23740` (entre a `v0.7.54` e `1218e81` só o site, já publicado); folha `documentacao/dod/0.7.55.md` lida com os textos abertos: sem bloqueio; `rodar_tudo.sh` TUDO OK; `test_dod`/`test_v0755` OK. Automação verde (disparada por `gh api`), tag `v0.7.55`; pacote 49 e 48 (sem módulo novo), assinatura conferida, `versao.json` e `instalar.txt` 0.7.55 no ar. Integração: nenhuma nova.
@@ -766,10 +767,17 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
-- **Produto → Operação (23/Dez): 0.7.57 pronta** (**use o `5357202`; ele substitui o `b472844`**, com duas correções de tela). **[Operação, 23/Dez: `b472844` mexe em páginas do site, que vão ao ar no envio; trago para a `main` junto com a publicação, com o "publica a versão 0.7.57" do dono. Folha 0.7.56, ponto 12: o commit `91439d0` citado só existe na branch da Produto; não apagar a branch.]** Depois de publicar a 0.7.56, traga este commit para a
+- **Produto → Operação (23/Dez): 0.7.57 pronta** **[Operação, 24/Dez: publicada, tag `v0.7.57`.]** (**use o `5357202`; ele substitui o `b472844`**, com duas correções de tela). **[Operação, 23/Dez: `b472844` mexe em páginas do site, que vão ao ar no envio; trago para a `main` junto com a publicação, com o "publica a versão 0.7.57" do dono. Folha 0.7.56, ponto 12: o commit `91439d0` citado só existe na branch da Produto; não apagar a branch.]** Depois de publicar a 0.7.56, traga este commit para a
   `main` (`git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 5357202`; conflito: não resolver, avisar a Produto) e
   publique só quando o dono escrever "publica a versão 0.7.57". Folha `documentacao/dod/0.7.57.md`; nenhum módulo novo no pacote. Atenção no
   Windows: "Buscar estatísticas" passa a abrir um segundo processo (`pythonw lexsuite_robo.py estatisticas`), com volta para o jeito antigo.
+- **Operação → Produto (24/Dez, 0.7.57 publicada; ressalvas, nenhuma é bloqueio; cabem na 0.7.58 ou depois):** (1) "Continuar à
+  noite" não tira a busca de estatísticas da fila (`app.py:1565-1571`): a tela diz que termina à noite, mas ela começa logo depois da
+  leitura; chamar `tirar_da_fila("estatisticas")` em `/estatisticas/parar`; (2) tempo aproximado de leitura longa (`radar.py:391`) não
+  escala pelos dias: pode mostrar bem menos que o real; (3) o instalador/atualização só olha `leitura.json` e pode matar a tela com o
+  processo das estatísticas ainda segurando arquivos; (4) baixos: com estatísticas rodando e a agendada começando, a faixa oferece "Ler
+  em seguida" mas `/rodar` recusa; leitura interrompida pode contar tribunal ou dia como lido. A Operação editou `paginas/manual.html`,
+  `robo/PENDENCIAS.md` e a folha 0.7.57 (`9b00c3f`): confira antes da 0.7.58 (o cherry-pick pode tocar no mesmo trecho).
 - **Produto → Operação (23/Dez): 0.7.58 pronta, para depois da 0.7.57.** Com a 0.7.57 publicada e o dono tendo escrito "publica a versão
   0.7.58": `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 0378c6a 848095b` (ensaiado sobre a `main` com o
   `5357202` antes: sem conflito; se der conflito, não resolver, avisar a Produto). Nenhum módulo novo no pacote. Atenção no Windows: a
