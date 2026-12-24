@@ -35,7 +35,9 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
   Interromper; gravação que não prende a tela mesmo com 1,4 milhão de processos; totais que não encolhem depois da limpeza.
 - **0.7.59 publicada** (24/Dez, tag v0.7.59; testes do dono: seção 17): leitura que não termina não perde dia
   (até 10 dias úteis); o instalador pede para o programa parar antes de trocar os arquivos; correções menores.
-- **Depois:** 0.7.60 (Lista leve; protótipo aprovado pelo dono em 24/Dez; falta o desenho da Arquitetura, proposta em `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`),
+- **0.7.60 pronta, não publicada** (Lista leve; testes do dono: seção 18): Lista rápida com muitos processos, ficha ao abrir o cartão,
+  Arquivo em blocos de 5 mil com busca em todos, mudança de situação em todos os marcados. Sai quando o dono escrever "publica a versão 0.7.60" na Operação.
+- **Depois:**
   AssistONE 1.3.0 com "Perguntar ao assistente" desligado (pergunta 70, respondida).
 - **0.7.55 publicada** (20/Dez, tag v0.7.55): Painel com período vazio, Diário vazio ou incompleto relido, "Atualizado em". Testes: seção 13.
 - **0.7.54** (26/Nov; feedback do dono com a 0.7.53 no escritório; espera o "publica a versão 0.7.54"): Lista, Arquivo e limpeza da
@@ -75,7 +77,7 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 2e. Testar a 0.7.55 (seção 13, ~5 min).
 2f. Testar a 0.7.57, a 0.7.58 e a 0.7.59 juntas, no Windows do escritório, depois de "Atualizar agora" (seções 15 a 17, ~25 min; onde a seção 15
     diz "Etapa X de 5", a 0.7.58 mostra "Etapa X de 3").
-2g. Contar o resultado na conversa da Produto, antes da próxima versão (0.7.60).
+2g. Contar o resultado na conversa da Produto, quando puder; a 0.7.60 (seção 18) pode ser testada junto, depois de publicada.
 3. Quando quiser: teste de 5 min no PJe com advogado logado (`visita-kr-law/PROMPT-TESTE-GAP-PJE-2026-11-15.md`).
 4. Supabase (Central): TOTP, desligar signups, usuários da equipe; repositório `central-lexsuiteone`.
 5. RootifyONE: "aplicado" (recursos por licença) e os prompts pendentes de lá.
@@ -211,3 +213,11 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 2. "Ler o Diário agora": a leitura volta até esse dia, e a Lista recebe o que faltava.
 3. Com o programa aberto e nada rodando, rode o instalador: ele escreve "Fechando o programa, se estiver aberto", troca os arquivos e abre
    o programa de novo na versão nova. Se o antivírus reclamar, mande o print antes de clicar.
+
+## 18. Testes da 0.7.60 (depois de publicada; ~10 min)
+1. Abra o programa. Na primeira vez a Lista pode demorar um pouco mais; feche e abra de novo: deve abrir em poucos segundos.
+2. Clique num cartão: aparece "Carregando a ficha…" por um instante e a ficha inteira (endereço, sócios, contatos, histórico).
+3. Na aba Arquivo, com mais de 5 mil processos, o aviso diz "Mostrando os 5.000 mais recentes de N"; clique em "Mostrar mais 5 mil".
+4. Ainda no Arquivo, procure uma empresa antiga: ela deve aparecer mesmo sem estar na tela antes.
+5. "Baixar a lista (.csv)": o botão mostra o andamento e o arquivo abre no Excel como antes.
+6. Marque vários processos, mude a situação e clique em Desfazer: todos mudam e todos voltam.

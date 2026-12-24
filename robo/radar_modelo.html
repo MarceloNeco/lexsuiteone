@@ -7112,7 +7112,7 @@ window.LEXSUITE_RADAR = null;
             frase: { pt: "Cada cartão é um processo novo contra uma empresa.", en: "Each card is a new case against a company." },
             topicos: [
               { t: { pt: "Cartão e ficha", en: "Card and profile" }, itens: [
-                { pt: "Clique no cartão para abrir a ficha da empresa e do processo.", en: "Click the card to open the company and case profile." },
+                { pt: "Clique no cartão para abrir a ficha da empresa e do processo; ela é carregada nessa hora.", en: "Click the card to open the company and case profile; it is loaded at that moment." },
                 { pt: "O ícone de copiar fica ao lado do número, CNPJ, telefone e e-mail.", en: "The copy icon sits next to the number, tax ID, phone and e-mail." },
                 { pt: "Mude a situação e complete valor e contato.", en: "Change the status and fill in value and contact." },
                 { pt: "“Visto por” e “Marcado por” mostram quem do escritório viu ou marcou, em qualquer computador.", en: "“Seen by” and “Marked by” show who at the firm saw or marked it, on any computer." }] },
@@ -7134,6 +7134,10 @@ window.LEXSUITE_RADAR = null;
           arquivo: { titulo: { pt: "Arquivo", en: "Archive" },
             frase: { pt: "Tudo o que já passou pela Lista, com busca e filtros. O que foi trabalhado fica guardado neste computador.",
                      en: "Everything that has been through the List, with search and filters. Worked items stay saved on this computer." },
+            topicos: [
+              { t: { pt: "Com muitos processos", en: "With many cases" }, itens: [
+                { pt: "A tela abre com os 5 mil mais recentes; “Mostrar mais 5 mil” traz os anteriores.", en: "The screen opens with the 5 thousand most recent; “Show 5 thousand more” brings the earlier ones." },
+                { pt: "A busca procura em tudo o que está guardado; os filtros valem para os que estão na tela.", en: "The search covers everything kept; the filters apply to what is on the screen." }] }],
             atalhos: [{ rotulo: { pt: "Procurar no Arquivo", en: "Search the Archive" }, acao: "#f-busca", principal: true }] },
           historico: { titulo: { pt: "Histórico de leituras", en: "Reading history" },
             frase: { pt: "Cada leitura do Diário, por tribunal: quando foi e o resultado.", en: "Each Court Journal reading, per court: when it ran and the result." },
@@ -7238,6 +7242,7 @@ window.LEXSUITE_RADAR = null;
           { termo: { pt: "Versões e números do CNJ", en: "Versions and CNJ figures" }, sinonimos: ["versão do banco", "sqlite", "python", "fila do cnj", "suporte", "versions", "support"], destino: function () { abrirConfig(true, "c-s-sobre"); }, icone: "›", descricao: { pt: "Configurações → Sobre este computador", en: "Settings → About this computer" } },
           { termo: { pt: "Sobre este computador", en: "About this computer" }, sinonimos: ["sobre", "registro", "ver registro", "about this computer", "log"], destino: function () { abrirConfig(true, "c-s-sobre"); }, icone: "›", descricao: { pt: "Configurações → Sobre este computador", en: "Settings → About this computer" } },
           { termo: { pt: "Novidades da versão", en: "What\u2019s new" }, sinonimos: ["novidades", "versao", "mudou", "atualizacao", "new", "release notes"], destino: function () { mostrarNovidades(true); }, icone: "›", descricao: { pt: "O que mudou nesta versão", en: "What changed in this version" } },
+          { termo: { pt: "Arquivo: mostrar mais processos", en: "Archive: show more cases" }, sinonimos: ["arquivo", "mostrar mais", "processos antigos", "mais antigos", "5 mil", "archive", "show more", "older cases"], destino: function () { trocarVisao("arquivo"); setTimeout(irPara("#arquivo-info"), 300); }, icone: "›", descricao: { pt: "A tela abre com os 5 mil mais recentes; a busca procura em todos", en: "The screen opens with the 5 thousand most recent; the search covers all of them" } },
           { termo: { pt: "Jornada do processo", en: "Case journey" }, sinonimos: ["jornada", "marcos", "audiencia", "sentenca", "acordo", "ajuizamento", "ajuizado", "journey", "filing date"], destino: function () { trocarVisao("lista"); }, icone: "›", descricao: { pt: "Abra o cartão: a jornada fica no alto da ficha", en: "Open the card: the journey is at the top of the profile" } },
           { termo: { pt: "Processo antigo ou novo", en: "Old or new case" }, sinonimos: ["processo antigo", "processo novo", "idade do processo", "dias para ser novo", "30 dias", "old case", "case age"], destino: function () { abrirConfig(true, "c-regras-wrap"); }, icone: "›", descricao: { pt: "Novo = ajuizado há até N dias (Destaques e exclusões); filtro Idade do processo em Mais filtros", en: "New = filed up to N days ago (Highlights and exclusions); Case age filter under More filters" } },
           { termo: { pt: "Tentar de novo (CNJ ou Diário)", en: "Try again (CNJ or Court Journal)" }, sinonimos: ["tentar de novo", "cnj", "datajud", "fonte", "sem resposta", "try again"], destino: function () { trocarVisao("lista"); }, icone: "›", descricao: { pt: "Na ficha do processo, quando uma fonte não respondeu", en: "In the case profile, when a source did not answer" } },
@@ -7259,6 +7264,16 @@ window.LEXSUITE_RADAR = null;
     try { var ks_ = window.LEX_CHAVES_ANTES || []; return ks_.some(function (k_) { return k_.indexOf("lexsuite:") === 0 && k_.indexOf("lexsuite:novidades-") !== 0; }); } catch (e) { return false; }
   })();
   var NOVIDADES = {  // diretriz do dono (12/Nov): linguagem formal e curta, uma linha por mudança, sem detalhe de tela nem frase de efeito
+    "0.7.60": {  // Lista leve (protótipo e desenho aprovados em 24/Dez)
+      pt: ["Melhoria de desempenho da Lista com muitos processos: a ficha é carregada ao abrir o cartão.",
+        "Arquivo em blocos de 5 mil processos, dos mais recentes para os mais antigos, com busca em todos os guardados.",
+        "Correção da mudança de situação e do Desfazer com muitos processos marcados.",
+        "Correções e atualização do manual."],
+      en: ["Performance improvement of the List with many cases: the profile is loaded when the card is opened.",
+        "Archive in blocks of 5 thousand cases, from the most recent to the oldest, with search across every case kept.",
+        "Correction of the status change and Undo with many selected cases.",
+        "Corrections and an updated manual."]
+    },
     "0.7.59": {  // correções registradas em 24/Dez
       pt: ["Correção da leitura interrompida: os dias que faltaram entram na leitura seguinte, em qualquer período.",
         "Encerramento do programa pelo instalador antes da troca dos arquivos.",
