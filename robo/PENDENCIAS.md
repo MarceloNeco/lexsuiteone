@@ -171,7 +171,7 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 
 - Feito: filtro de tribunais, tela vazia com o motivo, etapas e tempo, "Mostrar", fila, Interromper alinhado, recesso, estatísticas
   em processo à parte, mês incompleto por tribunal. Folha `documentacao/dod/0.7.57.md`.
-- A fila fica na memória do programa: fechar o programa cancela (dito no manual). Guardar em arquivo só se o dono pedir.
+- A fila fica na memória do programa: fechar a janela NÃO cancela (o programa termina a leitura e a fila antes de encerrar; dito no manual); cancelar é "Cancelar" ou "Interromper". Guardar em arquivo só se o dono pedir.
 
 ## 0.7.56 (21/Dez; desenho da Arquitetura, partes A a D) — corrigida em 23/Dez (5 bloqueios e médios da Operação), pronta para publicar
 
