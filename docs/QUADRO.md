@@ -21,6 +21,8 @@ Dona de: `docs/NOVA-SESSAO.md`, `docs/QUADRO.md` (este arquivo, exceto as seçõ
 Cloudflare, Resend, publicação de versões.
 
 ### Fazendo agora
+- 24/Dez: **0.7.58 sendo publicada pela PRODUTO, por exceção; a Operação NÃO deve disparar de novo.** O dono escreveu na Produto "Pode
+  publicar." e, avisado de que o portão era na Operação, "Faça o que tiver que ser necessário, faz tudo". Vale só para a 0.7.58.
 - 14/Nov (noite): acompanhar no Supabase, nos próximos dias, `lex_saude_consulta` (1 linha por rodada) e `lex_saude_alertas`
   (nenhum alerta falso). Primeira conferência (só leitura, 23h40 UTC): 3 linhas desde 23h00, 0 quedas, 0 alertas.
 - Central LexSuiteONE 0.1.0 (`central/`, provisório, não publicado): parada até o dono criar o repositório `central-lexsuiteone`
