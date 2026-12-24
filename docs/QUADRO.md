@@ -443,6 +443,12 @@ migram depois de quinta 12/Nov), SQL do Supabase (`nuvem/supabase/*.sql`) e as f
 migração para a organização `solverone`, e as regras deste repositório (`CLAUDE.md`, `.claude/`).
 
 ### Fazendo agora
+- **Causa raiz do vai e volta (24/Dez): entregue; espera o dono nas perguntas 82 a 84.** `documentacao/CAUSA-RAIZ-2026-12-24.md`. Três causas:
+  situações ruins sem bateria fixa (8 de 17 defeitos; o disco cheio duas vezes, e a culpa é também do desenho da 0.7.60, que não tinha esse
+  teste); a conferência que tenta quebrar é a última e vem depois do "publica"; o que o programa promete está escrito à mão em muitos lugares
+  (6 de 17). Cinco mudanças, na ordem: bateria de situações ruins com os bancos das versões publicadas; Operação confere antes do "publica";
+  quadro curto; uma versão por vez; Windows na automação. Prompts prontos para depois do "pode" (`PROMPT-PRODUTO-CAUSA-RAIZ` e
+  `PROMPT-OPERACAO-CAUSA-RAIZ`, mesma data). Nada mudou em código, regra ou publicação. A Produto não começa versão nova até o dono decidir.
 - **Lista leve, 0.7.60 (24/Dez): desenho entregue e pergunta 81 respondida** ("Sim, pode."): as três fatias estão liberadas para a Produto.
   Prompt: `documentacao/PROMPT-PRODUTO-0.7.60-2026-12-24.md`. Próximo da Arquitetura: acompanhar a ficha e a prova lado a lado.
 - **Staging e CI/CD (iniciativa do dono, 12/Nov; prioridade DEPOIS da KR Law)**: desenho da parte do RADAR pronto em
@@ -1567,6 +1573,9 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 79 | Arquitetura (`documentacao/DESENHO-BASE-HISTORICA-24-TRTS-2026-12-23.md`; decisão 75) | A base dos 24 TRTs pode seguir pelo caminho recomendado: contar uma vez num computador no Brasil e entregar só os totais dentro da atualização? Primeiro passo, sem custo: uma prova no computador de teste; depois, criar o Linux grátis da Oracle no Brasil (precisa do seu login) e fazer um único pedido de teste. | Sim, depois da 0.7.58 | respondida (23/Dez: **não agora**; Oracle descartada; o dono não quer servidor com dado de cliente; ofereceu um compartimento na VPS da Hostinger para testes). Desenho guardado, sem data |
 | 80 | Produto (`documentacao/prototipos/lista-leve/`) | A Lista leve pode seguir como no protótipo (a Lista abre com os 10 primeiros e os totais; a ficha chega ao clicar; o Arquivo mostra todos aos poucos)? | Sim | respondida (24/Dez: "Sim") |
 | 81 | Arquitetura (`documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`, seção 0) | No Arquivo, a tela diz "Mostrando os 5.000 processos mais recentes", mas o programa manda os 5.000 de **maior valor** (reproduzido). Na Lista leve, o Arquivo pode abrir com os **mais recentes**, como a tela já diz, e trazer os mais antigos em "Mostrar mais"? Dentro do que foi carregado, a ordem por valor continua funcionando. | Sim, os mais recentes | respondida (24/Dez: "Sim, pode.") |
+| 82 | Arquitetura (`documentacao/CAUSA-RAIZ-2026-12-24.md`) | A Operação pode conferir a versão **antes**, e você só escrever "publica" quando ela já aprovou, sem exceção? Hoje ela confere depois do seu "publica": das últimas 8 versões, 4 foram recusadas nessa hora, e as duas que saíram sem a conferência foram ao ar com defeito. | Sim | aberta |
+| 83 | Arquitetura (mesmo documento) | Pode encurtar o quadro (o histórico vai para um arquivo à parte, nada é apagado) e trocar a regra "ler o quadro inteiro"? Hoje cada conversa tem de ler 925 mil caracteres antes de cada tarefa. | Sim | aberta |
+| 84 | Arquitetura (mesmo documento) | A próxima versão só começa depois de você contar o resultado do teste da anterior no Windows (roteiro de 10 minutos)? Em 24/Dez saíram quatro versões no mesmo dia, sem teste no meio. | Sim | aberta |
 
 ## Decisões do dono registradas aqui
 
