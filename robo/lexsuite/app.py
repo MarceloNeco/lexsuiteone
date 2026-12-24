@@ -1360,7 +1360,7 @@ class Tratador(BaseHTTPRequestHandler):
                            "dias_para_tras": _dias_para_tras(r),
                            "periodo_botao": r.get("periodo_botao") if r.get("periodo_botao") in radar.PERIODOS else "ultimo_util",
                            "periodo_rotina": r.get("periodo_rotina") if r.get("periodo_rotina") in radar.PERIODOS else "ultimo_util",
-                           "ultima_leitura_ok": fixo["_ultima_ok"], "ultima_leitura_em": fixo["_ultima_em"], "primeira_leitura": fixo["_primeira"],
+                           "ultima_leitura_ok": fixo["_ultima_ok"], "retomar_de": fixo["_retomar_de"], "ultima_leitura_em": fixo["_ultima_em"], "primeira_leitura": fixo["_primeira"],
                            "teto_capital_gigante": _finito(r.get("teto_capital_gigante")),  # 0.7.27: Infinity/NaN não quebram o JSON
                            "pasta": comp.get("pasta", ""), "subpasta": comp.get("subpasta", "LexSuiteONE"), "pasta_base": base,
                            "pasta_ok": bool(base and os.path.isdir(base)),
@@ -2170,7 +2170,8 @@ class Tratador(BaseHTTPRequestHandler):
             resultado["recados"] = recados
             return self._responder(resultado)
         if caminho == "/rodar":
-            if s.hist.get("rodando"):  # 0.7.18 (revisão): não lê o Diário de hoje com as estatísticas antigas baixando
+            em_seguida = bool(corpo.get("em_seguida")) and s.leitura_ativa()
+            if s.hist.get("rodando") and not em_seguida:  # 0.7.18 (revisão): não lê o Diário de hoje com as estatísticas antigas baixando
                 return self._responder({"ok": False, "motivo": "As estatísticas dos meses anteriores estão sendo lidas: clique em Parar no Painel "
                                                                 "ou espere terminar. / Previous months' statistics are being read: stop them or wait."})
             if getattr(s, "limpando", False):  # 0.7.58: "Limpar o banco agora" compacta, e a leitura não teria como gravar
@@ -2186,7 +2187,7 @@ class Tratador(BaseHTTPRequestHandler):
                 return self._responder({"ok": False, "motivo": "A planilha está sendo gravada agora: tente de novo em instantes.",
                                         "motivo_en": "The spreadsheet is being saved right now: try again in a moment."})
             _TRAVA_REGRAS.release()
-            if corpo.get("em_seguida") and s.leitura_ativa():  # 0.7.57 (dono): "Ler em seguida": começa quando a leitura de agora terminar
+            if em_seguida:  # 0.7.57 (dono): "Ler em seguida": começa quando a leitura de agora terminar
                 s.enfileirar("leitura")
                 return self._responder({"ok": True, "na_fila": True})
             comecou = s.rodar(dias)
@@ -2280,12 +2281,12 @@ def _finito(v):
     return v if math.isfinite(f) and not isinstance(v, bool) else None
 
 
-def _ultima_ok(s):
-    """0.7.51: dia da última leitura que deu certo, para a faixa escrever "lê de DD/MM até hoje" ("Desde a última leitura")."""
+def _retomar_de(banco):
+    """0.7.59: {tribunal: dia} de onde a próxima leitura recomeça, para a faixa escrever o mesmo que o programa faz."""
     try:
-        return str((s.ultima_do_banco() or {}).get("quando") or "")[:10]
+        return radar.a_retomar(banco)
     except Exception:  # noqa: BLE001 - só texto da tela
-        return ""
+        return {}
 
 
 # 0.7.56 (parte D): pedidos que não mudam o que o /dados guarda por 5 minutos (situação, valor e abrir só mexem nos processos)
@@ -2335,7 +2336,7 @@ def _montar_parte_fixa(s, cfg, banco):
         boa = next((x for x in tent if x.get("tribunal") == ruins[0].get("tribunal") and x.get("causa") == "ok" and x.get("leu_ate")), None)
         if boa:
             fixo["ultima_tentativa"]["ok_ate"] = boa["leu_ate"]
-    fixo.update({"_agendado": agendar.agendado(), "_ultima_ok": _ultima_ok(s), "_ultima_em": _ultima_em(s, banco),
+    fixo.update({"_agendado": agendar.agendado(), "_ultima_ok": radar.ultima_leitura_ok(banco), "_retomar_de": _retomar_de(banco), "_ultima_em": _ultima_em(s, banco),
                  "_primeira": radar.primeira_leitura(banco)})
     return fixo
 
@@ -2709,10 +2710,11 @@ def encerrar_aberto(pasta, aviso=print, espera_s=15, dormir=None, portas=None):
         aviso("  Leitura em andamento interrompida. / Reading in progress stopped." if parou else
               "  Pedi para a leitura parar: ela para no próximo ponto seguro (pode levar alguns minutos). / The reading will stop at the next safe point.")
     # 0.7.58 (Operação): a etapa do CNJ e a busca das estatísticas rodam em processos próprios e seguram os arquivos do programa
-    saida = os.path.join(pasta, "saida")
+    saida, noite = os.path.join(pasta, "saida"), _arquivos_noite(pasta)
     parar_fontes(pasta, ceder=True)  # sempre: a leitura pode ter acabado agora, e a etapa ainda não começou
     for arquivo, pedir in ((_arquivos_fontes(pasta)[0], lambda: None),
-                           (os.path.join(saida, "estatisticas.json"), lambda: _pedir_parada_estatisticas(os.path.join(saida, "parar-estatisticas.json")))):
+                           (os.path.join(saida, "estatisticas.json"), lambda: _pedir_parada_estatisticas(os.path.join(saida, "parar-estatisticas.json"))),
+                           (noite[0], lambda: _pedir_parada_estatisticas(noite[1]))):  # 0.7.59: as da leitura agendada
         if not leitura_em_outro_processo(arquivo):
             continue
         achou = True
@@ -2724,6 +2726,27 @@ def encerrar_aberto(pasta, aviso=print, espera_s=15, dormir=None, portas=None):
         else:
             aviso("  O programa ainda termina uma consulta: espere um minuto e tente de novo. / Still finishing a lookup: wait a minute and try again.")
     return achou
+
+
+def _arquivos_noite(pasta):
+    return os.path.join(pasta, "saida", "estatisticas-noite.json"), os.path.join(pasta, "saida", "parar-estatisticas-noite.json")
+
+
+def estatisticas_da_noite(pasta, banco, parar, lote):
+    """0.7.59: as estatísticas antigas depois da leitura agendada, com andamento próprio (a tela não o mostra) para "Encerrar o RADAR" e
+    o instalador saberem que elas rodam e pedirem para parar. O que faltar fica na fila."""
+    from . import historico
+    arquivo, pedido = _arquivos_noite(pasta)
+    try:
+        os.remove(pedido)  # um pedido antigo não vale para esta busca
+    except OSError:
+        pass
+    gravar_andamento_estatisticas(arquivo, {"rodando": True})
+    try:
+        return historico.processar_tudo(banco, aviso=print, parar=lambda: os.path.exists(pedido) or parar(), lote=lote,
+                                        andamento=lambda *_: gravar_andamento_estatisticas(arquivo, {"rodando": True}))
+    finally:
+        gravar_andamento_estatisticas(arquivo, {"rodando": False})
 
 
 def _pedir_parada_estatisticas(arquivo):

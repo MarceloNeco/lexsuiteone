@@ -401,8 +401,9 @@ def estimar_tempo(banco, tribs, dias, hoje=None):
             if n:
                 por_diario.setdefault(sigla, []).append(float(s) / n)
     diarios = baixar = 0
+    devidos = dias_a_retomar(banco, hoje)  # 0.7.59
     for sigla in tribs:
-        faltam = sum(1 for d in monitor.dias_uteis(hoje, dias) if d != hoje and not banco.versao_caderno(sigla, d.isoformat()))
+        faltam = sum(1 for d in monitor.dias_uteis(hoje, max(dias, devidos.get(sigla) or 0)) if d != hoje and not banco.versao_caderno(sigla, d.isoformat()))
         if faltam and sigla not in por_diario:
             return None
         diarios += faltam * median(por_diario[sigla]) if faltam else 0
@@ -439,7 +440,7 @@ def ultima_leitura_ok(banco):
     """Data (AAAA-MM-DD) da última leitura do Diário que terminou bem (ou leu publicações); "" se nunca leu."""
     try:
         for x in banco.execucoes("radar", 30):
-            if x.get("resultado") == "ok" or x.get("lidas"):
+            if x.get("resultado") == "ok" or (x.get("lidas") and x.get("resultado") != "interrompida"):  # 0.7.59: a interrompida não marca Diário como lido
                 return str(x.get("quando") or "")[:10]
     except Exception:  # noqa: BLE001 - sem histórico, vale o último dia útil
         pass
@@ -453,6 +454,46 @@ def primeira_leitura(banco):
         return str((row or [""])[0] or "")[:10]
     except Exception:  # noqa: BLE001 - só texto da tela
         return ""
+
+
+def _dias_uteis_desde(d0, hoje):
+    return max(1, min(10, sum(1 for k in range(1, (hoje - d0).days + 1) if (hoje - dt.timedelta(days=k)).weekday() < 5)))
+
+
+# 0.7.59: "o resto é lido na próxima leitura", tribunal por tribunal. No começo de cada leitura fica anotado de que dia ela parte em cada
+# tribunal; só sai da anotação o tribunal cuja leitura foi gravada. Interrupção, erro, queda do programa, tribunal que falhou ou que saiu
+# da seleção e voltou: os dias continuam devidos (até 10 dias úteis para trás, o limite de qualquer leitura). Uma linha só em `execucoes`.
+def a_retomar(banco):
+    """{tribunal: primeiro dia devido (AAAA-MM-DD)}."""
+    saida = {}
+    for trib, de in ((banco.execucoes("a_retomar", 1) or [{}])[0].get("tribunais") or {}).items():
+        try:
+            saida[trib] = dt.date.fromisoformat(str(de)).isoformat()
+        except ValueError:
+            pass
+    return saida
+
+
+def _guardar_a_retomar(banco, tribs):
+    banco.con.execute("DELETE FROM execucoes WHERE tipo = 'a_retomar'")
+    banco.registrar("a_retomar", {"tribunais": tribs})
+
+
+def dias_a_retomar(banco, hoje):
+    """{tribunal: quantos dias úteis para trás a leitura dele precisa voltar}."""
+    return {t: _dias_uteis_desde(dt.date.fromisoformat(de), hoje) for t, de in a_retomar(banco).items()}
+
+
+def anotar_inicio(banco, tribs, dias, hoje):
+    """Antes de baixar: cada tribunal desta leitura deve os dias dela, ou desde antes, se já devia."""
+    de, devidos = (monitor.dias_uteis(hoje, dias) or [hoje])[0].isoformat(), a_retomar(banco)
+    _guardar_a_retomar(banco, dict(devidos, **{t: min(de, devidos.get(t) or de) for t in tribs}))
+
+
+def quitar(banco, tentativas):
+    """Leitura gravada: saem os tribunais lidos até o fim (o dia que o CNJ não entregou tem a lista própria, `cadernos_pendentes`)."""
+    pagos = {t.get("tribunal") for t in tentativas if t.get("causa") in ("ok", "ainda_nao_liberado_3h", "nao_publicado") and not t.get("incompleto")}
+    _guardar_a_retomar(banco, {t: de for t, de in a_retomar(banco).items() if t not in pagos})
 
 
 def dias_do_periodo(periodo, banco, hoje):
@@ -469,8 +510,7 @@ def dias_do_periodo(periodo, banco, hoje):
             d0 = dt.date.fromisoformat(ult)
         except ValueError:
             return 1
-        n = sum(1 for k in range(1, (hoje - d0).days + 1) if (hoje - dt.timedelta(days=k)).weekday() < 5)
-        return max(1, min(10, n))
+        return _dias_uteis_desde(d0, hoje)
     return 1
 
 
@@ -530,19 +570,31 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
         except Exception:  # nosec B110 - a estimativa nunca impede a leitura
             pass
     registro = {"versao": versao, "tribunais": escolhidos, "lidas": 0, "novas": 0, "com_cnpj": 0, "duracao": 0, "resultado": "", "erro": ""}
-    tentativas = []
+    tentativas, no_historico = [], []
+
+    def historico_da_leitura(quando=None):  # 0.7.59: uma vez só, quando já se sabe se o que foi baixado foi gravado
+        if no_historico:
+            return
+        no_historico.append(1)
+        try:
+            registrar_tentativas(banco, tentativas, origem, versao, quando)
+        except Exception as e:  # noqa: BLE001 - o histórico nunca esconde o erro da leitura
+            aviso(f"  Não consegui gravar o histórico de leituras ({e.__class__.__name__}).")
     # 0.7.48 (decisão 37): leitura pela consulta pública quando o caderno cai; ligada por padrão (Configurações → Leitura do Diário)
     consulta = {"fora": lambda: conta.consulta_fora(cfg, versao)} if r.get("consulta_publica", True) else None
     try:
         lidos = []
+        retomar = dias_a_retomar(banco, agora.date())
+        anotar_inicio(banco, escolhidos, dias, agora.date())
         try:
             pubs = monitor.coletar_caderno(escolhidos, dias, banco, pasta_diag, aviso, lidos=lidos, tentativas=tentativas, parar=parar,
-                                           consulta=consulta)
-        finally:
-            try:
-                registrar_tentativas(banco, tentativas, origem, versao)
-            except Exception as e:  # noqa: BLE001 - o histórico nunca esconde o erro da leitura
-                aviso(f"  Não consegui gravar o histórico de leituras ({e.__class__.__name__}).")
+                                           consulta=consulta, retomar=retomar)
+        except BaseException as e:
+            if not isinstance(e, Interrompida):  # a interrompida já foi acertada lá dentro
+                monitor.nao_gravados(tentativas, e)
+            historico_da_leitura()
+            raise
+        fim_dos_diarios = dt.datetime.now().astimezone().isoformat(timespec="seconds")
         t_receita = time.perf_counter()
         ano_min = agora.year - 1 if agora.month <= 2 else agora.year
         if not banco.execucoes("criterio", 1):  # 0.7.17: data em que o critério de "ação nova" mudou (estatísticas antes e depois não se comparam)
@@ -612,6 +664,10 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
         t_fontes = time.perf_counter()
         if not interrompida:  # Diário interrompido não fica marcado como lido: a próxima leitura baixa de novo os Diários desta leitura
             monitor.guardar([], banco, lidos)  # 0.7.58: antes do CNJ; uma queda nele não faz baixar tudo outra vez
+            quitar(banco, tentativas)
+        else:
+            monitor.nao_gravados(tentativas)
+        historico_da_leitura(fim_dos_diarios)
         # 0.7.58 (decisão 77): com a fila ligada, a leitura termina aqui e quem a abriu chama o CNJ depois (`app.completar_depois`)
         if not interrompida and r.get("fontes_publicas", True) and not regras_da_fila(r):  # 0.7.51 (decisão do dono): cada leitura completa com o CNJ e o histórico do Diário
             try:
@@ -635,6 +691,9 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
             registro["nada_novo"] = True  # 0.7.36 (revisão 2): a tela, depois de reiniciar, só diz "Nada novo" quando a leitura marcou
     except Exception as e:
         from . import causas
+        if not no_historico:
+            monitor.nao_gravados(tentativas, None if isinstance(e, Interrompida) else e)
+            historico_da_leitura()
         registro.update({"resultado": "interrompida" if isinstance(e, Interrompida) else "erro", "erro": f"{e.__class__.__name__}: {e}"[:300], "causa": causas.classificar(e),
                          "duracao": round(time.perf_counter() - inicio)})
         banco.registrar("radar", registro)

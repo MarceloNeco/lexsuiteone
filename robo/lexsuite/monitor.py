@@ -270,13 +270,14 @@ def ler_pela_consulta(sigla, dias_falhos, banco, consulta, aviso, parar, sonda_o
 
 
 def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=None, lidos=None, tentativas=None, parar=None, sondar=None,
-                    consulta=None):
+                    consulta=None, retomar=None):
     """Cadernos dos últimos dias úteis. Só baixa de novo se o CNJ reprocessou (versão mudou).
     Os cadernos lidos vão para `lidos`; quem marca como conferido é `guardar`, no fim da rodada.
     0.7.13: cada tribunal é uma tentativa à parte (vai para `tentativas`, com a causa); um tribunal com problema não
     derruba os outros. Só levanta erro se nenhum tribunal pôde ser lido (ou se o pedido saiu de fora do Brasil).
     0.7.48: `consulta` (dict) liga a leitura pela consulta pública nos dias em que o caderno deu 5xx: {fora: função do
-    observador, pedir: para testes}; o que leu vai para consulta["lidos"] e os dias conferidos pelo caderno para consulta["conferir"]."""
+    observador, pedir: para testes}; o que leu vai para consulta["lidos"] e os dias conferidos pelo caderno para consulta["conferir"].
+    0.7.59: `retomar` ({tribunal: dias úteis}) volta mais dias só no tribunal que ficou devendo de uma leitura que não terminou."""
     from . import causas
     hoje = hoje or dt.date.today()
     pubs = []
@@ -301,6 +302,7 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
         return cod, causas.detalhe_tecnico(e, sondas_["r"], cod)
     for sigla in tribunais:
         contados, motivos, lidos_trib, inicio, ja_conferidos = 0, {}, [], time.perf_counter(), 0
+        dias_trib, incompleto = max(int(dias), int((retomar or {}).get(sigla) or 0)), False  # 0.7.59
         pedidas, http, erro = [], "200", None
         # 0.7.42 (dono, 13/Nov): Diário que o CNJ não entregou não interrompe a leitura: o dia é pulado, a leitura volta
         # mais dias (até 10 dias úteis) e o dia fica pendente, lido sozinho nas próximas leituras
@@ -315,11 +317,12 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
                 if parar and parar():  # 0.7.15: "Interromper" pedido: para antes do próximo Diário (ponto seguro)
                     from .radar import Interrompida
                     raise Interrompida("interrompida")
-                if d != hoje and contados >= max(0, int(dias)) and d.isoformat() not in pendentes:
+                if d != hoje and contados >= max(0, dias_trib) and d.isoformat() not in pendentes:
                     if not pendentes or d.isoformat() < min(pendentes):
                         break
                     continue
                 if seguidas >= 3:  # três Diários seguidos com erro: o CNJ está fora; não insiste nos dias mais antigos
+                    incompleto = True
                     break
                 pedidas.append(d.isoformat())
                 try:
@@ -355,7 +358,8 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
                     continue
                 aviso(f"  Baixando o caderno {sigla} {config.data_curta(d, False)} (pode levar alguns minutos)...")
                 lote = djen.baixar_caderno(sigla, d.isoformat(), diagnostico, aviso, meta=meta)
-                if lote is None:
+                if lote is None:  # a ficha veio sem o arquivo: o dia não foi lido
+                    incompleto = incompleto or d != hoje
                     continue
                 baixados += 1
                 # 0.7.55 (diagnóstico de 20/Dez): caderno de dia útil vazio, ou muito menor que o normal do tribunal, não vira
@@ -380,8 +384,8 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
                     consulta.setdefault("conferir", []).append({"tribunal": sigla, "data": d.isoformat(),
                                                                 "processos": {p.get("processo") for p in lote if p.get("processo")}})
                 lidos_trib.append(d)
-                if d.isoformat() in pendentes and hasattr(banco, "tirar_caderno_pendente"):
-                    banco.tirar_caderno_pendente(sigla, d.isoformat())
+                if lidos is None and d.isoformat() in pendentes and hasattr(banco, "tirar_caderno_pendente"):
+                    banco.tirar_caderno_pendente(sigla, d.isoformat())  # 0.7.59: com `lidos`, quem tira da lista é o `guardar`, depois de gravar
                 if lidos is not None:
                     lidos.append((sigla, d.isoformat(), versao or "?"))
             if consulta is not None and falhou:  # 0.7.48: o caderno caiu nestes dias; lê pela consulta pública
@@ -401,6 +405,7 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
                 tentativas.append({"tribunal": sigla, "dias_pedidos": ", ".join(sorted(set(pedidas))), "http": "-", "causa": "interrompida",
                                    "fez": "interrompida a pedido; os Diários desta leitura são baixados de novo na próxima", "fez_en": "stopped on request; this reading's Court Journals are downloaded again next time",
                                    "duracao": round(time.perf_counter() - inicio, 1), "leu_ate": "", "detalhe": ""})
+                nao_gravados(tentativas)
                 raise
             erro = e
             primeiro_erro = primeiro_erro or e
@@ -447,12 +452,26 @@ def coletar_caderno(tribunais, dias, banco, diagnostico=None, aviso=print, hoje=
             diagnosticar(erro_cnj) if (erro_cnj is not None and falhou) else ("", ""))
         tentativas.append({"tribunal": sigla, "dias_pedidos": ", ".join(sorted(set(pedidas))), "http": http, "causa": causa,
                            "origem_falha": org_, "tecnico": tec_, "consulta": n_consulta,
-                           "fez": fez, "fez_en": fez_en, "duracao": round(time.perf_counter() - inicio, 1), "ja_conferidos": ja_conferidos, "baixados": baixados, "a_conferir": sorted(a_conferir),
+                           "fez": fez, "fez_en": fez_en, "incompleto": incompleto, "duracao": round(time.perf_counter() - inicio, 1), "ja_conferidos": ja_conferidos, "baixados": baixados, "a_conferir": sorted(a_conferir),
                            "leu_ate": str(max(lidos_trib))[:10] if lidos_trib else "",  # revisão da 0.7.28: ISO; a tela mostra no idioma dela
                            "detalhe": f"{erro.__class__.__name__}: {erro}"[:300] if erro else ""})
     if primeiro_erro is not None and not lidos_consulta and all(t["causa"] not in ("ok", "ainda_nao_liberado_3h") for t in tentativas[-len(tribunais):]):
         raise primeiro_erro
     return pubs
+
+
+def nao_gravados(tentativas, erro=None):
+    """0.7.59 (Operação): a leitura parou antes de gravar: o histórico não diz "leu até" de um tribunal que será baixado de novo.
+    O tribunal que já tinha a própria falha continua com a causa dela."""
+    from . import causas
+    causa = causas.classificar(erro) if erro is not None else "interrompida"
+    pt, en = (("a leitura parou por um erro antes de gravar", "the reading stopped on an error before saving") if erro is not None
+              else ("interrompida a pedido", "stopped on request"))
+    for t in tentativas:
+        if t.get("baixados") or t.get("consulta"):
+            t.update({"leu_ate": "", "a_conferir": [], "causa": causa if t.get("causa") in ("ok", "ainda_nao_liberado_3h") else t.get("causa"),
+                      "fez": pt + "; os Diários desta leitura são baixados de novo na próxima",
+                      "fez_en": en + "; this reading's Court Journals are downloaded again next time"})
 
 
 A_CONFERIR_VEZES = 3     # 0.7.55: quantas vezes um caderno suspeito é baixado de novo antes de valer como está
@@ -501,6 +520,8 @@ def guardar(novas, banco, cadernos_lidos=(), rodada=None, visto_em=None):
         banco.guardar_publicacao(item["chave"], item, visto_em)
     for sigla, data, versao in cadernos_lidos:
         banco.guardar_caderno(sigla, data, versao)
+        if hasattr(banco, "tirar_caderno_pendente"):  # 0.7.59: só aqui, com o que ele trouxe já gravado
+            banco.tirar_caderno_pendente(sigla, data)
 
 
 def rodar(cfg, banco, modo="api", dias=None, diagnostico=None, aviso=print, carteira_csv=None,

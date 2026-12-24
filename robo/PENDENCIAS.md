@@ -167,6 +167,18 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Varredura pela área logada (PJe e Astrea) dos processos recentes sem contato ou valor no Diário, com o RADAR escolhendo os
   processos e montando os lotes: `documentacao/PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md` (Arquitetura, 15/Nov). Não entra na 0.7.48.
 
+## 0.7.59 (24/Dez; correções registradas, "Se quiser fazer as melhorias aí, fica de boa") — pronta para publicar, fora da `main`
+
+- Feito: dias devidos por tribunal: leitura interrompida, com erro ou com o computador desligado no meio não perde dia, no limite de 10
+  dias úteis (casos provados com teste); histórico certo dos tribunais baixados e não gravados; instalador pede para o programa parar; "Encerrar o RADAR" para as estatísticas da leitura agendada; "Ler em seguida" com as
+  estatísticas rodando. Folha `documentacao/dod/0.7.59.md`.
+- Limite: quem ficar mais de 10 dias úteis sem ler continua sem os dias mais antigos na Lista (como sempre foi); "Buscar estatísticas" traz só a contagem deles.
+- Ressalva do revisor: se o computador cair depois dos Diários e antes de gravar, a leitura não aparece no histórico (os dias continuam devidos).
+- Falta testar no Windows o passo novo do instalador (aqui só o comando que ele chama foi rodado).
+- Suspeita baixa, não tratada: se a leitura não parar nos 30 s de espera do "Encerrar o RADAR" e terminar sozinha depois, a etapa do CNJ
+  ainda roda uma vez.
+- A Lista leve, prevista para a 0.7.59, passa para a versão seguinte: precisa de protótipo aprovado pelo dono.
+
 ## 0.7.58 (23/Dez; desenho da gravação sem WAL e fila do CNJ, decisões 76 a 79) — publicada em 24/Dez
 
 - Feito: gravação em lotes, totais por dia, cópia e compactação, números para o suporte; CNJ e histórico depois da leitura. Folha
@@ -175,12 +187,8 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
   Antes de ligar a chave, falta o resto da seção 6 do desenho: `synchronous`, `wal_checkpoint(TRUNCATE)` e a medição com antivírus.
 - Limite conhecido: quem voltar da 0.7.58 para a 0.7.57 e limpar nela não fecha os totais dos dias limpos; ao atualizar de novo, um
   desses dias só muda se ganhar processo novo.
-- Aberto (Operação, 24/Dez, ressalva 3): o instalador não pede a parada da leitura, da etapa do CNJ nem das estatísticas antes de trocar
-  os arquivos ("Atualizar agora" recusa durante a leitura e pede a vez à etapa do CNJ). Proposta: o instalador chamar
-  `lexsuite_robo.py parar` antes, com teste no Windows. As estatísticas da leitura agendada também não param com "Encerrar o RADAR".
-- Ressalvas baixas da Operação (24/Dez) para depois: "Ler em seguida" oferecido com as estatísticas rodando (`/rodar` recusa); leitura
-  interrompida pode contar tribunal ou dia como lido.
-- Não entra: Lista leve (0.7.59), Python novo no instalador, base dos 24 TRTs, separação dos arquivos.
+- Ressalvas da Operação (24/Dez) que faltavam: feitas na 0.7.59.
+- Não entra: Lista leve, Python novo no instalador, base dos 24 TRTs, separação dos arquivos.
 
 ## 0.7.57 (23/Dez; diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`, 7 ajustes, e tracejado vermelho da Sazonalidade) — publicada em 24/Dez
 

@@ -1,4 +1,4 @@
-# LexSuiteONE · RADAR JUDICIAL — robô v0.7.58 (frente trabalhista)
+# LexSuiteONE · RADAR JUDICIAL — robô v0.7.59 (frente trabalhista)
 
 Uma lista por dia: os processos novos contra empresas nos tribunais que você escolher (os 24 TRTs por padrão; também os
 TJs, os TRFs, STJ e TST), uma por linha, com a ficha da empresa e do processo. Tudo roda no seu computador, sem
@@ -63,6 +63,11 @@ são de cada pessoa, neste computador, por área (0.7.33): Configurações → D
 
 ## A tela
 
+- **0.7.59 (24/Dez, correções):** a leitura que não termina (interrompida, com erro ou com o computador desligado no meio) não perde dia:
+  cada tribunal que não foi lido até o fim recomeça do mesmo dia, em qualquer período (até 10 dias úteis), mesmo que falhe outra vez ou
+  saia da seleção e volte; o Diário pendente só sai da lista depois de gravado; o histórico não diz mais "leu até" de um tribunal
+  baixado e não gravado; o instalador pede para o programa parar antes de trocar os arquivos; "Encerrar o RADAR" para também as
+  estatísticas da leitura agendada; "Ler em seguida" é aceito com as estatísticas rodando.
 - **0.7.58 (23/Dez, desenho da gravação e fila do CNJ; "Pode fazer a 0.7.58"):** a leitura termina antes do CNJ: a consulta ao CNJ e ao
   histórico do Diário segue em segundo plano, com "Completando com o CNJ: 400 de 2.300" e Interromper, cede a vez a "Ler agora",
   "Atualizar", "Trazer do escritório" e à limpeza, e regrava a planilha no fim; ordem por utilidade; processo que o CNJ ainda não tem
