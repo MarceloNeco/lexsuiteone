@@ -451,6 +451,38 @@ class ATelaComAEtapa(ServidorTeste):
             self.srv._rodar_aqui(1, "botão")
             self.assertTrue(_espera(lambda: depois.called, 5))
 
+    def test_encerrar_pede_para_a_etapa_e_as_estatisticas_pararem(self):
+        """Operação (24/Dez, ressalva 3): "Encerrar o RADAR" só olhava saida/leitura.json e deixava esses processos abertos."""
+        for arquivo, pedido in (("fontes.json", "parar-fontes.json"), ("estatisticas.json", "parar-estatisticas.json")):
+            arq, ped = (os.path.join(self.pasta, "saida", x) for x in (arquivo, pedido))
+            app.gravar_andamento_estatisticas(arq, {"rodando": True}, pid=424242)
+
+            def dormir(_s):
+                if os.path.exists(ped):
+                    app.gravar_andamento_estatisticas(arq, {"rodando": False}, pid=424242)
+            with mock.patch.object(app, "processo_vivo", return_value=True), mock.patch.object(app, "procurar_aberto", return_value=None):
+                self.assertTrue(app.encerrar_aberto(self.pasta, aviso=lambda *_: None, dormir=dormir, portas=[1]), arquivo)
+            with open(arq, encoding="utf-8") as f:
+                self.assertFalse(json.load(f)["rodando"], arquivo)
+
+    def test_encerrar_pede_a_parada_mesmo_antes_de_a_etapa_comecar(self):
+        """Entre o fim da leitura e o começo da etapa, ninguém estava "rodando" e a etapa começava depois do Encerrar."""
+        with mock.patch.object(app, "procurar_aberto", return_value=None):
+            app.encerrar_aberto(self.pasta, aviso=lambda *_: None, dormir=lambda s: None, portas=[1])
+        self.assertTrue(self._pedido()["ceder"])
+
+    def test_aviso_de_leitura_longa_nao_soma_o_cnj_que_ficou_para_depois(self):
+        with mock.patch.object(radar, "estimar_tempo", return_value={"diarios": 60, "receita": 0, "fontes": 600, "gravacao": 0}):
+            self.assertEqual(self.pedir("GET", "/estimativa?tribunais=TRT2&periodo=ultimo_util")["minutos"], 1)
+            with mock.patch.object(radar, "regras_da_fila", return_value=None):
+                self.assertEqual(self.pedir("GET", "/estimativa?tribunais=TRT2&periodo=ultimo_util")["minutos"], 11)
+
+    def test_continuar_a_noite_tira_a_busca_da_fila(self):
+        """Operação (24/Dez, ressalva 1): a tela dizia que terminava à noite, e a busca começava logo depois da leitura."""
+        self.srv.enfileirar("estatisticas")
+        self.pedir("POST", "/estatisticas/parar", {})
+        self.assertNotIn("estatisticas", self.srv.fila)
+
     def test_interromper_so_a_etapa(self):
         self._etapa()
         self.assertTrue(self.pedir("POST", "/interromper", {})["ok"])

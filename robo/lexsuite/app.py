@@ -1421,6 +1421,8 @@ class Tratador(BaseHTTPRequestHandler):
             per_ = (qs.get("periodo") or [""])[0]
             banco = bd.Banco(s.caminho_db)
             plano = radar.estimar_tempo(banco, tribs_, radar.dias_do_periodo(per_ if per_ in radar.PERIODOS else "ultimo_util", banco, dt.date.today()))
+            if plano and radar.regras_da_fila(s.config()["radar"]):  # 0.7.58: o CNJ segue depois, com a tela livre
+                plano = dict(plano, fontes=0)
             return self._responder({"minutos": max(1, -int(-sum(plano.values()) // 60)) if plano else None})
         if u.path == "/estatisticas":  # 0.7.18: andamento das estatísticas dos meses anteriores
             from . import historico as _hist
@@ -1803,11 +1805,10 @@ class Tratador(BaseHTTPRequestHandler):
         if caminho in ("/estatisticas/pedir", "/estatisticas/ler", "/estatisticas/parar"):  # 0.7.18
             from . import historico as _hist
             if caminho.endswith("parar"):
+                s.tirar_da_fila("estatisticas")  # 0.7.58 (Operação): "Continuar à noite" com a busca ainda na fila
                 s.hist["parar"] = True
                 if s.hist.get("rodando"):  # 0.7.57: a busca pode estar em processo à parte
-                    os.makedirs(os.path.dirname(s.arquivo_parar_estatisticas), exist_ok=True)
-                    with open(s.arquivo_parar_estatisticas, "w", encoding="utf-8") as f:
-                        f.write("{}")
+                    _pedir_parada_estatisticas(s.arquivo_parar_estatisticas)
                 return self._responder({"ok": True})
             if getattr(s, "limpando", False):  # 0.7.58
                 return self._responder({"ok": False, "motivo": "Os dados do programa estão sendo limpos e compactados: tente de novo em instantes. / The program data is being cleaned up and compacted: try again in a moment."})
@@ -2707,7 +2708,31 @@ def encerrar_aberto(pasta, aviso=print, espera_s=15, dormir=None, portas=None):
                 break
         aviso("  Leitura em andamento interrompida. / Reading in progress stopped." if parou else
               "  Pedi para a leitura parar: ela para no próximo ponto seguro (pode levar alguns minutos). / The reading will stop at the next safe point.")
+    # 0.7.58 (Operação): a etapa do CNJ e a busca das estatísticas rodam em processos próprios e seguram os arquivos do programa
+    saida = os.path.join(pasta, "saida")
+    parar_fontes(pasta, ceder=True)  # sempre: a leitura pode ter acabado agora, e a etapa ainda não começou
+    for arquivo, pedir in ((_arquivos_fontes(pasta)[0], lambda: None),
+                           (os.path.join(saida, "estatisticas.json"), lambda: _pedir_parada_estatisticas(os.path.join(saida, "parar-estatisticas.json")))):
+        if not leitura_em_outro_processo(arquivo):
+            continue
+        achou = True
+        pedir()
+        for _ in range(int(ESPERA_FONTES_S)):
+            dormir(1)
+            if not leitura_em_outro_processo(arquivo):
+                break
+        else:
+            aviso("  O programa ainda termina uma consulta: espere um minuto e tente de novo. / Still finishing a lookup: wait a minute and try again.")
     return achou
+
+
+def _pedir_parada_estatisticas(arquivo):
+    try:
+        os.makedirs(os.path.dirname(arquivo), exist_ok=True)
+        with open(arquivo, "w", encoding="utf-8") as f:
+            f.write("{}")
+    except OSError:
+        pass
 
 
 MSG_NAO_ENCERROU = ("  Não consegui encerrar o RADAR por aqui. Abra o Gerenciador de Tarefas (Ctrl+Shift+Esc), procure \"Python\" "

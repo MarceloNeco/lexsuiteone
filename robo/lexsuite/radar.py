@@ -400,13 +400,19 @@ def estimar_tempo(banco, tribs, dias, hoje=None):
         for sigla, (n, s) in (m.get("tribunais") or {}).items():
             if n:
                 por_diario.setdefault(sigla, []).append(float(s) / n)
-    diarios = 0
+    diarios = baixar = 0
     for sigla in tribs:
         faltam = sum(1 for d in monitor.dias_uteis(hoje, dias) if d != hoje and not banco.versao_caderno(sigla, d.isoformat()))
         if faltam and sigla not in por_diario:
             return None
         diarios += faltam * median(por_diario[sigla]) if faltam else 0
-    return dict({k: median(float(m.get(k) or 0) for m in medidas) for k in ("receita", "fontes", "gravacao")}, diarios=diarios)
+        baixar += faltam
+    r = dict({k: median(float(m.get(k) or 0) for m in medidas) for k in ("receita", "fontes", "gravacao")}, diarios=diarios)
+    # 0.7.58 (Operação): a Receita cresce com os Diários baixados; o tempo de quem lê 1 dia por vez não serve para ler 5
+    lidos = [(float(m.get("receita") or 0), sum(n for n, _s in (m.get("tribunais") or {}).values())) for m in medidas]
+    if any(n for _s, n in lidos):
+        r["receita"] = baixar * median(s / n for s, n in lidos if n)
+    return r
 
 
 def _antivirus(pasta_base):
