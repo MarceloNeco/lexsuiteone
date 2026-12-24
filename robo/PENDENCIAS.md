@@ -167,7 +167,22 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Varredura pela área logada (PJe e Astrea) dos processos recentes sem contato ou valor no Diário, com o RADAR escolhendo os
   processos e montando os lotes: `documentacao/PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md` (Arquitetura, 15/Nov). Não entra na 0.7.48.
 
-## 0.7.57 (23/Dez; diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`, 7 ajustes, e tracejado vermelho da Sazonalidade) — pronta para publicar, depois da 0.7.56
+## 0.7.58 (23/Dez; desenho da gravação sem WAL e fila do CNJ, decisões 76 a 79) — pronta para publicar, fora da `main`
+
+- Feito: gravação em lotes, totais por dia, cópia e compactação, números para o suporte; CNJ e histórico depois da leitura. Folha
+  `documentacao/dod/0.7.58.md`.
+- WAL pronto e desligado: só liga com o Python novo no instalador (o SQLite atual do escritório tem o defeito das duas conexões).
+  Antes de ligar a chave, falta o resto da seção 6 do desenho: `synchronous`, `wal_checkpoint(TRUNCATE)` e a medição com antivírus.
+- Limite conhecido: quem voltar da 0.7.58 para a 0.7.57 e limpar nela não fecha os totais dos dias limpos; ao atualizar de novo, um
+  desses dias só muda se ganhar processo novo.
+- Aberto (Operação, 24/Dez, ressalva 3): o instalador não pede a parada da leitura, da etapa do CNJ nem das estatísticas antes de trocar
+  os arquivos ("Atualizar agora" recusa durante a leitura e pede a vez à etapa do CNJ). Proposta: o instalador chamar
+  `lexsuite_robo.py parar` antes, com teste no Windows. As estatísticas da leitura agendada também não param com "Encerrar o RADAR".
+- Ressalvas baixas da Operação (24/Dez) para depois: "Ler em seguida" oferecido com as estatísticas rodando (`/rodar` recusa); leitura
+  interrompida pode contar tribunal ou dia como lido.
+- Não entra: Lista leve (0.7.59), Python novo no instalador, base dos 24 TRTs, separação dos arquivos.
+
+## 0.7.57 (23/Dez; diagnóstico `documentacao/DIAGNOSTICO-RADAR-2026-12-23.md`, 7 ajustes, e tracejado vermelho da Sazonalidade) — publicada em 24/Dez
 
 - Feito: filtro de tribunais, tela vazia com o motivo, etapas e tempo, "Mostrar", fila, Interromper alinhado, recesso, estatísticas
   em processo à parte, mês incompleto por tribunal. Folha `documentacao/dod/0.7.57.md`.

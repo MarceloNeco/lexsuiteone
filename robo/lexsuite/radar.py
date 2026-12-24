@@ -19,7 +19,7 @@ import unicodedata
 from . import classificar as cl
 from . import cnpj as receita
 from . import compartilhar, config, conta, djen, monitor, prazos, preferencias, saidas, saude, tribunais
-from .banco import LoteDeLeads, limpar_copias_antes
+from .banco import LoteDeLeads, _respirar, limpar_copias_antes
 
 
 class Interrompida(Exception):
@@ -214,6 +214,7 @@ def limpar_banco(banco, r, origem, compactar=False):
     """0.7.48: a limpeza com os prazos do config, registrada no Histórico de leituras (tipo "limpeza"). `compactar` (0.7.58): só em
     processo à parte ("Limpar o banco agora"), quando há bastante espaço vazio no arquivo."""
     resumir, apagar = prazos_limpeza(r or {})
+    banco.totais_parciais = (r or {}).get("totais_parciais", True) is not False
     banco.atualizar_estatisticas_leves(setor_do_lead)  # 0.7.58: o dia que a limpeza fecha fica com a situação e o setor em dia
     lp = banco.limpeza_automatica(resumir, apagar)
     if compactar and banco.vale_compactar():
@@ -399,13 +400,19 @@ def estimar_tempo(banco, tribs, dias, hoje=None):
         for sigla, (n, s) in (m.get("tribunais") or {}).items():
             if n:
                 por_diario.setdefault(sigla, []).append(float(s) / n)
-    diarios = 0
+    diarios = baixar = 0
     for sigla in tribs:
         faltam = sum(1 for d in monitor.dias_uteis(hoje, dias) if d != hoje and not banco.versao_caderno(sigla, d.isoformat()))
         if faltam and sigla not in por_diario:
             return None
         diarios += faltam * median(por_diario[sigla]) if faltam else 0
-    return dict({k: median(float(m.get(k) or 0) for m in medidas) for k in ("receita", "fontes", "gravacao")}, diarios=diarios)
+        baixar += faltam
+    r = dict({k: median(float(m.get(k) or 0) for m in medidas) for k in ("receita", "fontes", "gravacao")}, diarios=diarios)
+    # 0.7.58 (Operação): a Receita cresce com os Diários baixados; o tempo de quem lê 1 dia por vez não serve para ler 5
+    lidos = [(float(m.get("receita") or 0), sum(n for n, _s in (m.get("tribunais") or {}).values())) for m in medidas]
+    if any(n for _s, n in lidos):
+        r["receita"] = baixar * median(s / n for s, n in lidos if n)
+    return r
 
 
 def _antivirus(pasta_base):
@@ -517,6 +524,8 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
         try:
             previsto = estimar_tempo(banco, escolhidos, dias, agora.date())
             if previsto:
+                if regras_da_fila(r):  # 0.7.58: o CNJ não faz mais parte da leitura
+                    previsto["fontes"] = 0
                 plano(previsto)
         except Exception:  # nosec B110 - a estimativa nunca impede a leitura
             pass
@@ -601,15 +610,16 @@ def executar(cfg, banco, aviso=print, pasta_base=None, dias=None, sem_cnpj=False
         if novos:  # 0.7.57 (dono): a tela já pode mostrar estes processos; CNJ e histórico seguem depois
             aviso(f"  Processos gravados: {len(novos)}")
         t_fontes = time.perf_counter()
-        if not interrompida and r.get("fontes_publicas", True):  # 0.7.51 (decisão do dono): cada leitura completa com o CNJ e o histórico do Diário
+        if not interrompida:  # Diário interrompido não fica marcado como lido: a próxima leitura baixa de novo os Diários desta leitura
+            monitor.guardar([], banco, lidos)  # 0.7.58: antes do CNJ; uma queda nele não faz baixar tudo outra vez
+        # 0.7.58 (decisão 77): com a fila ligada, a leitura termina aqui e quem a abriu chama o CNJ depois (`app.completar_depois`)
+        if not interrompida and r.get("fontes_publicas", True) and not regras_da_fila(r):  # 0.7.51 (decisão do dono): cada leitura completa com o CNJ e o histórico do Diário
             try:
                 registro["fontes"] = completar_fontes(banco, agora, [n.get("processo") for n in novos], aviso, parar=parar)
             except Exception as e:  # noqa: BLE001 - as fontes extras nunca derrubam a leitura do Diário
                 aviso(f"  Fontes públicas: não completei agora ({e.__class__.__name__}); a próxima leitura tenta de novo.")
         t_gravacao = time.perf_counter()
         info_consulta = registrar_consulta(banco, consulta, novos, agora, origem) if not interrompida else {}
-        if not interrompida:  # Diário interrompido não fica marcado como lido: a próxima leitura baixa de novo os Diários desta leitura
-            monitor.guardar([], banco, lidos)
         detalhes = {}
         for n in novos:
             detalhes.setdefault(n.get("tribunal") or "?", {"processos": 0, "acoes": 0})["acoes"] += 1
@@ -1190,11 +1200,242 @@ def _confirmar(banco):
         pass
 
 
-def completar_fontes(banco, agora=None, novos=(), aviso=print, parar=None, tempo_max=240, consultar=None, historico=None):
+REGRAS_DA_FILA = {"minutos": 10, "pedidos_dia": 600, "hist_minutos": 3, "voltar": (3, 7, 14, 28), "depois": 30}
+PAUSAS_DO_CNJ = (1, 6, 24)  # horas sem perguntar quando o CNJ responde "muitos pedidos": 1ª, 2ª e da 3ª vez em diante
+
+
+def regras_da_fila(r):
+    """0.7.58 (decisão 77 do dono): as regras da fila do CNJ, com os valores do config.json (`radar`) ou os padrões; None com a
+    chave `cnj_em_segundo_plano` desligada (o CNJ volta para dentro da leitura, como até a 0.7.57)."""
+    r = r or {}
+    if r.get("cnj_em_segundo_plano", True) is False:
+        return None
+
+    def numero(valor, padrao):
+        n = config.inteiro(valor, 0, -1, 100000)
+        return n if n > 0 else padrao
+    p, voltar = REGRAS_DA_FILA, r.get("cnj_voltar_em_dias")
+    voltar = tuple(numero(x, 0) for x in voltar) if isinstance(voltar, list) else ()
+    return {"minutos": numero(r.get("cnj_minutos_por_leitura"), p["minutos"]), "pedidos_dia": numero(r.get("cnj_pedidos_por_dia"), p["pedidos_dia"]),
+            "hist_minutos": numero(r.get("historico_minutos_por_leitura"), p["hist_minutos"]),
+            "voltar": voltar if voltar and all(voltar) else p["voltar"], "depois": numero(r.get("cnj_depois_dias"), p["depois"])}
+
+
+def pausa_do_cnj(banco, agora):
+    """Até quando o CNJ pediu para esperar ("" se não há pausa valendo)."""
+    ate = banco.controle_fonte("cnj")["pausa_ate"]
+    return ate if ate > agora.isoformat(timespec="seconds") else ""
+
+
+def espera_do_cnj(banco, agora, regras, processos):
+    """Por que "Tentar de novo" não consulta o CNJ na hora, em (PT, EN), ou None: o CNJ pediu para esperar, ou as consultas do dia
+    acabaram. Só quando algum destes processos ainda depende do CNJ."""
+    lista = list(processos)[:200]
+    if not regras or not banco.con.execute("SELECT 1 FROM leads l LEFT JOIN fontes f ON f.processo = l.processo AND f.fonte = 'cnj' WHERE l.processo IN ("
+                                           + ",".join("?" * len(lista)) + ") AND coalesce(f.estado, '') <> 'ok' LIMIT 1", lista).fetchone():  # nosec B608 - só interrogações
+        return None
+    ate, c = pausa_do_cnj(banco, agora), banco.controle_fonte("cnj")
+    if ate:
+        d = dt.datetime.fromisoformat(ate)
+        return (f"O CNJ pediu para esperar até {d:%d/%m} às {d:%H:%M}. Este processo vai entre os primeiros na próxima leitura depois disso.",
+                f"The CNJ asked to wait until {d:%m/%d} at {d:%H:%M}. This case goes among the first in the next reading after that.")
+    if c["dia"] == agora.date().isoformat() and c["pedidos"] >= regras["pedidos_dia"]:
+        return ("As consultas de hoje ao CNJ acabaram. Este processo vai entre os primeiros na próxima leitura, a partir de amanhã.",
+                "The CNJ lookups for today are used up. This case goes among the first in the next reading, from tomorrow.")
+    return None
+
+
+def _volta_em(regras, prim, agora):
+    """Quando perguntar de novo por um processo que o CNJ ainda não tem: 3, 7, 14 e 28 dias entre uma pergunta e outra, contados do
+    dia em que o RADAR viu o processo, e depois a cada 30."""
+    try:
+        visto = dt.date.fromisoformat(str(prim)[:10])
+    except ValueError:
+        visto = agora.date()
+    idade, dia, passos = (agora.date() - visto).days, 0, list(regras["voltar"])
+    while dia <= idade:
+        dia += passos.pop(0) if passos else regras["depois"]
+    return (visto + dt.timedelta(days=dia)).isoformat()
+
+
+def _lotes_por_utilidade(fila, tamanho):
+    """Lotes de um tribunal cada (o CNJ só aceita assim), sem furar a ordem: o próximo lote é sempre o do processo mais útil que falta."""
+    por = {}
+    for i, (ind, *resto) in enumerate(fila):
+        por.setdefault(ind, []).append((i, resto))
+    por = {k: v[::-1] for k, v in por.items()}
+    while por:
+        ind = min(por, key=lambda k: por[k][-1][0])
+        lista = por[ind]
+        yield ind, [lista.pop()[1] for _ in range(min(tamanho, len(lista)))]
+        if not lista:
+            por.pop(ind)
+
+
+def _gravar_do_cnj(banco, p, doc, agora, est):
+    """Grava no processo o que o CNJ respondeu (sem confirmar: quem chama confirma o lote)."""
+    from . import datajud
+    res = datajud.resumo_processo(doc)
+    banco.gravar_no_lead(p, "cnj", res, commit=False)
+    banco.marcar_fonte(p, "cnj", "ok", agora, commit=False)
+    est["cnj_ok"] += 1
+    if datajud.classe_nao_e_nova(res.get("classe")):  # cumprimento de sentença não é ação nova (só se ninguém mexeu nele)
+        n = banco.con.execute("UPDATE leads SET fora_criterio = 1 WHERE processo = ? AND coalesce(status, 'novo') = 'novo' "
+                              "AND dados NOT LIKE '%\"manual\"%' AND processo NOT IN (SELECT processo FROM contatos)", (p,)).rowcount
+        if n:
+            est["fora_classe"] += 1
+            banco.registrar_acao("RADAR", "fora_criterio", p, "", "classe: " + res.get("classe", "")[:60], 1)
+
+
+def _hist_uma_tentativa(numero, desde, ate):
+    """0.7.58: na fila, um pedido por vez e sem insistir: quem pede a vez não espera um Diário fora do ar."""
+    return djen.historico_por_numero(numero, desde, ate, buscar=lambda *a, **k: djen.buscar_filtrado(*a, **k, tentativas=1, tempo_limite=30))
+
+
+def _espera_da_falha(agora):
+    return lambda tent: (agora + dt.timedelta(seconds=ESPERA_CNJ[min(max(tent, 1), len(ESPERA_CNJ)) - 1])).isoformat(timespec="seconds")
+
+
+def _completar_pela_fila(banco, agora, regras, consultar, historico, aviso, parar, andamento, so, tempo_max):
+    """0.7.58: `completar_fontes` com as regras da fila (ver `regras_da_fila` e `Banco.fila_fonte`)."""
+    from . import datajud, diagnostico, rede
+    est = {"cnj_ok": 0, "cnj_aguardando": 0, "cnj_nao_encontrado": 0, "cnj_falhou": 0, "cnj_parou": "", "hist_ok": 0, "hist_falhou": 0, "hist_parou": "",
+           "fora_classe": 0, "hist_achados": 0, "cnj_pedidos": 0, "cnj_achados_de_primeira": 0, "cnj_ms_medio": 0, "cnj_dias_ate_achar": {}}
+    andamento, espera = andamento or (lambda *_: None), _espera_da_falha(agora)
+    fraco = lambda d: sinal_texto(d) != "lista de distribuição"
+    # 1) CNJ
+    c, hoje = banco.controle_fonte("cnj"), agora.date().isoformat()
+    if c["dia"] != hoje:
+        c.update({"dia": hoje, "pedidos": 0})
+    limite = tempo_max or regras["minutos"] * 60
+    if consultar and pausa_do_cnj(banco, agora):
+        est["cnj_parou"] = "o CNJ pediu para esperar"
+    elif consultar:
+        cabem = max(0, regras["pedidos_dia"] - c["pedidos"]) * datajud.LOTE
+        fila = []
+        for i, (p, prim, nunca) in enumerate(banco.fila_fonte("cnj", agora, fraco, cabem + 1, so)):
+            ind = datajud.indice_do_numero(p)
+            if ind:
+                fila.append((ind, p, prim, nunca))
+            else:  # ramo da Justiça que esta versão ainda não consulta: sai da fila
+                banco.marcar_fonte(p, "cnj", "ok", agora, causa="não se aplica", commit=False)
+        banco.con.commit()
+        t0, feitos, falhas, ms, total = time.monotonic(), 0, 0, 0.0, min(len(fila), cabem)
+        for ind, lote in _lotes_por_utilidade(fila, datajud.LOTE):
+            c = banco.controle_fonte("cnj")  # relê: o "Tentar de novo" pode ter gastado pedidos ou recebido "espere" ao mesmo tempo
+            est["cnj_parou"] = ("três falhas seguidas" if falhas >= 3 else "interrompido" if parar and parar() else
+                                "o CNJ pediu para esperar" if pausa_do_cnj(banco, agora) else
+                                "tempo desta leitura" if time.monotonic() - t0 >= limite else
+                                "limite de pedidos do dia" if c["dia"] == hoje and c["pedidos"] >= regras["pedidos_dia"] else "")
+            if est["cnj_parou"]:
+                break
+            feitos += len(lote)
+            aviso(f"  Consultando o CNJ: {feitos} de {total}…")
+            andamento("cnj", feitos, total)
+            c = banco.somar_pedido("cnj", hoje)  # antes do pedido: uma queda no meio não perde a conta do dia
+            est["cnj_pedidos"] += 1
+            t1 = time.perf_counter()
+            try:
+                resp = consultar(ind, [p for p, _prim, _n in lote])
+            except Exception as e:  # noqa: BLE001 - CNJ fora, ocupado ou sem chave: fica "falhou" com a causa e tenta depois
+                falhas += 1
+                muitos = isinstance(e, rede.ErroHTTP) and e.codigo == 429
+                for p, _prim, _n in lote:
+                    banco.marcar_fonte(p, "cnj", "falhou", agora, proxima_em=espera, causa=_causa_fonte(e), commit=False)
+                    est["cnj_falhou"] += 1
+                c = banco.controle_fonte("cnj")
+                if muitos:
+                    c["pausas"] += 1
+                    horas = PAUSAS_DO_CNJ[min(c["pausas"], len(PAUSAS_DO_CNJ)) - 1]
+                    c["pausa_ate"] = (agora + dt.timedelta(hours=horas)).isoformat(timespec="seconds")
+                banco.gravar_controle_fonte("cnj", c)  # confirma também o lote
+                if muitos or (isinstance(e, RuntimeError) and "chave" in str(e).lower()):
+                    est["cnj_parou"] = _causa_fonte(e)
+                    break
+                continue
+            falhas, ms = 0, ms + (time.perf_counter() - t1) * 1000
+            for p, prim, nunca in lote:
+                doc = resp.get(re.sub(r"\D", "", p))
+                try:
+                    idade = max(0, (agora.date() - dt.date.fromisoformat(prim[:10])).days)
+                except ValueError:
+                    idade = 0
+                if doc:
+                    _gravar_do_cnj(banco, p, doc, agora, est)
+                    est["cnj_achados_de_primeira"] += 1 if nunca else 0
+                    faixa = diagnostico.faixa_de_dias(idade)
+                    est["cnj_dias_ate_achar"][faixa] = est["cnj_dias_ate_achar"].get(faixa, 0) + 1
+                    continue
+                estado = "aguardando" if idade <= AGUARDANDO_DIAS else "nao_encontrado"
+                banco.marcar_fonte(p, "cnj", estado, agora, proxima_em=_volta_em(regras, prim, agora), commit=False)
+                est["cnj_" + estado] += 1
+            c = banco.controle_fonte("cnj")
+            if c["pausas"] and not pausa_do_cnj(banco, agora):  # respondeu: a contagem das pausas volta ao começo
+                c.update({"pausas": 0, "pausa_ate": ""})
+            banco.gravar_controle_fonte("cnj", c)  # confirma também o lote
+        respondidos = est["cnj_pedidos"] - (est["cnj_falhou"] + datajud.LOTE - 1) // datajud.LOTE
+        est["cnj_ms_medio"] = round(ms / respondidos) if respondidos > 0 else 0
+    # 2) histórico do Diário, só para quem ainda não tem a data do ajuizamento
+    if historico and not (parar and parar()):
+        fila = banco.fila_fonte("diario_hist", agora, fraco, regras["pedidos_dia"] * datajud.LOTE, so)
+        t0, feitos, falhas, marcados, aberta, limite = time.monotonic(), 0, 0, 0, 0, tempo_max or regras["hist_minutos"] * 60
+        for p, _prim, _n in fila:
+            linha = banco.con.execute("SELECT dados FROM leads WHERE processo = ?", (p,)).fetchone()
+            try:
+                d = json.loads((linha or ["{}"])[0] or "{}")
+            except ValueError:
+                d = {}
+            if not fraco(d) or (d.get("cnj") or {}).get("ajuizado"):  # a data já é conhecida: não gasta pedido nem ocupa o lugar de outro
+                banco.marcar_fonte(p, "diario_hist", "ok", agora, causa="não precisa", commit=False)
+                aberta = aberta or time.monotonic()
+                marcados += 1
+                if marcados % 100 == 0:
+                    banco.con.commit()
+                    _respirar(aberta)  # a vez da tela
+                    aberta = 0
+                continue
+            banco.con.commit()
+            aberta = 0
+            est["hist_parou"] = ("três falhas seguidas" if falhas >= 3 else "interrompido" if parar and parar() else
+                                 "tempo desta leitura" if time.monotonic() - t0 >= limite else "")
+            if est["hist_parou"]:
+                break
+            feitos += 1
+            if feitos % 10 == 1:
+                aviso(f"  Histórico do Diário: {feitos}…")
+            andamento("historico", feitos, 0)
+            dig = re.sub(r"\D", "", p)
+            ano = dig[9:13] if len(dig) == 20 else str(agora.year)
+            try:
+                h = historico(p, f"{ano}-01-01", hoje)
+            except Exception as e:  # noqa: BLE001
+                falhas += 1
+                banco.marcar_fonte(p, "diario_hist", "falhou", agora, proxima_em=espera, causa=_causa_fonte(e))
+                est["hist_falhou"] += 1
+                if isinstance(e, rede.BloqueadoForaDoBrasil) or (isinstance(e, rede.ErroHTTP) and e.codigo == 429):
+                    est["hist_parou"] = _causa_fonte(e)
+                    break
+                continue
+            falhas = 0
+            banco.gravar_no_lead(p, "diario_hist", dict(h, consultado_em=hoje), commit=False)
+            banco.marcar_fonte(p, "diario_hist", "ok", agora)
+            est["hist_ok"] += 1
+            est["hist_achados"] += 1 if h.get("pub1") else 0
+        banco.con.commit()
+    if est["cnj_pedidos"] or est["hist_ok"] or est["hist_falhou"]:
+        banco.registrar("fontes", est)  # os números de cada leitura, para o suporte (só contagens)
+        aviso(f"  Fontes públicas: CNJ {est['cnj_ok']} ok, {est['cnj_aguardando']} aguardando, {est['cnj_falhou']} sem resposta; "
+              f"histórico do Diário {est['hist_ok']} ok, {est['hist_falhou']} sem resposta.")
+    return est
+
+
+def completar_fontes(banco, agora=None, novos=(), aviso=print, parar=None, tempo_max=None, consultar=None, historico=None,
+                     regras=None, andamento=None, so=None):
     """Depois da leitura do Diário: para cada processo da Lista (últimos 12 meses), busca no CNJ (DataJud, em lotes de 40) a data de
     ajuizamento, a classe, os assuntos e a jornada, e no Diário o histórico de publicações dos que entraram por sinal fraco. Grava o
     estado de cada fonte (ok, aguardando, não encontrado, falhou) para o "Tentar de novo" e para a próxima leitura repetir o que faltou.
-    Nunca derruba a leitura. Devolve um resumo para o registro."""
+    Nunca derruba a leitura. Devolve um resumo para o registro. 0.7.58: com `regras`, segue a fila por utilidade (`_completar_pela_fila`);
+    `andamento(etapa, feitos, total)` recebe o andamento e `so` limita a estes processos ("Tentar de novo")."""
     from . import datajud
     import sys as _sys
     # nos testes automáticos, só as fontes simuladas rodam (nenhum pedido sai do computador); no programa, "unittest" nunca está carregado
@@ -1202,11 +1443,15 @@ def completar_fontes(banco, agora=None, novos=(), aviso=print, parar=None, tempo
     if sem_rede and consultar is None and historico is None:
         return {}
     agora = agora or dt.datetime.now()
+    if regras:
+        return _completar_pela_fila(banco, agora, regras, None if sem_rede and consultar is None else consultar or datajud.consultar_lote,
+                                    None if sem_rede and historico is None else historico or _hist_uma_tentativa, aviso, parar, andamento, so, tempo_max)
+    tempo_max = tempo_max or 240
     t0, est = time.monotonic(), {"cnj_ok": 0, "cnj_aguardando": 0, "cnj_nao_encontrado": 0, "cnj_falhou": 0, "cnj_parou": "",
                                   "hist_ok": 0, "hist_falhou": 0, "hist_parou": "", "fora_classe": 0}
     pular_cnj, pular_hist = sem_rede and consultar is None, sem_rede and historico is None
     consultar = consultar or datajud.consultar_lote
-    espera = lambda tent: (agora + dt.timedelta(seconds=ESPERA_CNJ[min(max(tent, 1), len(ESPERA_CNJ)) - 1])).isoformat(timespec="seconds")
+    espera = _espera_da_falha(agora)
     amanha = (agora + dt.timedelta(days=1)).isoformat(timespec="seconds")
     cedo = lambda: (parar and parar()) or time.monotonic() - t0 > tempo_max
     # 1) CNJ
@@ -1246,16 +1491,7 @@ def completar_fontes(banco, agora=None, novos=(), aviso=print, parar=None, tempo
             for p, prim in lote:
                 doc = resp.get(re.sub(r"\D", "", p))
                 if doc:
-                    res = datajud.resumo_processo(doc)
-                    banco.gravar_no_lead(p, "cnj", res, commit=False)
-                    banco.marcar_fonte(p, "cnj", "ok", agora, commit=False)
-                    est["cnj_ok"] += 1
-                    if datajud.classe_nao_e_nova(res.get("classe")):  # cumprimento de sentença não é ação nova (só se ninguém mexeu nele)
-                        n = banco.con.execute("UPDATE leads SET fora_criterio = 1 WHERE processo = ? AND coalesce(status, 'novo') = 'novo' "
-                                              "AND dados NOT LIKE '%\"manual\"%' AND processo NOT IN (SELECT processo FROM contatos)", (p,)).rowcount
-                        if n:
-                            est["fora_classe"] += 1
-                            banco.registrar_acao("RADAR", "fora_criterio", p, "", "classe: " + res.get("classe", "")[:60], 1)
+                    _gravar_do_cnj(banco, p, doc, agora, est)
                     continue
                 try:
                     idade = (agora.date() - dt.date.fromisoformat(str(prim)[:10])).days

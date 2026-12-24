@@ -763,7 +763,50 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
       await p.keyboard.press('Escape'); await espera(400); await p.evaluate(() => { const d = document.getElementById('janela'); if (d && d.open) d.close(); });
       await p.evaluate(() => [...document.querySelectorAll('button')].find(x => /^Arquivo/.test(x.innerText.trim()) && x.offsetParent).click()); await p.waitForFunction(() => /^\d[\d.]* processos guardados desde/.test(document.getElementById('arquivo-info').innerText), null, { timeout: 6000 }).catch(() => {});
       confere(/^\d[\d.]* processos guardados desde \d/.test(await texto(p, '#arquivo-info')), '0.7.58: o Arquivo mostra a contagem (' + (await texto(p, '#arquivo-info')).slice(0, 90) + ')');
+      // redesenhar não volta a contagem para "…" enquanto a nova não chega
+      await p.route('**/armazenamento', async r => { await espera(1500); await r.continue().catch(() => {}); });
+      for (const v of [/^Lista/, /^Arquivo/]) { await p.evaluate(x => [...document.querySelectorAll('button')].find(b => new RegExp(x).test(b.innerText.trim()) && b.offsetParent).click(), v.source); await espera(300); }
+      confere(/^\d[\d.]* processos guardados desde \d/.test(await texto(p, '#arquivo-info')), '0.7.58: a contagem não some ao voltar para o Arquivo');
       confere(p._erros.length === 0, '0.7.58 g: nenhum erro ' + p._erros.join(' | ')); await p.close(); }
+
+    // h) 0.7.58: o CNJ segue depois da leitura: linha com andamento e Interromper, "Ler o Diário agora" livre, e no fim o "Mostrar"
+    for (const en of [false, true]) {
+      const fontes = f => ({ rodando: false, erro: null, fila: null, fontes: f });
+      estado = fontes({ rodando: true, etapa: 'cnj', feitos: 400, total: 2300, completados: 0, inicio: '2026-12-23T09:05:00' });
+      p = await abrir(en ? () => { try { localStorage.setItem('lexsuite:idioma', 'en'); } catch (e) {} } : null); let parou = 0;
+      await p.route('**/interromper', r => { parou++; estado = fontes(Object.assign({}, estado.fontes, { parando: true })); r.fulfill({ contentType: 'application/json', body: '{"ok": true}' }); });
+      let lf = await texto(p, '#fontes-linha');
+      confere((en ? /Completing with the CNJ: 400 of 2,300/ : /Completando com o CNJ: 400 de 2\.300/).test(lf), '0.7.58: a faixa mostra a etapa do CNJ (' + lf.replace(/\n/g, ' ') + ')');
+      confere(await p.evaluate(() => !document.getElementById('b-rodar').disabled && !document.querySelector('#estado .progresso')), '0.7.58: com o CNJ andando, "Ler o Diário agora" fica livre e não há barra de leitura');
+      estado = fontes(Object.assign({}, estado.fontes, { feitos: 800 })); await espera(3800);
+      lf = await texto(p, '#fontes-linha'); confere(/800/.test(lf), '0.7.58: o andamento do CNJ anda sozinho (' + lf.replace(/\n/g, ' ') + ')');
+      await p.click('#fontes-linha button'); await espera(700); lf = await texto(p, '#fontes-linha');
+      confere(parou === 1 && (en ? /Stopping/ : /Parando/).test(lf), '0.7.58: Interromper para só a etapa do CNJ (' + lf.replace(/\n/g, ' ') + ')');
+      estado = fontes({ rodando: false, etapa: 'gravacao', feitos: 840, total: 2300, completados: 320, inicio: '2026-12-23T09:05:00', fim: '2026-12-23T09:12:00' }); await espera(3800);
+      lf = await texto(p, '#fontes-linha'); confere((en ? /320 cases completed/ : /320 processos completados/).test(lf), '0.7.58: no fim, a faixa diz quantos foram completados (' + lf.replace(/\n/g, ' ') + ')');
+      let ped = 0; p.on('request', r => { if (/\/dados/.test(r.url())) ped++; });
+      await p.click('#fontes-linha button'); await espera(1500);
+      confere(ped > 0 && !(await texto(p, '#fontes-linha')), '0.7.58: "Mostrar" traz os processos completados e a linha sai');
+      confere(p._erros.length === 0, '0.7.58 h: nenhum erro ' + p._erros.join(' | ')); await p.close();
+    }
+    for (const en of [false, true]) {  // "Tentar de novo" com o CNJ em pausa: o cartão diz quando volta, em vez de "Conferindo…"
+      estado = null; p = await abrir(en ? () => { try { localStorage.setItem('lexsuite:idioma', 'en'); } catch (e) {} } : null);
+      await p.route('**/completar', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, comecou: true, espera: 'O CNJ pediu para esperar até 23/12 às 15:30.', espera_en: 'The CNJ asked to wait until 12/23 at 15:30.' }) }));
+      await p.evaluate(() => document.getElementById('v-lista').click()); await espera(500); await p.fill('#f-busca', 'Empresa Fictícia 7 '); await espera(1500);
+      const ft = await p.evaluate(async () => { const it = document.querySelector('article.item'); if (!it) return 'sem o processo'; it.querySelector('.cab').click(); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector('.fs-tentar'); if (!b) return null; const l = b.closest('.fs-linha'); b.click(); await new Promise(r => setTimeout(r, 500)); return { txt: l.innerText || l.textContent, bt: !!l.querySelector('.fs-tentar') }; });
+      confere(ft && !ft.bt && (en ? /asked to wait until 12\/23/ : /pediu para esperar até 23\/12/).test(ft.txt), '0.7.58: "Tentar de novo" em pausa diz quando o CNJ volta (' + JSON.stringify(ft) + ')'); await p.close();
+    }
+    { const en = false;  // na linha do histórico do Diário, a consulta é feita na hora: o aviso do CNJ não entra
+      estado = null; p = await abrir(en ? () => { try { localStorage.setItem('lexsuite:idioma', 'en'); } catch (e) {} } : null);
+      await p.route('**/dados*', async r => { const x = await r.fetch(), j = await x.json(); (j.itens || []).forEach(i => { i.fontes = { diario_hist: { estado: 'falhou', causa: 'sem resposta (rede ou servidor fora)' } }; }); await r.fulfill({ response: x, body: JSON.stringify(j) }); }); await p.reload(); await espera(1500);
+      await p.route('**/completar', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, comecou: true, espera: 'O CNJ pediu para esperar até 23/12 às 15:30.', espera_en: 'The CNJ asked to wait until 12/23 at 15:30.' }) }));
+      await p.evaluate(() => document.getElementById('v-lista').click()); await espera(500); await p.fill('#f-busca', 'Empresa Fictícia 7 '); await espera(1500);
+      const ft = await p.evaluate(async () => { const it = document.querySelector('article.item'); if (!it) return 'sem o processo'; it.querySelector('.cab').click(); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector('.fs-tentar'); if (!b) return null; const l = b.closest('.fs-linha'); b.click(); await new Promise(r => setTimeout(r, 500)); return { txt: l.innerText || l.textContent, bt: !!l.querySelector('.fs-tentar') }; });
+      confere(ft && /Conferindo/.test(ft.txt) && !/pediu para esperar/.test(ft.txt), '0.7.58: "Tentar de novo" do histórico do Diário não mostra a pausa do CNJ (' + JSON.stringify(ft) + ')'); await p.close();
+    }
+    { estado = { rodando: true, inicio: '2026-12-23T09:00:00', progresso: 90, tribunais: ['TRT2'], etapa: 'gravacao', etapas: ['diarios', 'receita', 'gravacao'], mensagens: [], origem: 'botão' };
+      p = await abrir(); await espera(1800); const eb = await texto(p, '#estado');
+      confere(/Etapa 3 de 3: gravação/.test(eb), '0.7.58: sem o CNJ dentro dela, a leitura tem 3 etapas (' + eb.replace(/\n/g, ' ').slice(0, 160) + ')'); await p.close(); estado = null; }
   }
 
   await b.close();

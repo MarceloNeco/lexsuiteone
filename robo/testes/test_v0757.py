@@ -109,6 +109,16 @@ class TempoRestante(unittest.TestCase):
         _medida(b, {"TRT2": [5, 500]})
         self.assertIsNone(radar.estimar_tempo(b, ["TRT2"], 5, self.HOJE), "uma leitura só não basta")
 
+    def test_leitura_longa_aumenta_tambem_a_receita(self):
+        """Operação (24/Dez, ressalva 2): quem lê 1 dia por vez e pede 5 via o tempo da Receita de um dia só."""
+        b = _banco()
+        for _ in range(2):
+            _medida(b, {"TRT2": [1, 100]}, receita=60)
+        r = radar.estimar_tempo(b, ["TRT2"], 5, self.HOJE)
+        n = r["diarios"] / 100
+        self.assertGreater(n, 2)
+        self.assertEqual(r["receita"], 60 * n)
+
     def test_tribunal_nunca_medido_nao_ha_tempo(self):
         b = _banco()
         _medida(b, {"TRT2": [5, 500]})
@@ -118,7 +128,7 @@ class TempoRestante(unittest.TestCase):
     def test_conta_so_os_diarios_que_faltam_baixar(self):
         b = _banco()
         _medida(b, {"TRT2": [5, 500]})
-        _medida(b, {"TRT2": [1, 100]})
+        _medida(b, {"TRT2": [1, 100]}, receita=2)  # 2 s por Diário, como a de cima
         tudo = radar.estimar_tempo(b, ["TRT2"], 5, self.HOJE)
         self.assertEqual(tudo, {"diarios": 500, "receita": 10, "fontes": 240, "gravacao": 20})
         for d in monitor.dias_uteis(self.HOJE, 5)[-4:]:
