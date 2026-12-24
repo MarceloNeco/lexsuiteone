@@ -1,7 +1,7 @@
 {
- "versao": "0.7.57",
- "arquivo": "LexSuiteONE-RADAR-atualizacao-0.7.57.zip",
- "sha256": "5ce3a9dddf5738e0b6a93cbf9b83737daaf6620b65fb010564043d8e8f687b62",
- "assinatura": "6fef472c0a39faf56a3206847984cf3c8a6cc27d22280d2ddbe50ac438411b1d9430438260550dc40adfbd0e7945b18b5a092e70d91745b01c70c4787522d40f",
- "notas": "Versão 0.7.57 publicada pela automação"
+ "versao": "0.7.58",
+ "arquivo": "LexSuiteONE-RADAR-atualizacao-0.7.58.zip",
+ "sha256": "99d065dca39dbddc52561d794e370cd1efef37ebf3cc0c1db0e509004c193ef7",
+ "assinatura": "ce6e8fbd8f7cab236b6c1748a69fc61c27c29a174cde6d8851a1d713b9e08dea68d9030ee4139c93d5ea2d4c7d5b5a63dd1b587d0db7e23646d63ca8e736a107",
+ "notas": "Versão 0.7.58 publicada pela automação"
 }

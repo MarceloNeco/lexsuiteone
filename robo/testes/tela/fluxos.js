@@ -807,6 +807,17 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
     { estado = { rodando: true, inicio: '2026-12-23T09:00:00', progresso: 90, tribunais: ['TRT2'], etapa: 'gravacao', etapas: ['diarios', 'receita', 'gravacao'], mensagens: [], origem: 'botão' };
       p = await abrir(); await espera(1800); const eb = await texto(p, '#estado');
       confere(/Etapa 3 de 3: gravação/.test(eb), '0.7.58: sem o CNJ dentro dela, a leitura tem 3 etapas (' + eb.replace(/\n/g, ' ').slice(0, 160) + ')'); await p.close(); estado = null; }
+
+    // i) 0.7.59: depois de uma leitura interrompida, a faixa diz o dia de onde a próxima recomeça, em qualquer período, se o tribunal que ficou devendo está escolhido
+    { const d = new Date(); d.setDate(d.getDate() - 11); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+      const n2 = x => ('0' + x).slice(-2), iso = d.getFullYear() + '-' + n2(d.getMonth() + 1) + '-' + n2(d.getDate()), dm = n2(d.getDate()) + '/' + n2(d.getMonth() + 1);
+      for (const [de, tem] of [[{ TRT2: iso }, true], [{ TRT9: iso }, false], [{}, false]]) {
+        estado = null; mudar = j => { j.app.config.tribunais = ['TRT2', 'TRT15']; j.app.config.periodo_botao = 'ultimo_util'; j.app.config.retomar_de = de; }; p = await abrir();
+        const tp = await p.evaluate(() => document.getElementById('p-per-txt').textContent + ' | ' + document.getElementById('rodar-criterio').textContent);
+        confere((tp.split(dm).length === 3) === tem, '0.7.59: a faixa ' + (tem ? 'recomeça em ' : 'sem interrupção não volta a ') + dm + ' (' + tp + ')');
+        confere(p._erros.length === 0, '0.7.59 i: nenhum erro ' + p._erros.join(' | ')); await p.close();
+      }
+      mudar = null; }
   }
 
   await b.close();

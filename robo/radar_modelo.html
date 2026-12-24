@@ -3452,13 +3452,16 @@ window.LEXSUITE_RADAR = null;
   function diasDoPeriodo(per) {
     var hoje_ = new Date(); hoje_.setHours(12, 0, 0, 0);
     var util_ = function (k) { var d = new Date(hoje_); d.setDate(d.getDate() - k); return d.getDay() > 0 && d.getDay() < 6; };
-    if (per === "7dias") { var n7 = 0; for (var k = 1; k <= 7; k++) if (util_(k)) n7++; return Math.max(1, Math.min(10, n7)); }
-    if (per === "desde_ultima") {
-      var u_ = (APP && APP.config && APP.config.ultima_leitura_ok) || ""; if (!/^\d{4}-\d{2}-\d{2}/.test(u_)) return 1;
-      var d0 = new Date(u_.slice(0, 10) + "T12:00:00"), dd = Math.round((hoje_ - d0) / 86400000), n = 0;
+    var desde_ = function (iso) {
+      if (!/^\d{4}-\d{2}-\d{2}/.test(iso || "")) return 1;
+      var dd = Math.round((hoje_ - new Date(iso.slice(0, 10) + "T12:00:00")) / 86400000), n = 0;
       for (var j = 1; j <= dd; j++) if (util_(j)) n++; return Math.max(1, Math.min(10, n));
-    }
-    return 1;
+    };
+    var cf_ = (APP && APP.config) || {}, base_ = 1;
+    if (per === "7dias") { var n7 = 0; for (var k = 1; k <= 7; k++) if (util_(k)) n7++; base_ = Math.max(1, Math.min(10, n7)); }
+    if (per === "desde_ultima") base_ = desde_(cf_.ultima_leitura_ok);
+    Object.keys(cf_.retomar_de || {}).forEach(function (s_) { if (sel[s_]) base_ = Math.max(base_, desde_(cf_.retomar_de[s_])); });  // 0.7.59: o tribunal que ficou devendo
+    return base_;
   }
   function inicioDoPeriodo(per) {  // o dia mais antigo que a leitura vai olhar (DD/MM)
     var falta = diasDoPeriodo(per), d = new Date(); d.setHours(12, 0, 0, 0);
@@ -7140,6 +7143,14 @@ window.LEXSUITE_RADAR = null;
     try { var ks_ = window.LEX_CHAVES_ANTES || []; return ks_.some(function (k_) { return k_.indexOf("lexsuite:") === 0 && k_.indexOf("lexsuite:novidades-") !== 0; }); } catch (e) { return false; }
   })();
   var NOVIDADES = {  // diretriz do dono (12/Nov): linguagem formal e curta, uma linha por mudança, sem detalhe de tela nem frase de efeito
+    "0.7.59": {  // correções registradas em 24/Dez
+      pt: ["Correção da leitura interrompida: os dias que faltaram entram na leitura seguinte, em qualquer período.",
+        "Encerramento do programa pelo instalador antes da troca dos arquivos.",
+        "Correções e atualização do manual."],
+      en: ["Correction of the stopped reading: the missing days are included in the next reading, whatever the period.",
+        "Closing of the program by the installer before the files are replaced.",
+        "Corrections and an updated manual."]
+    },
     "0.7.58": {  // desenho da gravação e fila do CNJ (decisões 76 a 79)
       pt: ["Consulta ao CNJ e ao histórico do Diário depois do término da leitura, em segundo plano, com andamento e Interromper.",
         "Melhoria de desempenho da leitura, da gravação e da abertura do programa com muitos processos guardados.",

@@ -540,8 +540,7 @@ def cmd_radar(a):
                     h_ = dt.datetime.now().hour
                     return estado.parar() or (7 <= h_ < 18) or time.monotonic() - inicio_tudo > 3.5 * 3600
                 if (hora >= 18 or hora < 7) and (sit_h["na_fila"] or sit_h["erros"]):
-                    historico.processar_tudo(banco, aviso=print, parar=parar_h,
-                                             lote=int(cfg["radar"].get("estatisticas_por_vez") or historico.POR_VEZ))
+                    _app.estatisticas_da_noite(AQUI, banco, parar_h, int(cfg["radar"].get("estatisticas_por_vez") or historico.POR_VEZ))
             except Exception as e:  # noqa: BLE001 - as estatísticas antigas nunca atrapalham a leitura
                 print(f"  Estatísticas antigas: não deu certo agora ({e.__class__.__name__}); tento na próxima noite. / Will retry next night.", flush=True)
     except radar.RoboDesligado as e:
