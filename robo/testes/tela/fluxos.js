@@ -843,6 +843,14 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
         await q.evaluate(() => document.querySelector('#janela .botoes .primario').click()); await espera(700);
         await q.evaluate(() => { const s = [...document.querySelectorAll('#lista article.item')].map(a => a.querySelector('select.sit')).filter(x => x.value !== 'em_contato')[3]; s.value = 'em_contato'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await espera(700);
         await q.click('.aviso-desfazer button'); await espera(500); await q.close(); }
+      let mesma = null; { const q = await abrir(); await q.evaluate(() => document.getElementById('v-lista').click()); await espera(700); let vez = 0;  // parou e a pessoa clica Aplicar de novo com a mesma seleção
+        await q.route('**/situacao', r => { const x = JSON.parse(r.request().postData()).processos; vez++; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(vez === 1 ? { ok: true, quantos: 1, pedidos: 2, parou: true, antes: { [x[0]]: 'novo' } } : { ok: true, quantos: 2, pedidos: 2, parou: false, antes: { [x[0]]: 'em_contato', [x[1]]: 'novo' } }) }); });
+        await q.route('**/desfazer', r => { mesma = Object.values(JSON.parse(r.request().postData()).antes); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok": true, "quantos": 2, "pedidos": 2}' }); });
+        await q.evaluate(() => { [...document.querySelectorAll('#lista article.item input[type=checkbox]')].slice(0, 2).forEach(c => c.click()); }); await espera(400);
+        for (let v = 0; v < 2; v++) { await q.evaluate(() => { const s = document.querySelector('#lote select'); s.value = 'em_contato'; s.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('#lote button.forte').click(); }); await espera(400);
+          await q.evaluate(() => document.querySelector('#janela .botoes .primario').click()); await espera(700); }
+        await q.click('.aviso-desfazer button'); await espera(500); await q.close(); }
+      confere(mesma && mesma.join() === 'novo,novo', '0.7.60: repetir com a mesma seleção: o Desfazer volta todos ao que eram (' + JSON.stringify(mesma) + ')');
       confere(outro && outro.length === 1, '0.7.60: mudar outro processo depois da parada não mistura os dois Desfazer (' + JSON.stringify(outro) + ')');
       let pedido = null; await p.route('**/desfazer', r => { pedido = JSON.parse(r.request().postData()).antes; const k = Object.keys(pedido); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(k.length === 3 ? { ok: true, quantos: 2, pedidos: 3, parou: true, restam: { [ids[1]]: 'novo' } } : { ok: true, quantos: 1, pedidos: 1, parou: false, restam: {} }) }); });
       await p.click('.aviso-desfazer button'); await espera(700); const dv = await texto(p, '.aviso-desfazer');

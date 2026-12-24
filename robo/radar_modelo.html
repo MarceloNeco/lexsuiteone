@@ -5003,8 +5003,10 @@ window.LEXSUITE_RADAR = null;
       // 0.7.60: parou no meio (outro programa gravando): diz quantos de quantos, e o Desfazer cobre os que mudaram
       // e, ao repetir para os que faltam, o Desfazer volta também os que já tinham mudado (o "antes" do primeiro vale)
       if (!silencioso || r.parou) {
-        var repete_ = mudouParte && mudouParte.sit === sit && ids.every(function (id) { return mudouParte.faltam[id]; }), faltam_ = {};  // só se for o resto do mesmo pedido
-        ultimoDesfazer = repete_ ? Object.assign({}, r.antes, mudouParte.antes) : r.antes; ids.forEach(function (id) { if (!(id in r.antes)) faltam_[id] = true; });
+        // só junta se for o mesmo pedido de novo (com a mesma seleção ou só o que faltou), não outro processo mudado depois
+        var p_ = mudouParte && mudouParte.sit === sit ? mudouParte : null, faltam_ = {};
+        var repete_ = p_ && ids.every(function (id) { return id in p_.antes || p_.faltam[id]; }) && ids.some(function (id) { return p_.faltam[id]; });
+        ultimoDesfazer = repete_ ? Object.assign({}, r.antes, p_.antes) : r.antes; (repete_ ? Object.keys(p_.faltam) : ids).forEach(function (id) { if (!(id in r.antes)) faltam_[id] = true; });
         mudouParte = r.parou ? { sit: sit, antes: ultimoDesfazer, faltam: faltam_ } : null; mostrarDesfazer(t(r.parou ? "feito_parte" : r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), m: num(r.pedidos), s: t("st_" + sit) }), null, r.parou); }
       cabecalho(); desenhar(); return r;
     }).catch(function () { mostrarAviso(t("falha")); });
