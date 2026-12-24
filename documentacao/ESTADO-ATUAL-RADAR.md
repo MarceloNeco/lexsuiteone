@@ -1,13 +1,15 @@
 # Estado atual do RADAR JUDICIAL (uma página; toda sessão lê antes de responder ao dono)
 
-Atualizado em 24/Dez/2026 pela Produto, com a 0.7.58 no ar (site novo publicado em 01/Dez) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
+Atualizado em 24/Dez/2026 pela Produto, com a 0.7.59 no ar (site novo publicado em 01/Dez) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
 que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" sai DAQUI, não da memória da conversa.
 
 ## 1. No ar
-- Programa **0.7.58** (tag `v0.7.58`, 24/Dez): a leitura termina antes e o CNJ segue por trás; gravação que não prende a tela.
+- Programa **0.7.59** (tag `v0.7.59`, 24/Dez; publicada pela Produto a pedido do dono): leitura que não termina não perde dia (até 10 dias
+  úteis); o instalador pede para o programa parar antes de trocar os arquivos.
+- Antes dela, a **0.7.58** (tag `v0.7.58`, 24/Dez): a leitura termina antes e o CNJ segue por trás; gravação que não prende a tela.
   Antes: 0.7.57 (24/Dez): etapas e tempo aproximado da leitura, "Mostrar" antes do fim, "Ler em seguida",
   Interromper alinhado, tracejado vermelho nos meses incompletos. Antes: 0.7.56 (leitura à parte, tela livre) e 0.7.55. **Nem a
-  0.7.57 nem a 0.7.58 têm retorno do dono sobre o teste no Windows** (seções 15 e 16); da 0.7.56 ele disse que os testes deram certo,
+  0.7.57, nem a 0.7.58, nem a 0.7.59 têm retorno do dono sobre o teste no Windows** (seções 15 a 17); da 0.7.56 ele disse que os testes deram certo,
   sem testar antivírus nem Interromper.
 - Site novo (página inicial) publicado.
 
@@ -31,9 +33,9 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
   vermelho por tribunal nos meses incompletos da sazonalidade.
 - **0.7.58 publicada** (24/Dez, tag v0.7.58; testes do dono: seção 16): a leitura termina antes e o CNJ segue por trás, com andamento e
   Interromper; gravação que não prende a tela mesmo com 1,4 milhão de processos; totais que não encolhem depois da limpeza.
-- **0.7.59** (24/Dez, pronta para publicar, depois do teste da 0.7.58; testes do dono: seção 17): leitura que não termina não perde dia
+- **0.7.59 publicada** (24/Dez, tag v0.7.59; testes do dono: seção 17): leitura que não termina não perde dia
   (até 10 dias úteis); o instalador pede para o programa parar antes de trocar os arquivos; correções menores.
-- **Depois:** 0.7.60 (Lista leve, com protótipo antes),
+- **Depois:** 0.7.60 (Lista leve; protótipo aprovado pelo dono em 24/Dez; falta o desenho da Arquitetura, proposta em `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`),
   AssistONE 1.3.0 com "Perguntar ao assistente" desligado (pergunta 70, respondida).
 - **0.7.55 publicada** (20/Dez, tag v0.7.55): Painel com período vazio, Diário vazio ou incompleto relido, "Atualizado em". Testes: seção 13.
 - **0.7.54** (26/Nov; feedback do dono com a 0.7.53 no escritório; espera o "publica a versão 0.7.54"): Lista, Arquivo e limpeza da
@@ -71,9 +73,9 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 2c. Testar a 0.7.53 com dois computadores (seção 11).
 2d. Testar a 0.7.54 (seção 12, ~10 min).
 2e. Testar a 0.7.55 (seção 13, ~5 min).
-2f. Testar a 0.7.57 e a 0.7.58 juntas, no Windows do escritório, depois de "Atualizar agora" (seções 15 e 16, ~15 min; onde a seção 15
+2f. Testar a 0.7.57, a 0.7.58 e a 0.7.59 juntas, no Windows do escritório, depois de "Atualizar agora" (seções 15 a 17, ~25 min; onde a seção 15
     diz "Etapa X de 5", a 0.7.58 mostra "Etapa X de 3").
-2g. Contar o resultado na conversa da Produto, antes de pedir a 0.7.59 ("publica a versão 0.7.59" na Operação).
+2g. Contar o resultado na conversa da Produto, antes da próxima versão (0.7.60).
 3. Quando quiser: teste de 5 min no PJe com advogado logado (`visita-kr-law/PROMPT-TESTE-GAP-PJE-2026-11-15.md`).
 4. Supabase (Central): TOTP, desligar signups, usuários da equipe; repositório `central-lexsuiteone`.
 5. RootifyONE: "aplicado" (recursos por licença) e os prompts pendentes de lá.

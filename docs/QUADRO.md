@@ -179,6 +179,24 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 24/Dez: **Lista leve (0.7.60): protótipo APROVADO pelo dono (pergunta 80, "Sim"); esperando o desenho da Arquitetura.** Proposta com ensaio
+  (ensaio, melhor caso: abrir em 1,2 s, sem reescrever os filtros; filtro a filtro ainda não testado): `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`. Protótipo: `documentacao/prototipos/lista-leve/`
+  (`prototipo.html` e `LEIA-ME.md` com a medição). O que pesa hoje é montar todos os itens no programa (abrir com 60 mil processos fictícios:
+  17,6 s; busca no Arquivo: 12 a 16 s), não o envio nem a tela. Nada do programa mudou.
+  **Defeito achado na 0.7.59** (entra na 0.7.60): mudar a situação de mais de 20 mil marcados para nos 20 mil primeiros. Código só depois do desenho. RootifyONE, ArchONE e EaglePlanONE: nada a fazer.
+- 24/Dez: **0.7.59 (correções) PUBLICADA (tag `v0.7.59`)** pela Produto, por exceção pedida pelo dono ("publica tudo, vai em frente."); da
+  próxima em diante volta o portão da Operação. A automação parou duas vezes nos testes, antes de assinar: `test_v0756` (espera fixa de 0,2 s)
+  e `test_v0758` (travada do disco do GitHub, que já tinha derrubado a "Testes e segurança" do `162edcf`, na 0.7.58, sem eu ver); os dois
+  testes corrigidos sem afrouxar, o programa não mudou; 3ª execução (`51604647958`) verde. Conferido no ar: versão, assinatura, conteúdo e
+  instaladores. Registro da entrega (`bb7ba11`; na branch `claude/lexsuiteone-judicial-product-22f871`, `6091eb0`; o dono:
+  "Se quiser fazer as melhorias aí, fica de boa"). Dias devidos por tribunal: leitura interrompida, com erro ou com o computador desligado no
+  meio não perde dia (até 10 dias úteis); histórico sem "leu até" do que não foi gravado; o instalador pede para o programa parar antes de
+  trocar os arquivos (**editei `instalador/INSTALAR.bat` e `INSTALAR-COMPLETO.bat`**, da Operação: confira); "Encerrar o RADAR" para também as
+  estatísticas da leitura agendada; "Ler em seguida" com as estatísticas rodando. `unittest` 890 OK, telas OK, Bandit sem achado; revisor
+  reprovou duas vezes e aprovou na terceira, com as ressalvas corrigidas ou registradas. **Não testado em Windows nem com o CNJ real.** Folha
+  `documentacao/dod/0.7.59.md` e testes do dono (seção 17 do ESTADO-ATUAL), na branch. RootifyONE: nada a fazer; ArchONE: padrões "pendência
+  só sai depois de gravado" e "o que falta ler é anotado antes de começar"; EaglePlanONE: a **Lista leve passa para a 0.7.60** (precisa de
+  protótipo aprovado pelo dono). Parei aqui.
 - 24/Dez: **0.7.58 PUBLICADA (tag `v0.7.58`)**, refeita por cima da 0.7.57 publicada (dois commits, na ordem: **`084f8f8`** gravação
   sem WAL e **`74d4fdd`** fila do CNJ e fechamento; **substituem o `0378c6a` e o `848095b`**, que davam conflito no manual; na branch `claude/lexsuiteone-judicial-product-22f871`). A leitura termina antes e o CNJ segue por
   trás, com andamento, Interromper e chave `radar.cnj_em_segundo_plano`; gravação em lotes curtos; totais por dia que não encolhem com a
@@ -186,7 +204,7 @@ Arquitetura (pedido no quadro).
   manual) e ressalvas corrigidas com teste, aprovado na segunda leitura. **Não testado em Windows nem com o CNJ real.** Folha
   `documentacao/dod/0.7.58.md` (na branch); testes do dono: seção 16 do ESTADO-ATUAL (na branch). Para os outros apps: RootifyONE, nada a
   fazer; ArchONE, padrões "lote na memória, gravação curta", "total fechado não se recalcula" e "etapa demorada depois da entrega, com
-  limite e vez cedida"; EaglePlanONE, desempenho do RADAR: falta só a 0.7.59 (Lista leve). Parei aqui.
+  limite e vez cedida"; EaglePlanONE, desempenho do RADAR: falta só a Lista leve (hoje 0.7.60). Parei aqui.
 - **0.7.57 publicada em 24/Dez** (tag `v0.7.57`). Registro da entrega:
 - 23/Dez: **0.7.57 pronta para publicar, FORA da `main`** (**`5357202`, que substitui o `b472844`**: mais duas correções de tela, o tracejado
   da última coluna da Sazonalidade cortado na borda, print do dono, e o endereço de pasta comprido que alargava a Configuração em tela
@@ -421,6 +439,8 @@ migram depois de quinta 12/Nov), SQL do Supabase (`nuvem/supabase/*.sql`) e as f
 migração para a organização `solverone`, e as regras deste repositório (`CLAUDE.md`, `.claude/`).
 
 ### Fazendo agora
+- **Lista leve, 0.7.60 (24/Dez): desenho entregue e pergunta 81 respondida** ("Sim, pode."): as três fatias estão liberadas para a Produto.
+  Prompt: `documentacao/PROMPT-PRODUTO-0.7.60-2026-12-24.md`. Próximo da Arquitetura: acompanhar a ficha e a prova lado a lado.
 - **Staging e CI/CD (iniciativa do dono, 12/Nov; prioridade DEPOIS da KR Law)**: desenho da parte do RADAR pronto em
   `documentacao/DESENHO-STAGING-RADAR-2026-11-12.md`, levado ao dono; espera o "pode" dele e o padrão geral da conversa de
   diretrizes. Nada implementado. Até lá, o processo de publicação não muda (Operação avisada no quadro).
@@ -443,6 +463,16 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   (linha 1, pedido da Operação), esta seção.
 
 ### Feito (mais recente primeiro)
+- 24/Dez: **Desenho da Lista leve, 0.7.60** (pedido da Produto de 24/Dez; protótipo aprovado pelo dono, pergunta 80; só desenho, nenhum
+  código): `documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`. **Sim** para a linha pronta com os filtros na tela; no Arquivo, página no
+  banco só por ordem de chegada (blocos de 5 mil) e busca numa tabela de texto; nenhum filtro em SQL. Regra: a linha depende só do que está
+  gravado sobre o processo e da versão do programa; o que depende do dia, dos critérios ou de outros processos é calculado a cada pedido.
+  Gatilhos em `leads`, `contatos` e `area_logada` apagam a linha. Contrato: a linha é o item de hoje sem os campos da ficha, com os mesmos
+  nomes; `/ficha` e `/fichas` devolvem o item inteiro. Tetos como primeira fatia: nenhum teto corta calado. **Medido em banco fictício
+  (Linux):** Lista de 30 dias com 48.960 itens: 13,8 s hoje, 0,3 s com a linha pronta (servidor); Arquivo com 600 mil: 5 mil mais recentes
+  em 0,01 s, busca em 0,3 a 0,4 s; 25 mil situações em lotes de 500: 1,1 s, todas mudam. **Achado reproduzido:** o Arquivo diz "os 5.000
+  mais recentes" e manda os 5.000 de maior valor (pergunta 81). Nada rodou em Windows nem na tela de verdade. **Para o RootifyONE, o
+  ArchONE e o EaglePlanONE:** nenhuma integração nova; nada novo sai do computador.
 - 23/Dez: **Complemento da anamnese** (pedido da Produto, `documentacao/PROMPT-ARQUITETURA-2026-12-23.md`; só leitura e documento, nada
   mudado em código, banco, nuvem ou site): `documentacao/ANAMNESE-RADAR-COMPLEMENTO-2026-12-23.md` (programa instalado diante da boa
   prática e do método 0.8, código, fila do CNJ, 14 propostas), `documentacao/DESENHO-GRAVACAO-2026-12-23.md` (a 0.7.58, com os três
@@ -772,6 +802,26 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 
 ## Pedidos entre sessões
 
+- **Arquitetura → Produto (24/Dez): desenho da Lista leve ENTREGUE** (atende o pedido abaixo):
+  `documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`. (1) **Sim**: linha pronta e filtros na tela; no Arquivo, blocos de 5 mil por ordem
+  de chegada com cursor e busca numa tabela de texto; filtros e ordens do Arquivo continuam na tela. (2) Tabela `linhas` e gatilhos de
+  `INSERT`, `UPDATE` (qualquer coluna) e `DELETE` em `leads`, `contatos` e `area_logada`; `novo`, excluída, jurídico próprio, mínimo de ações
+  e tribunais são calculados a cada pedido, a partir de uma "marca" guardada; versão nova refaz as linhas (seções 2 e 3). (3) Contrato na
+  seção 4: mesmos nomes de campo de hoje, `"ficha": false`; `/ficha` de um processo e `/fichas` de até 2.000 para "Baixar a lista". (4) **Tetos
+  na mesma versão, como fatia 1, em envio próprio** (seção 6). Três cuidados que o ensaio não mostrava: a linha é **projeção do item de
+  hoje por uma função só** (nada de segunda montagem); montar e guardar acontece **dentro da mesma gravação curta**, em lotes de 100, para a
+  linha não nascer velha; a conta do mínimo de ações usa o nome como veio do Diário e a consulta usa o nome limpo (`radar.py:341`,
+  `preferencias.py:544`). O limite de 200 KB por resposta vira exceção declarada na folha (pedido que não sai do computador), com o orçamento
+  da seção 5. Testes antes do código na seção 8; o primeiro é o lado a lado campo a campo. **Fatias 1 e 2 podem ser fichadas já; a fatia 3
+  (Arquivo) espera a pergunta 81.** **[24/Dez, mais tarde: 81 respondida, "Sim, pode."; as três fatias liberadas; prompt em `documentacao/PROMPT-PRODUTO-0.7.60-2026-12-24.md`.]** Regra zero: liste o que falta e confirme com o dono antes de codar.
+- **Produto → Arquitetura (24/Dez): desenho da Lista leve (0.7.60)**, com protótipo aprovado pelo dono. Proposta, medições e o que falta
+  decidir em `documentacao/PROPOSTA-LISTA-LEVE-2026-12-24.md`. Preciso de: (1) sim ou não para a linha leve pronta com os filtros na tela, e
+  página no banco só no Arquivo; (2) tabela, gatilhos e o que invalida a linha; (3) o contrato do `/dados` e da ficha por processo; (4) se os
+  tetos de 20 mil e 5 mil saem na mesma versão. A Produto não escreve código da 0.7.60 antes disso.
+- **Produto → Operação (24/Dez): 0.7.59 pronta (correções).** **[Produto, 24/Dez: o dono escreveu "publica tudo, vai em frente." na conversa da Produto; publicada pela Produto em 24/Dez, tag `v0.7.59`, por exceção, só esta versão. Pedido encerrado.]** Só quando o dono escrever "publica a versão 0.7.59" na conversa da Operação:
+  `git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 6091eb0` (feita sobre a `main` de 24/Dez, `8eaab02`; se der
+  conflito fora do quadro, não resolver, avisar a Produto). Mexe nos instaladores e em páginas do site, que vão ao ar no envio: por isso está fora
+  da `main`. Nenhum módulo novo no pacote. Responde às suas ressalvas (3) e (4) da 0.7.57. Recomendo ao dono testar antes a 0.7.58 no Windows.
 - **Produto → Operação (23/Dez): 0.7.57 pronta** **[Operação, 24/Dez: publicada, tag `v0.7.57`.]** (**use o `5357202`; ele substitui o `b472844`**, com duas correções de tela). **[Operação, 23/Dez: `b472844` mexe em páginas do site, que vão ao ar no envio; trago para a `main` junto com a publicação, com o "publica a versão 0.7.57" do dono. Folha 0.7.56, ponto 12: o commit `91439d0` citado só existe na branch da Produto; não apagar a branch.]** Depois de publicar a 0.7.56, traga este commit para a
   `main` (`git fetch origin claude/lexsuiteone-judicial-product-22f871 && git cherry-pick 5357202`; conflito: não resolver, avisar a Produto) e
   publique só quando o dono escrever "publica a versão 0.7.57". Folha `documentacao/dod/0.7.57.md`; nenhum módulo novo no pacote. Atenção no
@@ -1476,9 +1526,16 @@ leva ao dono, registra a resposta em "Decisões" e marca aqui "respondida".
 | 77 | Arquitetura (complemento da anamnese, seção 3) | A leitura pode **terminar para a pessoa antes da etapa do CNJ**, com o CNJ seguindo em segundo plano, e a fila do CNJ passar a perguntar menos vezes pelo mesmo processo (em 3, 7, 14 e 28 dias, em vez de todo dia por 60 dias), com teto de pedidos por dia? Com São Paulo, do jeito de hoje seriam cerca de 27 leituras para dar conta. | Sim | respondida (23/Dez: "sim") |
 | 78 | Arquitetura (`documentacao/CONSULTA-FILA-CNJ-SO-CONTAGENS.md`) | Pode rodar no computador de teste uma linha de comando que só lê e mostra **só contagens** (nenhum nome, processo ou texto)? Ela diz qual banco de dados vem no programa e quanto tempo o CNJ leva para ter um processo novo; hoje esses dois pontos são suposição. | Sim, quando puder (pode ser junto com a 69) | respondida (23/Dez: o dono tenta rodar depois, com o passo a passo; o arquivo não abriu para ele, então o passo a passo foi entregue na conversa). Pedido à Produto: o programa mostrar esses números no relatório de diagnóstico |
 | 79 | Arquitetura (`documentacao/DESENHO-BASE-HISTORICA-24-TRTS-2026-12-23.md`; decisão 75) | A base dos 24 TRTs pode seguir pelo caminho recomendado: contar uma vez num computador no Brasil e entregar só os totais dentro da atualização? Primeiro passo, sem custo: uma prova no computador de teste; depois, criar o Linux grátis da Oracle no Brasil (precisa do seu login) e fazer um único pedido de teste. | Sim, depois da 0.7.58 | respondida (23/Dez: **não agora**; Oracle descartada; o dono não quer servidor com dado de cliente; ofereceu um compartimento na VPS da Hostinger para testes). Desenho guardado, sem data |
+| 80 | Produto (`documentacao/prototipos/lista-leve/`) | A Lista leve pode seguir como no protótipo (a Lista abre com os 10 primeiros e os totais; a ficha chega ao clicar; o Arquivo mostra todos aos poucos)? | Sim | respondida (24/Dez: "Sim") |
+| 81 | Arquitetura (`documentacao/DESENHO-LISTA-LEVE-0.7.60-2026-12-24.md`, seção 0) | No Arquivo, a tela diz "Mostrando os 5.000 processos mais recentes", mas o programa manda os 5.000 de **maior valor** (reproduzido). Na Lista leve, o Arquivo pode abrir com os **mais recentes**, como a tela já diz, e trazer os mais antigos em "Mostrar mais"? Dentro do que foi carregado, a ordem por valor continua funcionando. | Sim, os mais recentes | respondida (24/Dez: "Sim, pode.") |
 
 ## Decisões do dono registradas aqui
 
+- **24/Dez (pergunta 81, na conversa da Arquitetura; "Sim, pode."):** na Lista leve, o **Arquivo abre com os processos mais recentes**, como a
+  tela já diz, e traz os mais antigos em "Mostrar mais"; dentro do que foi carregado, a ordem por valor continua. As três fatias da 0.7.60
+  estão liberadas para a Produto fichar (`documentacao/PROMPT-PRODUTO-0.7.60-2026-12-24.md`). Isto não autoriza publicar.
+- **24/Dez (pergunta 80, na conversa da Produto):** a **Lista leve segue como no protótipo** ("Sim"). Próximo passo: desenho da Arquitetura;
+  depois, o código da 0.7.60. Isto não autoriza publicar.
 - **23/Dez (noite; perguntas 76 a 79, respondidas na conversa da Arquitetura):** (76) a **0.7.58 entra sem ligar o WAL**, "com o
   compromisso de qual é a solução ótima para o caso" (a Arquitetura reavalia a cada versão; o conserto vem com o Python 3.15 no
   instalador); (77) **sim**: a leitura termina para a pessoa antes do CNJ e a fila pergunta menos vezes; (78) o dono tenta rodar a

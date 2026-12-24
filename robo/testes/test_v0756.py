@@ -516,15 +516,22 @@ class BloqueiosDaOperacao(ServidorTeste):
         self.assertTrue(json.load(open(self.srv.arquivo_andamento, encoding="utf-8"))["rodando"])
 
     def test_parte_fixa_montada_no_meio_da_gravacao_nao_fica(self):
-        real = app.Tratador._do_post
+        real, real_todo, terminou = app.Tratador._do_post, app.Tratador.do_POST, threading.Event()
 
         def do_post(trat):
             r = real(trat)
             self.srv.parte_fixa(self.srv.config(), bd.Banco(self.srv.caminho_db))  # um /dados que correu junto com a gravação
             return r
-        with mock.patch.object(app.agendar, "agendado", return_value=True) as ag, mock.patch.object(app.Tratador, "_do_post", do_post):
+
+        def do_post_todo(trat):  # a resposta chega à tela antes de o pedido acabar: espera o fim dele, e não um tempo fixo
+            try:
+                return real_todo(trat)
+            finally:
+                terminou.set()
+        with mock.patch.object(app.agendar, "agendado", return_value=True) as ag, mock.patch.object(app.Tratador, "_do_post", do_post), \
+             mock.patch.object(app.Tratador, "do_POST", do_post_todo):
             self.pedir("POST", "/config", {"avisar_ao_terminar": False})
-            time.sleep(0.2)
+            self.assertTrue(terminou.wait(20))
             antes = ag.call_count
             self.pedir("GET", "/dados?dias=1")
             self.assertEqual(ag.call_count, antes + 1)

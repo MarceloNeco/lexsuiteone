@@ -553,7 +553,7 @@ class Banco:
     def pedir_de_novo(self, processos, fontes=("cnj", "diario_hist"), agora=None):
         """"Tentar de novo" da tela: a próxima consulta vale já (proxima_em vazio)."""
         n = 0
-        for p in [str(x) for x in (processos or []) if x][:2000]:
+        for p in [str(x) for x in (processos or []) if x]:
             for f in fontes:
                 n += self.con.execute("UPDATE fontes SET proxima_em = '' WHERE processo = ? AND fonte = ? AND estado <> 'ok'", (p, f)).rowcount
         self.con.commit()
@@ -602,7 +602,7 @@ class Banco:
                 pos = 3
             fila.append((pos, "", -rid, proc, prim, True))
         if so is not None:
-            so = [str(p) for p in so][:2000]
+            so = [str(p) for p in so]
             for i in range(0, len(so), 500):
                 parte = so[i:i + 500]
                 sql = "SELECT l.processo, l.primeira_vez, l.rowid, f.processo " + base + \
@@ -698,40 +698,94 @@ class Banco:
 
     # --- Situação do processo (0.7.13) ---
 
+    def _em_lotes(self, itens, gravar, valeu, tamanho=500):
+        """0.7.60: uma gravação curta por lote, sem cortar nada; entre um lote e outro, a vez é de quem espera. `gravar(parte)` roda
+        dentro da gravação e `valeu(resultado)` só depois de ela entrar no banco. Banco ocupado (ou disco cheio) no primeiro lote: o
+        erro sobe, como antes; no meio: para ali, e o que entrou fica. Devolve True se parou no meio."""
+        self.con.commit()
+        for i in range(0, len(itens), tamanho):
+            if i:
+                _respirar(t0)
+            t0 = time.monotonic()
+            try:
+                self.con.execute("BEGIN IMMEDIATE")
+                r = gravar(itens[i:i + tamanho])
+                self.con.commit()
+            except BaseException as e:
+                self.con.rollback()
+                if i and isinstance(e, sqlite3.OperationalError):
+                    return True
+                raise
+            valeu(r)
+        return False
+
+    def _acao_em_lotes(self, ident, *campos):
+        """O registro de uma mudança em massa é um só: nasce no primeiro lote e cresce com os seguintes, na mesma gravação deles."""
+        if ident is None:
+            self.registrar_acao(*campos)
+            return self.con.execute("SELECT last_insert_rowid()").fetchone()[0]
+        _perfil, _acao, alvo, antes, depois, quantos = campos
+        self.con.execute("UPDATE acoes SET alvo = ?, antes = ?, depois = ?, quantos = ? WHERE rowid = ?", (alvo[:2000], antes, depois, quantos, ident))
+        return ident
+
     def mudar_situacao(self, processos, situacao, perfil="", motivo="", por=""):
-        """Muda a situação de um ou muitos processos. Devolve {quantos, antes: {processo: situação}} (para desfazer).
-        Registra quem, quando (UTC e fuso), o quê e quantos na tabela `acoes`."""
+        """Muda a situação de um ou muitos processos. Devolve {quantos, pedidos, parou, antes: {processo: situação}} ("antes" serve para
+        desfazer). Registra quem, quando (UTC e fuso), o quê e quantos na tabela `acoes`.
+        0.7.60: sem teto calado (até a 0.7.59 só os 20.000 primeiros mudavam): lotes de 500; se o banco travar no meio, o que mudou
+        fica, e a resposta diz quantos de quantos."""
         situacao = situacao_valida(situacao)
         if not situacao:
             raise ValueError("Situação desconhecida.")
-        processos = [str(p) for p in (processos or []) if p][:20000]
-        antes = {}
-        for i in range(0, len(processos), 500):
-            parte = processos[i:i + 500]
+        processos = list(dict.fromkeys(str(p) for p in (processos or []) if p))
+        recusar_acima(len(processos))
+        antes, registro = {}, (None, "", {})  # registro: (qual é, os primeiros números, quantos de cada situação)
+        quando, por = agora_utc_e_fuso()[0], str(por or "")[:120]
+        motivo = (motivo or "")[:80] if situacao in ("descartado", "arquivado") else ""
+
+        def gravar(parte):
             marcas = ",".join("?" * len(parte))
-            for proc, st in self.con.execute(f"SELECT processo, status FROM leads WHERE processo IN ({marcas})", parte):  # nosec B608
-                antes[proc] = st or "novo"
-        quando, fuso = agora_utc_e_fuso()
-        por = str(por or "")[:120]
-        self.con.executemany("UPDATE leads SET status = ?, motivo = ?, status_em = ?, status_por = ? WHERE processo = ?",
-                             [(situacao, (motivo or "")[:80] if situacao in ("descartado", "arquivado") else "", quando, por, p) for p in antes])
-        if situacao == "visto" and por:  # 0.7.53 (decisão 65): "Visto por" vale para o escritório
-            self.con.executemany("UPDATE leads SET visto_por = ?, visto_em = ? WHERE processo = ?", [(por, quando, p) for p in antes])
-        self.con.executemany("INSERT INTO troca_sujos (processo) VALUES (?)", [(p,) for p in antes])  # 0.7.53: vai para os outros
-        self.registrar_acao(perfil, "situacao", ",".join(list(antes)[:50]), json.dumps(_contar(antes.values())), situacao, len(antes))
-        self.con.commit()
-        return {"quantos": len(antes), "antes": antes}
+            eram = {p: st or "novo" for p, st in self.con.execute(f"SELECT processo, status FROM leads WHERE processo IN ({marcas})", parte)}  # nosec B608
+            self.con.executemany("UPDATE leads SET status = ?, motivo = ?, status_em = ?, status_por = ? WHERE processo = ?",
+                                 [(situacao, motivo, quando, por, p) for p in eram])
+            if situacao == "visto" and por:  # 0.7.53 (decisão 65): "Visto por" vale para o escritório
+                self.con.executemany("UPDATE leads SET visto_por = ?, visto_em = ? WHERE processo = ?", [(por, quando, p) for p in eram])
+            self.con.executemany("INSERT INTO troca_sujos (processo) VALUES (?)", [(p,) for p in eram])  # 0.7.53: vai para os outros
+            ident, alvo, contas = registro
+            alvo, contas = alvo or ",".join(list(eram)[:50]), _contar(eram.values(), contas)
+            return eram, (self._acao_em_lotes(ident, perfil, "situacao", alvo, json.dumps(contas), situacao, sum(contas.values())), alvo, contas)
+
+        def valeu(r):
+            nonlocal registro
+            antes.update(r[0])
+            registro = r[1]
+        parou = self._em_lotes(processos, gravar, valeu)
+        return {"quantos": len(antes), "pedidos": len(processos), "parou": parou, "antes": antes}
 
     def desfazer_situacao(self, antes, perfil=""):
-        """Volta cada processo para a situação que tinha (o 'antes' devolvido por mudar_situacao)."""
-        quando, fuso = agora_utc_e_fuso()
-        pares = [(situacao_valida(st) or "novo", quando, str(p)) for p, st in (antes or {}).items()][:20000]
-        self.con.executemany("UPDATE leads SET status = ?, status_em = ?, motivo = CASE WHEN ? IN ('descartado','arquivado') THEN motivo ELSE '' END "
-                             "WHERE processo = ?", [(st, q, st, p) for st, q, p in pares])
-        self.con.executemany("INSERT INTO troca_sujos (processo) VALUES (?)", [(p,) for _st, _q, p in pares])  # 0.7.53
-        self.registrar_acao(perfil, "desfazer", "", "", json.dumps(_contar(st for st, _, _ in pares)), len(pares))
-        self.con.commit()
-        return len(pares)
+        """Volta cada processo para a situação que tinha (o 'antes' devolvido por mudar_situacao). Devolve quantos voltaram."""
+        return self.desfazer_em_lotes(antes, perfil)["quantos"]
+
+    def desfazer_em_lotes(self, antes, perfil=""):
+        """0.7.60: como mudar_situacao, sem teto calado. Devolve {quantos, pedidos, parou, restam: o "antes" do que ainda não voltou}."""
+        quando, restam = agora_utc_e_fuso()[0], {str(p): st for p, st in (antes or {}).items()}
+        recusar_acima(len(restam))
+        pares = [(situacao_valida(st) or "novo", quando, p) for p, st in restam.items()]
+        registro = (None, {})
+
+        def gravar(parte):
+            self.con.executemany("UPDATE leads SET status = ?, status_em = ?, motivo = CASE WHEN ? IN ('descartado','arquivado') THEN motivo ELSE '' END "
+                                 "WHERE processo = ?", [(st, q, st, p) for st, q, p in parte])
+            self.con.executemany("INSERT INTO troca_sujos (processo) VALUES (?)", [(p,) for _st, _q, p in parte])  # 0.7.53
+            contas = _contar((st for st, _q, _p in parte), registro[1])
+            return parte, (self._acao_em_lotes(registro[0], perfil, "desfazer", "", "", json.dumps(contas), sum(contas.values())), contas)
+
+        def valeu(r):
+            nonlocal registro
+            registro = r[1]
+            for _st, _q, p in r[0]:
+                del restam[p]
+        parou = self._em_lotes(pares, gravar, valeu)
+        return {"quantos": len(pares) - len(restam), "pedidos": len(pares), "parou": parou, "restam": restam}
 
     def registrar_acao(self, perfil, acao, alvo, antes, depois, quantos):
         quando, fuso = agora_utc_e_fuso()
@@ -948,7 +1002,7 @@ class Banco:
 
     def desfazer_copia(self, ids):
         """Apaga só contatos copiados (origem "copiado") com estes ids."""
-        ids = [int(i) for i in (ids or []) if str(i).isdigit()][:5000]
+        ids = [int(i) for i in (ids or []) if str(i).isdigit()]
         for i in range(0, len(ids), 500):
             parte = ids[i:i + 500]
             self.con.execute(f"DELETE FROM contatos WHERE origem = 'copiado' AND id IN ({','.join('?' * len(parte))})", parte)  # nosec B608
@@ -968,7 +1022,7 @@ class Banco:
 
     def contatos_de(self, processos):
         """0.7.48: os contatos só destes processos."""
-        saida, lista = [], [str(p) for p in processos][:5000]
+        saida, lista = [], [str(p) for p in processos]
         for i in range(0, len(lista), 500):
             for proc in lista[i:i + 500]:
                 saida += self.contatos(proc)
@@ -1278,7 +1332,7 @@ class Banco:
     def todos_leads(self, vara=None, desde=None, desde_diario=None, processos=None, por_indice=None):
         """0.7.48: `processos` (lista de números) traz só esses, sem varrer o banco inteiro (pedido da área logada)."""
         if processos is not None:
-            saida, lista = [], [str(p) for p in processos][:5000]
+            saida, lista = [], [str(p) for p in processos]
             for i in range(0, len(lista), 500):
                 parte = lista[i:i + 500]
                 saida += self._leads_sql(" AND processo IN (" + ",".join("?" * len(parte)) + ")", tuple(parte))
@@ -1516,8 +1570,17 @@ class Banco:
         return [p for p in self.publicacoes(5000) if (p.get("visto_em") or "") >= desde]
 
 
-def _contar(valores):
-    c = {}
+MAXIMO_POR_PEDIDO = 200_000  # 0.7.60: acima disso o programa recusa e diz o número; abaixo, faz tudo
+
+
+def recusar_acima(n, maximo=MAXIMO_POR_PEDIDO):
+    if n > maximo:
+        raise ValueError(f"São {n:,} de uma vez; o máximo é {maximo:,}. Nada mudou: marque menos e repita.".replace(",", ".") +
+                         f" / That is {n:,} at once; the maximum is {maximo:,}. Nothing changed: select fewer and repeat.")
+
+
+def _contar(valores, desde=None):
+    c = dict(desde or {})
     for v in valores:
         c[v] = c.get(v, 0) + 1
     return c

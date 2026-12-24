@@ -563,6 +563,7 @@ button.col:hover .pe, button.col:focus-visible .pe { background: var(--latao); }
 .selecionar-todos { font-size: .82rem; color: var(--tinta-2); display: flex; align-items: center; gap: 8px; padding: 0 2px 8px; flex-wrap: wrap; scroll-margin-top: 140px; } .selecionar-todos .sel-dir { margin-left: auto; display: flex; gap: 16px; }
 .aviso-desfazer { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--desfazer-b, 18px); z-index: 65; background: var(--folha); color: var(--tinta); border: 1px solid var(--ok-t); border-left: 5px solid var(--ok-t); border-radius: 12px; padding: 10px 14px; display: flex; gap: 14px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: .88rem; max-width: calc(100vw - 24px); }  /* 0.7.50 (dono): outra cor e acima da barra de seleção */
 .aviso-desfazer button { all: unset; cursor: pointer; color: var(--ok-t); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.aviso-desfazer .fecha { text-decoration: none; color: var(--tinta-2); padding: 0 4px; }
 .aviso-desfazer button:focus-visible { outline: 2px solid var(--ok-t); outline-offset: 2px; border-radius: 4px; }
 .lote button:disabled { opacity: .45; cursor: default; }
 /* janela de confirmação */
@@ -589,6 +590,7 @@ button.chip.ocupado::after { border-color: var(--tinta) transparent var(--tinta)
 .al-passos .al-p { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; }
 .al-passos .al-p small { font-size: .7rem; color: var(--tinta-3); } .al-passos .al-p.atual small { color: var(--tinta); font-weight: 600; }
 .al-limite-aviso { color: var(--al-t); font-size: .82rem; }
+.al-cortados { color: var(--al-t); margin: 0 0 6px; }
 .al-resposta.arrastando { outline: 2px dashed var(--latao); outline-offset: -4px; }
 .janela .conteudo { padding: 18px 20px; display: grid; gap: 12px; } .janela h3 { margin: 0; font-size: 1.05rem; }
 .janela .botoes { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
@@ -2371,7 +2373,7 @@ window.LEXSUITE_RADAR = null;
       motivo_sem_cnpj: "O Diário não trouxe o CNPJ desta empresa, então não deu para consultar a Receita. Dá para buscar na área logada do PJe (marque e use \u201cTrazer dados da área logada…\u201d).",
       motivo_receita_sem: "A Receita não tem telefone nem e-mail desta empresa. Dá para buscar na área logada do PJe (petição inicial).",
       motivo_cnpj_a_conferir: "O CNPJ que veio no Diário é de outro nome na Receita; confira no PJe antes de usar.",
-      feito_n: "{n} processos agora em \u201c{s}\u201d.", feito_1: "1 processo agora em \u201c{s}\u201d.", arquivar: "Arquivar", aplicar: "Aplicar", conf_titulo_n: "Mudar {n} processos para \u201c{s}\u201d?", conf_titulo_1: "Mudar para \u201c{s}\u201d?",
+      feito_n: "{n} processos agora em \u201c{s}\u201d.", feito_1: "1 processo agora em \u201c{s}\u201d.", feito_parte: "{n} de {m} processos agora em \u201c{s}\u201d. O programa não conseguiu gravar os outros; repita para os que faltam.", desfeito_parte: "{n} de {m} processos voltaram. O programa não conseguiu gravar os outros; clique em Desfazer de novo.", arquivar: "Arquivar", aplicar: "Aplicar", conf_titulo_n: "Mudar {n} processos para \u201c{s}\u201d?", conf_titulo_1: "Mudar para \u201c{s}\u201d?",
       conf_arquivar: "Eles saem da Lista e continuam no Arquivo e na planilha. Dá para desfazer logo depois.", conf_mudar: "A situação de {n} processo(s) muda agora. Dá para desfazer logo depois.",
       mot_sem_interesse: "sem interesse", mot_ja_cliente: "já é cliente", mot_fora_perfil: "fora do perfil", mot_outro: "outro motivo", motivo: "Motivo", cancelar: "Cancelar",
       aplicar_n: "Mudar {n} processos", aplicar_1: "Mudar", desfazer: "Desfazer", sel_todos: "Selecionar todos os {n} desta lista", sel_limpar: "Limpar seleção", com_sel: "Com os selecionados:",
@@ -2469,7 +2471,7 @@ window.LEXSUITE_RADAR = null;
       motivo_sem_cnpj: "The Court Journal did not bring this company's tax ID, so the federal tax registry (Receita Federal) could not be checked. It can be searched in the PJe logged-in area (select it and use \u201cBring in logged-in area data…\u201d).",
       motivo_receita_sem: "The federal tax registry (Receita Federal) has no phone or e-mail for this company. It can be searched in the PJe logged-in area (initial petition).",
       motivo_cnpj_a_conferir: "The tax ID in the Court Journal belongs to another name in the federal tax registry (Receita Federal); check in PJe before using it.",
-      feito_n: "{n} cases now \u201c{s}\u201d.", feito_1: "1 case now \u201c{s}\u201d.", arquivar: "Archive", aplicar: "Apply", conf_titulo_n: "Change {n} cases to \u201c{s}\u201d?", conf_titulo_1: "Change to \u201c{s}\u201d?",
+      feito_n: "{n} cases now \u201c{s}\u201d.", feito_1: "1 case now \u201c{s}\u201d.", feito_parte: "{n} of {m} cases now \u201c{s}\u201d. The program could not save the others; repeat for the remaining ones.", desfeito_parte: "{n} of {m} cases restored. The program could not save the others; click Undo again.", arquivar: "Archive", aplicar: "Apply", conf_titulo_n: "Change {n} cases to \u201c{s}\u201d?", conf_titulo_1: "Change to \u201c{s}\u201d?",
       conf_arquivar: "They leave the List and stay in the Archive and the spreadsheet. You can undo right after.", conf_mudar: "The status of {n} case(s) changes now. You can undo right after.",
       mot_sem_interesse: "not interested", mot_ja_cliente: "already a client", mot_fora_perfil: "outside the profile", mot_outro: "other reason", motivo: "Reason", cancelar: "Cancel",
       aplicar_n: "Change {n} cases", aplicar_1: "Change", desfazer: "Undo", sel_todos: "Select all {n} in this list", sel_limpar: "Clear selection", com_sel: "With the selected:",
@@ -2584,7 +2586,7 @@ window.LEXSUITE_RADAR = null;
     al_esc_prim: "Os primeiros da lista filtrada", al_esc_prim_x: "Na ordem da lista de agora ({n} processos na tela).", al_esc_prox: "Os próximos da lista filtrada que ainda não foram ao PJe",
     al_esc_prox_x: "Pula os que já foram pedidos (os marcados \u201ctentar depois\u201d voltam). O próximo pedido continua de onde este parou.", al_n_rot: "Quantos:",
     al_dados_rot: "Quais dados:", al_d_valor: "Valor da causa", al_d_data: "Data de ajuizamento", al_d_contato: "Contatos da empresa (endereço, e-mail, telefone, site)", al_d_socio: "Sócio ou administrador citado nos autos (nunca CPF)", al_d_uf: "Estado (UF)",
-    al_resumo: "Vão no pedido: {q} processos, em {l} lote(s) de até 25, só com o que falta em cada um. Tempo estimado na ferramenta: uns {m} min.", al_fora: "({n} da lista também têm algo faltando e ficam para o próximo pedido.)",
+    al_resumo: "Vão no pedido: {q} processos, em {l} lote(s) de até 25, só com o que falta em cada um. Tempo estimado na ferramenta: uns {m} min.", al_fora: "({n} da lista também têm algo faltando e ficam para o próximo pedido.)", al_cortados: "Você marcou {m}; entram na conta os {n} primeiros.", al_cortados_lista: "A lista tem {m}; entram na conta os {n} primeiros.",
     al_nada: "Nenhum processo com dado faltando nessa escolha.", al_limite_x: "Limite por pedido: {n} processos (Configuração → Área logada), em lotes de 25.",
     al_limite_ajuda: "Cada pedido é uma sessão do PJe: o login com token expira em pouco tempo. Por isso o limite é por pedido, não por dia. Processos em que o advogado não atua podem ser bloqueados pelo tribunal; o pedido manda a ferramenta pular esses.",
     al_continuar: "Gerar o pedido", al_p2_x: "Pedido pronto e copiado: {q} processos em {l} lote(s). Tempo estimado: uns {m} min.", al_ferr_rot: "Em qual ferramenta você vai colar?", al_f_outra: "Outra ferramenta",
@@ -2693,7 +2695,7 @@ window.LEXSUITE_RADAR = null;
     al_esc_prim: "The first ones in the filtered list", al_esc_prim_x: "In the current list order ({n} cases on screen).", al_esc_prox: "The next ones in the filtered list not yet sent to PJe",
     al_esc_prox_x: "Skips the ones already asked (the \u201ctry later\u201d ones come back). The next request continues where this one stopped.", al_n_rot: "How many:",
     al_dados_rot: "Which data:", al_d_valor: "Claim value", al_d_data: "Filing date", al_d_contato: "Company contacts (address, e-mail, phone, website)", al_d_socio: "Partner or director mentioned in the case (never a personal tax ID)", al_d_uf: "State",
-    al_resumo: "In the request: {q} cases, in {l} batch(es) of up to 25, only with what each one is missing. Estimated time in the tool: about {m} min.", al_fora: "({n} more in the list are also missing something and stay for the next request.)",
+    al_resumo: "In the request: {q} cases, in {l} batch(es) of up to 25, only with what each one is missing. Estimated time in the tool: about {m} min.", al_fora: "({n} more in the list are also missing something and stay for the next request.)", al_cortados: "You selected {m}; only the first {n} are considered.", al_cortados_lista: "The list has {m}; only the first {n} are considered.",
     al_nada: "No case with missing data in this choice.", al_limite_x: "Limit per request: {n} cases (Settings → Logged-in area), in batches of 25.",
     al_limite_ajuda: "Each request is one PJe session: the token login expires quickly. That is why the limit is per request, not per day. Cases where the lawyer does not act may be blocked by the court; the request tells the tool to skip them.",
     al_continuar: "Create the request", al_p2_x: "Request ready and copied: {q} cases in {l} batch(es). Estimated time: about {m} min.", al_ferr_rot: "Which tool will you paste it into?", al_f_outra: "Another tool",
@@ -4955,8 +4957,10 @@ window.LEXSUITE_RADAR = null;
   function mudarSituacao(ids, sit, motivo, silencioso) {
     return post("/situacao", { processos: ids, situacao: sit, motivo: motivo || "" }).then(function (r) {
       if (!r.ok) { mostrarAviso(r.motivo || t("falha")); return r; }
-      aplicarLocal(r.antes || {}, sit); if (sit === "arquivado") ids.forEach(function (id) { delete selecionados[id]; });
-      if (!silencioso) { ultimoDesfazer = r.antes; mostrarDesfazer(t(r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), s: t("st_" + sit) })); }
+      aplicarLocal(r.antes || {}, sit); if (sit === "arquivado") ids.forEach(function (id) { if (!r.parou || id in r.antes) delete selecionados[id]; });
+      // 0.7.60: parou no meio (outro programa gravando): diz quantos de quantos, e o Desfazer cobre os que mudaram
+      // e, ao repetir para os que faltam, o Desfazer volta também os que já tinham mudado (o "antes" do primeiro vale)
+      if (!silencioso || r.parou) { ultimoDesfazer = mudouParte && mudouParte.sit === sit ? Object.assign({}, r.antes, mudouParte.antes) : r.antes; mudouParte = r.parou ? { sit: sit, antes: ultimoDesfazer } : null; mostrarDesfazer(t(r.parou ? "feito_parte" : r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), m: num(r.pedidos), s: t("st_" + sit) }), null, r.parou); }
       cabecalho(); desenhar(); return r;
     }).catch(function () { mostrarAviso(t("falha")); });
   }
@@ -5005,16 +5009,22 @@ window.LEXSUITE_RADAR = null;
   })();
   function mostrarAviso(txt) { var n = el("span", "erro", noIdioma(txt)); $("estado").insertBefore(n, $("estado").firstChild); setTimeout(function () { if (n.parentNode) n.remove(); }, 9000); }
   var avisoDesfazer = null;
-  function mostrarDesfazer(txt, deNovo) {
+  var mudouParte = null;
+  function mostrarDesfazer(txt, deNovo, fica) {  // `fica` (0.7.60): parou no meio; o aviso não some sozinho
     if (avisoDesfazer) avisoDesfazer.remove();
     var a = el("div", "aviso-desfazer"); a.setAttribute("role", "status"); a.appendChild(el("span", null, txt));
     var b = el("button", null, t("desfazer")); b.type = "button"; a.appendChild(b); document.body.appendChild(a); avisoDesfazer = a; posDesfazer();
     var antes = deNovo || ultimoDesfazer;
-    b.addEventListener("click", function () { a.remove(); post("/desfazer", { antes: antes }).then(function (r) {
-      if (!r.ok) { if (avisoDesfazer === a) { mostrarDesfazer(txt, antes); } avisoRapidoApp(noIdioma(r.motivo || t("falha")), "erro"); return; }  // 0.7.56 (Operação, B3): não gravou: nada muda e dá para tentar de novo
-      aplicarLocal(antes, null); cabecalho(); desenhar();
+    if (fica) { var fx_ = el("button", "fecha", "✕"); fx_.type = "button"; fx_.title = t("fechar"); fx_.setAttribute("aria-label", t("fechar")); fx_.addEventListener("click", function () { mudouParte = null; a.remove(); }); a.appendChild(fx_); }
+    b.addEventListener("click", function () { mudouParte = null; a.remove(); post("/desfazer", { antes: antes }).then(function (r) {
+      if (!r.ok) { if (avisoDesfazer === a) { mostrarDesfazer(txt, antes, fica); } avisoRapidoApp(noIdioma(r.motivo || t("falha")), "erro"); return; }  // 0.7.56 (Operação, B3): não gravou: nada muda e dá para tentar de novo
+      if (r.parou) {  // 0.7.60: voltaram só alguns: na tela também, e o Desfazer continua para os outros
+        var voltaram = {}; Object.keys(antes).forEach(function (k) { if (!(k in r.restam)) voltaram[k] = antes[k]; });
+        aplicarLocal(voltaram, null); ultimoDesfazer = r.restam; mostrarDesfazer(t("desfeito_parte", { n: num(r.quantos), m: num(r.pedidos) }), r.restam, true);
+      } else aplicarLocal(antes, null);
+      cabecalho(); desenhar();
     }).catch(function () { avisoRapidoApp(t("falha"), "erro"); }); });
-    setTimeout(function () { if (a.parentNode) a.remove(); }, 12000);
+    if (!fica) setTimeout(function () { if (a.parentNode) a.remove(); }, 12000);
   }
   function posDesfazer() {  // 0.7.50 (dono): o aviso fica acima da barra "Com os selecionados", sem cobri-la
     if (!avisoDesfazer || !avisoDesfazer.parentNode) return; var l_ = $("lote"), r_ = l_ && !l_.hidden ? l_.getBoundingClientRect() : null;
@@ -5117,6 +5127,7 @@ window.LEXSUITE_RADAR = null;
       clearTimeout(tm_); resumo.textContent = t("carregando"); resumo.classList.add("al-carregando");
       tm_ = setTimeout(function () { post("/area-logada/simular", corpo()).then(function (r) {
         ultimo_ = r; resumo.textContent = ""; resumo.classList.remove("al-carregando");
+        if (r.cortados) resumo.appendChild(alCortados(r));
         if (!r.quantos) { resumo.appendChild(el("span", "erro", t("al_nada"))); return; }
         resumo.appendChild(document.createTextNode(t("al_resumo", { q: num(r.quantos), l: num(r.lotes), m: num(r.minutos) })));
         if (r.fora_do_limite) resumo.appendChild(el("small", null, " " + t("al_fora", { n: num(r.fora_do_limite) })));
@@ -5158,9 +5169,11 @@ window.LEXSUITE_RADAR = null;
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/markdown;charset=utf-8" })); a.download = nome;
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
+  function alCortados(r) { return el("p", "al-cortados", t(AL.escopo === "marcados" ? "al_cortados" : "al_cortados_lista", { m: num(r.pedidos), n: num(r.na_conta) })); }  // 0.7.60: nenhum teto corta calado
   function alPasso2(r, sem_copiar) {
     var c = el("div", "al-janela"); c.appendChild(el("h3", null, t("al_titulo"))); c.appendChild(alPassos(2));
     c.appendChild(el("p", null, t("al_p2_x", { q: num(r.quantos), l: num(r.lotes), m: num(r.minutos) })));
+    if (r.cortados) c.appendChild(alCortados(r));
     var g = el("div", "al-opcoes al-ferr");
     [["claude", "Claude in Chrome"], ["codex", "Codex (OpenAI)"], ["outra", t("al_f_outra")]].forEach(function (o) {
       var l = el("label", "al-opcao" + (AL.ferramenta === o[0] ? " on" : "")), rd = el("input"); rd.type = "radio"; rd.name = "al-fer"; rd.checked = AL.ferramenta === o[0];
@@ -6500,7 +6513,7 @@ window.LEXSUITE_RADAR = null;
         var ac = el("div", "ge-acoes");
         if (semCnpj_) {
           var pv = cacheProv[g.k];
-          if (pv === undefined) { cacheProv[g.k] = null; fetch("/empresas/cnpj-provavel", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ nome: nomeDe(g.rep) }) }).then(function (r_) { return r_.json(); }).then(function (r) {  /* só leitura: não apaga a memória */ cacheProv[g.k] = (r && r.sugestao) || {}; if (agrupar === "empresa") desenhar(); }).catch(function () { cacheProv[g.k] = {}; }); }
+          if (pv === undefined) { cacheProv[g.k] = null; fetch("/empresas/cnpj-provavel", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ nome: nomeDe(g.rep) }) }).then(function (r_) { return r_.json(); }).then(function (r) {  /* só leitura: não apaga a memória */ cacheProv[g.k] = (r && r.sugestao) || {}; if (cacheProv[g.k].cnpj && agrupar === "empresa") desenhar();  /* 0.7.60: sem sugestão, nada muda (antes redesenhava e pedia as empresas de novo, uma vez por empresa) */ }).catch(function () { cacheProv[g.k] = {}; }); }
           else if (pv && pv.cnpj) { var bp = el("button", "lk", t("cp_link", { c: cnpjFmt(pv.cnpj), n: num(pv.com_cnpj) })); bp.type = "button"; bp.addEventListener("click", function () { usarCnpjProvavel(g, pv); }); ac.appendChild(bp); }
         }
         var temC_ = todos.some(function (i) { return i.contato && i.contato.tem; }), semC2_ = todos.some(function (i) { return !(i.contato && i.contato.tem); });
@@ -6526,7 +6539,11 @@ window.LEXSUITE_RADAR = null;
     desenharLote();
     if (falta.length && MODO === "app") {
       var al_ = alcance, gc_ = geracaoCache;
-      fetch("/empresas/processos", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ alcance: al_, empresas: falta.map(function (g) { return { chave: g.k, cnpj: (g.rep.empresa || {}).cnpj || g.rep.cnpj_inferido || "", nome: nomeDe(g.rep) }; }) }) }).then(function (r_) { return r_.json(); }).then(function (r) {  // fetch direto: buscar os anteriores não apaga a memória dos períodos
+      // 0.7.60: em blocos de 40 (o que cada pedido aceita); antes, da 41ª empresa em diante os anteriores não vinham
+      var blocos_ = [], junto_ = { empresas: {} }; for (var ib_ = 0; ib_ < falta.length; ib_ += 40) blocos_.push(falta.slice(ib_, ib_ + 40));
+      blocos_.reduce(function (antes_, bl_) { return antes_.then(function () {
+        return fetch("/empresas/processos", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ alcance: al_, empresas: bl_.map(function (g) { return { chave: g.k, cnpj: (g.rep.empresa || {}).cnpj || g.rep.cnpj_inferido || "", nome: nomeDe(g.rep) }; }) }) }).then(function (r_) { return r_.json(); }).then(function (r) { Object.assign(junto_.empresas, (r && r.empresas) || {}); });
+      }); }, Promise.resolve()).then(function () { return junto_; }).then(function (r) {  // fetch direto: buscar os anteriores não apaga a memória dos períodos
         if (gc_ !== geracaoCache) { if (agrupar === "empresa" && visao !== "painel") desenhar(); return; }  // revisão da Operação: houve gravação no meio (situação velha): não guarda; o desenho novo pede de novo
         Object.keys((r && r.empresas) || {}).forEach(function (k) { cacheEmp[k + "|" + al_] = r.empresas[k]; });
         falta.forEach(function (g) { if (!cacheEmp[g.k + "|" + al_]) cacheEmp[g.k + "|" + al_] = { total: g.itens.length, itens: [] }; });
