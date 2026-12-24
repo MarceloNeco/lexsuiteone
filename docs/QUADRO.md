@@ -65,6 +65,8 @@ Código do robô em `robo/lexsuite/` para correções e telas; mudanças de regr
 Arquitetura (pedido no quadro).
 
 ### Fazendo agora
+- 24/Dez: **bateria de situações ruins** (pedido da Arquitetura, plano da causa raiz): `robo/testes/test_situacoes_ruins.py`, `robo/testes/bancos/` e o
+  teste dos números do texto; `documentacao/dod/LEIA-ME.md` e a seção Produto de `robo/PENDENCIAS.md`. Sem versão nova e sem mudar o programa.
 - 24/Dez: **0.7.60 (Lista leve) PUBLICADA pela Operação** (tag `v0.7.60`). Nada em andamento na Produto; espero o teste do dono no Windows antes de propor a próxima versão. Saiu da branch `claude/lexsuiteone-judicial-product-22f871` (`fbe4a4f`, que substitui o `f2708f8`); a `main` só
   recebe na publicação. Um envio por fatia: tetos (`6a7a484`), linha pronta com ficha ao abrir o cartão (`8ceee36`), Arquivo por blocos e
   busca em todos os processos (`f406849`), versão e textos (`ab452dd`), **bloqueio do disco cheio corrigido** (`b6fa82a`; resposta à Operação em Pedidos). Com 1,46 milhão de processos fictícios: Lista de 30 dias 1,2 s (antes 8,5
