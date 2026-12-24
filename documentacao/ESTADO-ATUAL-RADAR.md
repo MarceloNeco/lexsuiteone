@@ -1,11 +1,12 @@
 # Estado atual do RADAR JUDICIAL (uma página; toda sessão lê antes de responder ao dono)
 
-Atualizado em 23/Dez/2026 pela Produto, com a 0.7.56 corrigida depois dos 5 bloqueios da Operação e pronta para publicar (a 0.7.55 está no ar; site novo publicado em 01/Dez) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
+Atualizado em 24/Dez/2026 pela Produto, com a 0.7.57 no ar (site novo publicado em 01/Dez) (criada pela Arquitetura). **Quem mantém: a Produto**, a cada entrega ou decisão nova, e sempre
 que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" sai DAQUI, não da memória da conversa.
 
 ## 1. No ar
-- Programa **0.7.55** (tag `v0.7.55`): Painel com período vazio sem sumir com os botões, Diário vazio ou incompleto relido sozinho,
-  "Atualizado em" nos quadros. Antes: 0.7.54 (velocidade da Lista e da limpeza, "Mais antigos primeiro", inglês jurídico).
+- Programa **0.7.57** (tag `v0.7.57`, 24/Dez): etapas e tempo aproximado da leitura, "Mostrar" antes do fim, "Ler em seguida",
+  Interromper alinhado, tracejado vermelho nos meses incompletos. Antes: 0.7.56 (leitura à parte, tela livre) e 0.7.55. **Nem a 0.7.56
+  nem a 0.7.57 têm retorno do dono sobre o teste no Windows** (seções 14 e 15).
 - Site novo (página inicial) publicado.
 
 ## 2. Decidido (não perguntar de novo)
@@ -20,10 +21,10 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 - Filtro de cidade: Lista e Painel, não na planilha. Tarefa agendada sempre por `C:\LexSuiteONE\tarefa.xml`.
 
 ## 3. Planejado
-- **0.7.56** (21/Dez, corrigida em 23/Dez; desenho da Arquitetura, partes A a D; espera um novo "publica a versão 0.7.56"): "Ler o Diário agora" roda à parte e a
+- **0.7.56 publicada** (23/Dez, tag v0.7.56; desenho da Arquitetura, partes A a D): "Ler o Diário agora" roda à parte e a
   tela fica livre durante a leitura; marcar situação durante a leitura não trava; Lista e Painel mais rápidos com muitos processos.
   Testes do dono: seção 14.
-- **0.7.57** (23/Dez, pronta para publicar depois da 0.7.56; testes do dono: seção 15): filtro de tribunais sem os que saíram da leitura, tela vazia com o motivo certo,
+- **0.7.57 publicada** (24/Dez, tag v0.7.57; testes do dono: seção 15): filtro de tribunais sem os que saíram da leitura, tela vazia com o motivo certo,
   etapas e "aprox. X min", "Mostrar" antes do fim, fila de leitura e de estatísticas, Interromper alinhado, texto do recesso e tracejado
   vermelho por tribunal nos meses incompletos da sazonalidade.
 - **Depois:** 0.7.58 (jeito de gravar o banco: WAL e lotes), 0.7.59 (Lista leve),
@@ -64,8 +65,8 @@ que o dono pedir "o que falta". A resposta ao dono sobre "o que tem para fazer" 
 2c. Testar a 0.7.53 com dois computadores (seção 11).
 2d. Testar a 0.7.54 (seção 12, ~10 min).
 2e. Testar a 0.7.55 (seção 13, ~5 min).
-2f. Publicar a 0.7.56 ("publica a versão 0.7.56" na Operação) e testar (seção 14, ~10 min).
-2g. Depois da 0.7.56 no ar: publicar a 0.7.57 ("publica a versão 0.7.57" na Operação) e testar (seção 15, ~10 min).
+2f. Testar a 0.7.56 e a 0.7.57 juntas, no Windows do escritório, depois de "Atualizar agora" (seções 14 e 15, ~15 min).
+2g. Só depois desse teste: pedir a 0.7.58 ("publica a versão 0.7.58" na Operação).
 3. Quando quiser: teste de 5 min no PJe com advogado logado (`visita-kr-law/PROMPT-TESTE-GAP-PJE-2026-11-15.md`).
 4. Supabase (Central): TOTP, desligar signups, usuários da equipe; repositório `central-lexsuiteone`.
 5. RootifyONE: "aplicado" (recursos por licença) e os prompts pendentes de lá.
