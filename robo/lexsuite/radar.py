@@ -118,8 +118,8 @@ def _contato_resumo(emp, extras, temcnpj, a_conferir):
     return {"tem": False, "canais": [], "motivo": "cnpj_a_conferir" if a_conferir and not temcnpj else ("receita_sem" if temcnpj else "sem_cnpj")}
 
 
-def item_de_lead(lead, cfg_radar, contatos=None):
-    """Uma linha da lista do dia a partir de um lead do DJEN (só o que pode sair; nenhuma pessoa física do processo)."""
+def _empresa_e_nomes(lead):
+    """(cadastro da empresa ou {}, nomes limpos, CNPJ a conferir): o que a ficha, a linha e a busca mostram da empresa."""
     emp = lead.get("empresa_receita") or {}
     nomes = [cl.limpar_nome(x) for x in (lead.get("empresas") or [])]  # 0.7.11: sem "Intimação" no fim (vale para o já guardado)
     a_conferir = lead.get("cnpj_a_conferir") or ""
@@ -128,6 +128,16 @@ def item_de_lead(lead, cfg_radar, contatos=None):
         a_conferir, emp = emp.get("cnpj") or a_conferir, {}  # ficha de outra parte (guardada antes da 0.7.11): não mostra
     if not emp and not a_conferir:
         a_conferir = (lead.get("cnpjs") or [""])[0]
+    return emp, nomes, a_conferir
+
+
+def _razao_social(emp, nomes):
+    return emp.get("razao_social") or (nomes[0] if nomes else "")
+
+
+def item_de_lead(lead, cfg_radar, contatos=None):
+    """Uma linha da lista do dia a partir de um lead do DJEN (só o que pode sair; nenhuma pessoa física do processo)."""
+    emp, nomes, a_conferir = _empresa_e_nomes(lead)
     teto = float(cfg_radar.get("teto_capital_gigante") or 0)
     from . import banco as _bd
     extras = [c for c in (contatos or {}).get(lead.get("processo"), []) if c.get("validacao") != "descartado"]
@@ -164,7 +174,7 @@ def item_de_lead(lead, cfg_radar, contatos=None):
         "empresas": nomes,
         "empresa": {
             "cnpj": emp.get("cnpj") or "",
-            "razao_social": emp.get("razao_social") or (nomes[0] if nomes else ""),
+            "razao_social": _razao_social(emp, nomes),
             "nome_fantasia": emp.get("nome_fantasia") or "",
             "porte": emp.get("porte") or "", "porte_legivel": porte_legivel(emp.get("porte")),
             "capital_social": emp.get("capital_social") or 0,
@@ -497,6 +507,12 @@ def montar_lista(cfg, banco, agora=None, situacao=None, dias=None, prefs=None, r
     prefs_de, marcados = _prefs_por_area(cfg, banco, prefs), set(escolhidos)
     todas, _n = _prontas(cfg, banco, agora, banco.linhas_do_periodo(desde_diario=desde, por_indice=bool(r.get("filtro_por_data", True))), respirar)
     linhas = [x for x in todas if not x[6] and x[4] in marcados and x[5] != "arquivado"]
+    pagina = _colar(cfg, banco, agora, linhas, prefs_de, respirar, dict(dias=dias, desde=desde, escolhidos=escolhidos, visao="lista", situacao=situacao))
+    return dict(pagina, lidos={x[4] for x in linhas})
+
+
+def _colar(cfg, banco, agora, linhas, prefs_de, respirar, pag):
+    """A página com estas linhas prontas: cola em cada uma o que depende do dia de hoje e dos critérios da pessoa."""
     linhas.sort(key=lambda x: (-x[7], x[8]))
     marcas = json.loads("[" + ",".join(x[11] for x in linhas) + "]")
     teto_de, hoje, por_area, janelas, novos, finais = _tetos(cfg, prefs_de), agora.date(), {}, {}, {}, {}
@@ -521,8 +537,68 @@ def montar_lista(cfg, banco, agora=None, situacao=None, dias=None, prefs=None, r
         excluidas += bool(motivo)
         if distribuida > dia:
             dia = distribuida
-    pagina = _pagina(cfg, agora, False, dias, desde, escolhidos, "lista", situacao, prefs_de, por_area, [], excluidas, dia or hoje.isoformat())
-    return dict(pagina, formato=2, itens_prontos=itens, lidos={x[4] for x in linhas})
+    pagina = _pagina(cfg, agora, False, prefs_de=prefs_de, areas=por_area, itens=[], excluidas=excluidas, dia=dia or hoje.isoformat(), **pag)
+    return dict(pagina, formato=2, itens_prontos=itens)
+
+
+ARQUIVO_POR_VEZ, BUSCA_POR_VEZ = 5000, 1000
+
+
+def texto_de_busca(item):
+    """O texto em que a busca do Arquivo procura (mudou? aumente `banco.REGRA_DA_BUSCA`)."""
+    emp = item.get("empresa") or {}
+    return _texto_de_busca(item.get("processo"), item.get("vara"), item.get("empresas") or [], emp.get("cnpj"), emp.get("razao_social"), emp.get("municipio"))
+
+
+def _texto_de_busca(processo, vara, nomes, cnpj, razao, municipio):
+    return cl.sem_acento(" ".join(str(x) for x in (processo, vara, " ".join(nomes), cnpj, razao, municipio))).lower()
+
+
+def montador_de_busca(banco):
+    """A função que dá o texto de busca de cada processo: [(processo, quando chegou, texto)]; '' = o Arquivo não mostra."""
+    def montar(parte):
+        contatos, saida = {}, []
+        for c in banco.contatos_dos(parte):
+            contatos.setdefault(c["processo"], []).append(c)
+        for lead, _dia, fora in banco.leads_para_linha(parte):
+            texto = ""
+            if not fora and not _fora_da_lista(lead, contatos):
+                emp, nomes, _conferir = _empresa_e_nomes(lead)
+                texto = _texto_de_busca(lead.get("processo"), lead.get("vara"), nomes, emp.get("cnpj") or "", _razao_social(emp, nomes), emp.get("municipio") or "")
+            saida.append((lead.get("processo"), lead.get("primeira_vez") or "", texto))
+        return saida
+    return montar
+
+
+def _ler_cursor(texto, tipo):
+    """A posição que a tela devolve ([quando chegou, desempate]); qualquer outra coisa volta ao começo."""
+    try:
+        quando, resto = json.loads(texto) if 0 < len(texto) <= 200 else (0, 0)
+    except (ValueError, TypeError, RecursionError):
+        return None
+    return [quando, resto] if (isinstance(quando, str) or (quando is None and tipo is int)) and type(resto) is tipo and (tipo is str or 0 <= resto < 2 ** 63) else None
+
+
+def montar_arquivo(cfg, banco, q="", cursor="", agora=None, situacao=None, dias=None, prefs=None, respirar=False):
+    """0.7.60: um bloco do Arquivo (tudo o que o RADAR leu, de qualquer tribunal), o mais recente primeiro, em linhas prontas como as da
+    Lista. Com `q` (sem acento, em minúsculas), procura em todos. None = os textos de busca ainda não estão completos: vale `montar_radar`."""
+    r, agora = cfg.get("radar") or {}, agora or dt.datetime.now()
+    dias = config.inteiro(dias if dias is not None else r.get("dias_na_pagina", 1), 1, 1, 90)
+    if q:
+        achou = banco.buscar_texto(q, montador_de_busca(banco), _ler_cursor(cursor, str), BUSCA_POR_VEZ)
+        if achou is None:
+            return None
+        pares, total, proximo = banco.linhas_dos(achou[0]), achou[1], achou[2]
+    else:
+        pares, proximo = banco.linhas_do_arquivo(_ler_cursor(cursor, int), ARQUIVO_POR_VEZ)
+        total = banco.con.execute("SELECT count(*) FROM leads").fetchone()[0] if proximo and not cursor else None
+    prefs_de = _prefs_por_area(cfg, banco, prefs)
+    linhas = [x for x in _prontas(cfg, banco, agora, pares, respirar)[0] if not x[6]]
+    pagina = _colar(cfg, banco, agora, linhas, prefs_de, respirar, dict(dias=dias, desde=inicio_periodo(agora.date(), dias), visao="arquivo", situacao=situacao,
+                                                                       escolhidos=tribunais.validar(r.get("tribunais") or ["TRT2", "TRT15"])))
+    if total is None and not cursor:
+        total = len(linhas)
+    return dict(pagina, arquivo_total=total, arquivo_busca=q, cursor=_json(proximo) if proximo else "")
 
 
 def fichas(cfg, banco, processos, agora=None, prefs=None):
@@ -563,6 +639,7 @@ def preparar_linhas(cfg, banco, agora=None, parar=None):
             n += _contar_acoes(cfg, banco, agora, janela, True, parar)[1]
     if not (parar and parar()):
         banco.limpar_linhas(agora.date(), DIAS_GUARDADOS, max(janelas | {DIAS_GUARDADOS}))
+        banco.preencher_busca(montador_de_busca(banco), parar=parar)
     return n
 
 

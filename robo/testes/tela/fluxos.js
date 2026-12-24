@@ -950,6 +950,36 @@ const totalLista = p => p.evaluate(() => { const m = document.getElementById('ma
       await p.reload(); await espera(2000); await p.evaluate(() => document.getElementById('v-lista').click()); await espera(700); await p.evaluate(() => document.getElementById('exportar').click()); await espera(700);
       const antigo = await p.evaluate(() => window._csv[0] || ''); const n = antigo.split('\r\n').length;
       confere(n > 5 && novo === antigo, '0.7.60: o arquivo baixado é igual ao do caminho antigo (' + n + ' linhas, ' + novo.length + ' e ' + antigo.length + ' caracteres)'); await p.close(); }
+
+    // n) 0.7.60: Arquivo por blocos: diz quantos de quantos, "Mostrar mais" acrescenta sem repetir, a busca vem em blocos e a ficha abre
+    for (const en of [false, true]) { estado = null; mudar = null; p = await abrir(en ? () => { try { localStorage.setItem('lexsuite:idioma', 'en'); } catch (e) {} } : null); await p.unroute('**/dados*');
+      const pedidos = []; let falha = false, demora = 0;
+      await p.route('**/dados*', async r => { const u = new URL(r.request().url()); if (u.searchParams.get('visao') !== 'arquivo') return r.continue();
+        const c = u.searchParams.get('cursor') || '', q = u.searchParams.get('q') || ''; pedidos.push([q, c]);
+        if (falha && c) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok": false}' });
+        u.searchParams.delete('cursor'); const resp = await r.fetch({ url: u.href }), j = await resp.json(), t0 = j.itens; if (demora && c) await espera(demora);
+        j.itens = c ? t0.slice(11) : t0.slice(0, 12); j.arquivo_total = c ? null : t0.length; j.cursor = c || t0.length <= 12 ? '' : '["2026-12-01 a+b",12]'; j.arquivo_busca = q; j.formato = 2; r.fulfill({ response: resp, body: JSON.stringify(j) }).catch(() => {}); });
+      await p.evaluate(() => document.getElementById('v-arquivo').click()); await espera(1200);
+      const info = () => texto(p, '#arquivo-info'), mais = () => p.evaluate(() => { const b = document.getElementById('b-arq-mais'); return b ? [b.textContent, b.disabled] : null; }), clicar = () => p.evaluate(() => document.getElementById('b-arq-mais').click());
+      const i1 = await info(), m1 = await mais(), tot = Number((i1.match(/(?:recentes de|recent out of) ([\d.,]+)/) || [])[1]);
+      confere(en ? /Showing the 12 most recent out of \d+\. The filters apply to what is on the screen; the search covers everything\./.test(i1) && m1[0] === 'Show 5 thousand more' : /Mostrando os 12 mais recentes de \d+\. Os filtros valem para os que estão na tela; a busca procura em tudo\./.test(i1) && m1[0] === 'Mostrar mais 5 mil', '0.7.60: o Arquivo diz quantos de quantos (' + i1.slice(-170).replace(/\n/g, ' ') + ' ' + m1 + ')');
+      if (en) { await p.close(); continue; }
+      falha = true; await clicar(); await espera(700); const m2 = await mais();
+      confere(m2 && m2[0] === 'Mostrar mais 5 mil' && !m2[1] && /mais recentes de/.test(await info()), '0.7.60: falhou, o que já estava na tela fica e o botão volta (' + m2 + ')'); falha = false;
+      demora = 900; await clicar(); await espera(250); const m3 = await mais(); await espera(1500); demora = 0;
+      confere(m3[1] && /Carregando/.test(m3[0]), '0.7.60: enquanto carrega, o botão diz e não aceita outro clique (' + m3 + ')');
+      const ids = await p.evaluate(() => { const n = document.getElementById('b-mais50') || null; for (let k = 0; k < 9 && document.getElementById('b-mais50') && document.getElementById('b-mais50').offsetParent; k++) document.getElementById('b-mais50').click(); return [...document.querySelectorAll('#lista article.item .num-proc')].map(e => e.textContent); });
+      confere(pedidos.filter(x => x[1]).slice(-1)[0][1] === '["2026-12-01 a+b",12]' && !(await mais()) && !/mais recentes de/.test(await info()), '0.7.60: o cursor volta inteiro; no fim, não há mais aviso nem botão');
+      confere(ids.length >= 12 && new Set(ids).size === ids.length && (ids.length === tot || ids.length >= 38), '0.7.60: os blocos se somam sem repetir (' + ids.length + ' de ' + tot + ')');
+      await p.evaluate(() => document.querySelector('#lista article.item .cab').click()); await espera(900);
+      confere(/Razão social/i.test(await p.evaluate(() => document.querySelector('#lista article.item .ficha').innerText)), '0.7.60: a ficha abre também no Arquivo');
+      const buscar = v => p.evaluate(x => { const b = document.getElementById('f-busca'); b.value = x; b.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+      await p.evaluate(() => { document.getElementById('v-painel').click(); }); await espera(300); await p.reload(); await espera(1800); await p.evaluate(() => document.getElementById('v-arquivo').click()); await espera(1000);
+      await buscar('empresa'); await espera(1600); const i4 = await info(), m4 = await mais();
+      confere(/Busca no programa: \d+ processo\(s\) com "empresa"\. Mostrando os 12 mais recentes\./.test(i4) && m4 && m4[0] === 'Mostrar mais mil', '0.7.60: a busca diz o total e mostra os mais recentes (' + i4.slice(-120).replace(/\n/g, ' ') + ' ' + m4 + ')');
+      demora = 1500; await clicar(); await espera(200); await buscar(''); await espera(3000); demora = 0;
+      confere(/Mostrando os 12 mais recentes de/.test(await info()), '0.7.60: o bloco de uma busca que a pessoa já largou não entra na tela (' + (await info()).slice(-120).replace(/\n/g, ' ') + ')');
+      confere(p._erros.filter(e => !/503/.test(e)).length === 0, '0.7.60 n: nenhum erro ' + p._erros.join(' | ')); await p.close(); }
   }
 
   await b.close();
