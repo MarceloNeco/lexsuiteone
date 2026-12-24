@@ -167,6 +167,16 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 - Varredura pela área logada (PJe e Astrea) dos processos recentes sem contato ou valor no Diário, com o RADAR escolhendo os
   processos e montando os lotes: `documentacao/PLANO-VARREDURA-AREA-LOGADA-SEM-DATA.md` (Arquitetura, 15/Nov). Não entra na 0.7.48.
 
+## 0.7.60 (24/Dez; Lista leve, "Pode começar a 0.7.60, as três fatias") — pronta para publicar
+
+- Feito: tetos calados fora, linha pronta com ficha ao abrir o cartão, Baixar a lista em blocos, Arquivo por blocos e busca em todos os
+  processos. Folha `documentacao/dod/0.7.60.md`, com as medidas.
+- Limites: a primeira abertura depois de atualizar monta as linhas do período uma vez (com 60 mil processos no mês, uns 20 s no computador
+  de teste); os textos da busca são preenchidos no fim da primeira leitura, e até lá a busca usa o caminho antigo, mais lento.
+- Cortes antigos que ficaram, anotados para a Arquitetura no quadro: resposta colada da área logada (200 mil caracteres), leitura de
+  arquivo de contatos (2, 3 e 20 mil linhas), consulta pública (50 mil processos por dia) e a passagem única de situações da versão antiga (20 mil).
+- Não testado: Windows, antivírus e CNJ de verdade (roteiro na seção 18 do ESTADO-ATUAL).
+
 ## 0.7.59 (24/Dez; correções registradas, "Se quiser fazer as melhorias aí, fica de boa") — publicada em 24/Dez
 
 - Feito: dias devidos por tribunal: leitura interrompida, com erro ou com o computador desligado no meio não perde dia, no limite de 10
