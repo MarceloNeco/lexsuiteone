@@ -174,7 +174,10 @@ class NovoLinhaPronta(ListaIgual):
             fichas = radar.fichas(CFG, self.b, list(antigos), AGORA, prefs=prefs)
             self.assertEqual(set(fichas), set(antigos))
             for p, f in fichas.items():
-                self.assertEqual(f, dict(antigos[p], ficha=True))
+                esperado = dict(antigos[p], ficha=True)
+                esperado.pop("acoes_na_janela", None)
+                del esperado["excluida"]  # depende do mínimo de ações (conta no banco inteiro); a linha da Lista já traz
+                self.assertEqual(f, esperado)
         self.assertEqual(radar.fichas(CFG, self.b, ["nao-existe"], AGORA), {})
 
 
@@ -264,6 +267,41 @@ class NovoLinhaNuncaVelha(ListaIgual):
         mais_velho = b.con.execute("SELECT min(max(dia, substr(quando, 1, 10))) FROM linhas").fetchone()[0]
         self.assertGreaterEqual(mais_velho, (HOJE - dt.timedelta(days=40)).isoformat())
         self.igual(b, dias=90)
+
+
+class NovoJanelaLonga(ListaIgual):
+    """Revisão da fatia 2: o mínimo de ações aceita janela de até 365 dias, e a linha pronta só fica guardada por 100."""
+    LONGA = _prefs(minimo_acoes=3, janela_dias=365)
+
+    def setUp(self):
+        self.b = _novo()
+        _variado(self.b, dias=300)
+
+    def test_conta_igual_e_so_abre_cada_processo_uma_vez(self):
+        self.igual(self.b, dias=30, prefs=self.LONGA)
+        n = self.b.con.execute("SELECT count(*), sum(linha IS NULL) FROM linhas").fetchone()
+        self.assertEqual(n[0], self.b.con.execute("SELECT count(*) FROM leads").fetchone()[0])
+        self.assertGreater(n[1], 900)  # dos antigos ficam só os nomes, não a linha
+        with mock.patch.object(bd.Banco, "leads_para_linha", side_effect=AssertionError("abriu os processos de novo")):
+            radar.montar_lista(CFG, self.b, AGORA, dias=30, prefs=self.LONGA)
+            with mock.patch.object(bd.Banco, "linhas_do_periodo", side_effect=AssertionError("a ficha não conta o banco")):
+                self.assertEqual(len(radar.fichas(CFG, self.b, [_num(1), _num(2)], AGORA, prefs=self.LONGA)), 2)
+        self.igual(self.b, dias=90, prefs=self.LONGA)  # quem só tinha os nomes vira linha inteira quando a Lista pede
+        self.b.mudar_situacao([_num(900)], "visto")
+        self.igual(self.b, dias=30, prefs=self.LONGA)
+
+    def test_limpeza_guarda_os_nomes_da_janela_e_tira_a_linha(self):
+        cfg = {"radar": dict(CFG["radar"], dias_na_pagina=90)}
+        with mock.patch.object(radar, "_prefs_por_area", return_value=lambda area: self.LONGA):
+            radar.preparar_linhas(cfg, self.b, AGORA)
+            radar.preparar_linhas(cfg, self.b, AGORA + dt.timedelta(days=60))
+        limite = (HOJE - dt.timedelta(days=40)).isoformat()
+        velhas = self.b.con.execute("SELECT count(*), sum(linha IS NOT NULL) FROM linhas WHERE dia < ? AND quando < ?", (limite, limite)).fetchone()
+        self.assertGreater(velhas[0], 900)
+        self.assertEqual(velhas[1], 0)
+        with mock.patch.object(radar, "_prefs_por_area", return_value=lambda area: _prefs()):
+            radar.preparar_linhas(cfg, self.b, AGORA + dt.timedelta(days=60))
+        self.assertEqual(self.b.con.execute("SELECT count(*) FROM linhas WHERE dia < ? AND quando < ?", (limite, limite)).fetchone()[0], 0)
 
 
 class NovoBancoOcupado(ListaIgual):

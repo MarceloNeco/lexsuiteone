@@ -2347,7 +2347,7 @@ window.LEXSUITE_RADAR = null;
       preparando_banco: "Preparando o banco de dados para esta versão (só na primeira vez)…",
       ultima: "Última atualização em {q}: {s}", nunca: "Ainda não leu neste computador.", erro: "A leitura parou. {e}", ver_detalhes: "Ver detalhes técnicos", ver_mensagens: "Mensagens anteriores", hist_abrir: "Histórico de leituras", hist_fechar: "Fechar o histórico", hist_vazio: "Nenhuma leitura registrada ainda.", hist_quando: "Quando", hist_origem: "Origem", hist_trib: "Tribunal", hist_dias: "Dias pedidos", hist_resp: "Resposta", hist_causa: "Situação", hist_fez: "O que o programa fez", hist_dur: "Duração", c_ok: "Lido", c_ainda_nao_liberado_3h: "Hoje só às 3h", c_nao_publicado: "Ainda não publicado", c_governo_fora: "Site do CNJ fora do ar", c_bloqueio_fora_do_brasil: "Fora do Brasil", c_sem_internet: "Sem internet", c_erro_do_programa: "Erro do programa", aviso_3h: "O Diário de hoje só fica disponível a partir das 3h da manhã. Li até o último dia já publicado ({d}); nada a fazer.", aviso_tribs: "{n} tribunal(is): {m}", carregando: "Carregando...", falha: "Não consegui falar com o programa. Ele pode ter sido encerrado: abra de novo pelo atalho.",
       f_valor: "Acima de {min}", f_gig: "Sem jurídico próprio provável", trib_todos: "Todos os tribunais", ord_valor: "Maior valor primeiro", ord_hora: "Ordem de chegada", exportar: "Baixar a lista (.csv)", exportar_n: "Preparando a lista… {n} %", exportar_falha: "Não foi possível preparar a lista agora. Tente de novo.",
-      ficha_vindo: "Carregando a ficha…", ficha_falha: "Não foi possível abrir esta ficha agora.", ficha_apagada: "Este processo não está mais neste computador (limpeza dos dados antigos) e saiu da Lista.",
+      ficha_vindo: "Carregando a ficha…", ficha_falha: "Não foi possível abrir esta ficha agora.", ficha_velha: "Esta ficha pode estar desatualizada: não foi possível buscar de novo agora.", exportar_fora: "{n} processos não estão mais neste computador e ficaram fora do arquivo.", exportar_fora1: "1 processo não está mais neste computador e ficou fora do arquivo.", ficha_apagada: "Este processo não está mais neste computador (limpeza dos dados antigos) e saiu da Lista.",
       mostrando: "Mostrando {a} de {b}", mais: "Mostrar mais {n}", grupo_hora: "{h}, {t}",
       conferir: "valor a conferir", conferir_sub: "no PJe, atrás do captcha", manual: "digitado",
       empresa: "Empresa", processo: "Processo",
@@ -2446,7 +2446,7 @@ window.LEXSUITE_RADAR = null;
       preparando_banco: "Preparing the database for this version (first time only)…",
       ultima: "Last update at {q}: {s}", nunca: "Not read on this computer yet.", erro: "The reading stopped. {e}", ver_detalhes: "Show technical details", ver_mensagens: "Earlier messages", hist_abrir: "Reading history", hist_fechar: "Close the history", hist_vazio: "No reading recorded yet.", hist_quando: "When", hist_origem: "Source", hist_trib: "Court", hist_dias: "Days requested", hist_resp: "Response", hist_causa: "Status", hist_fez: "What the program did", hist_dur: "Duration", c_ok: "Read", c_ainda_nao_liberado_3h: "Today only after 3 a.m.", c_nao_publicado: "Not published yet", c_governo_fora: "CNJ site down", c_bloqueio_fora_do_brasil: "Outside Brazil", c_sem_internet: "No internet", c_erro_do_programa: "Program error", aviso_3h: "Today\u2019s Court Journal is only available from 3 a.m. I read up to the last published day ({d}); nothing to do.", aviso_tribs: "{n} court(s): {m}", carregando: "Loading...", falha: "Could not reach the program. It may have stopped: open it again from the shortcut.",
       f_valor: "Above {min}", f_gig: "Without likely in-house counsel", trib_todos: "All courts", ord_valor: "Highest value first", ord_hora: "Arrival order", exportar: "Download the list (.csv)", exportar_n: "Preparing the list… {n} %", exportar_falha: "The list could not be prepared right now. Try again.",
-      ficha_vindo: "Loading the case file…", ficha_falha: "This case file could not be opened right now.", ficha_apagada: "This case is no longer on this computer (old data cleanup) and has left the List.",
+      ficha_vindo: "Loading the case file…", ficha_falha: "This case file could not be opened right now.", ficha_velha: "This case file may be out of date: it could not be fetched again right now.", exportar_fora: "{n} cases are no longer on this computer and were left out of the file.", exportar_fora1: "1 case is no longer on this computer and was left out of the file.", ficha_apagada: "This case is no longer on this computer (old data cleanup) and has left the List.",
       mostrando: "Showing {a} of {b}", mais: "Show {n} more", grupo_hora: "{h}, {t}",
       conferir: "value to check", conferir_sub: "in PJe, behind the captcha", manual: "typed",
       empresa: "Company", processo: "Case",
@@ -4792,8 +4792,13 @@ window.LEXSUITE_RADAR = null;
   }
   function trazerFicha(i, alvo, preencher) {  // depois de recarregar a Lista, um cartão aberto mostra a ficha que já tinha enquanto a nova chega
     var velha = fichasVistas[i.id];
-    if (velha) { juntarFicha(i, velha); preencher(); }
+    if (velha) { juntarFicha(i, velha); i.ficha = false; preencher(); }  // continua "por buscar": um redesenho no meio não pode dar a antiga por atual
     else { alvo.textContent = ""; var es_ = el("div", "ficha-estado"); es_.setAttribute("role", "status"); es_.appendChild(el("span", "roda-mini")); es_.appendChild(document.createTextNode(" " + t("ficha_vindo"))); alvo.appendChild(es_); }
+    var avisar_ = function (txt, limpar) {
+      if (limpar) alvo.textContent = ""; else { var ja_ = alvo.querySelector(".ficha-estado"); if (ja_) ja_.remove(); }
+      var er_ = el("div", "ficha-estado erro"), b_ = el("button", "btn-txt", t("fs_tentar")); er_.setAttribute("role", "status"); b_.type = "button";
+      b_.addEventListener("click", function () { trazerFicha(i, alvo, preencher); }); er_.appendChild(el("span", null, txt)); er_.appendChild(b_); alvo.insertBefore(er_, alvo.firstChild);
+    };
     pedirFicha(i.id).then(function (r) {
       if (!r.ok) { delete fichasVistas[i.id]; if (acharItem(i.id)) { tirarDaMemoria(i.id); avisoRapidoApp(t("ficha_apagada"), "ok"); cabecalho(); desenhar(); } return; }
       var mudou = !velha || JSON.stringify(velha) !== JSON.stringify(r.item), foco = document.activeElement;
@@ -4801,9 +4806,7 @@ window.LEXSUITE_RADAR = null;
       fichasVistas[i.id] = r.item; juntarFicha(i, r.item);
       if (mudou && alvo.isConnected && !(foco && /^(INPUT|SELECT)$/.test(foco.tagName) && alvo.contains(foco))) preencher();  // não apaga o que a pessoa está digitando
     }).catch(function () {
-      if (velha || !alvo.isConnected) return;
-      alvo.textContent = ""; var er_ = el("div", "ficha-estado erro"), b_ = el("button", "btn-txt", t("fs_tentar")); er_.setAttribute("role", "status"); b_.type = "button";
-      b_.addEventListener("click", function () { trazerFicha(i, alvo, preencher); }); er_.appendChild(el("span", null, t("ficha_falha"))); er_.appendChild(b_); alvo.appendChild(er_);
+      if (alvo.isConnected) avisar_(t(velha ? "ficha_velha" : "ficha_falha"), !velha);
     });
   }
   function tirarDaMemoria(id) {
@@ -4999,7 +5002,10 @@ window.LEXSUITE_RADAR = null;
       aplicarLocal(r.antes || {}, sit); if (sit === "arquivado") ids.forEach(function (id) { if (!r.parou || id in r.antes) delete selecionados[id]; });
       // 0.7.60: parou no meio (outro programa gravando): diz quantos de quantos, e o Desfazer cobre os que mudaram
       // e, ao repetir para os que faltam, o Desfazer volta também os que já tinham mudado (o "antes" do primeiro vale)
-      if (!silencioso || r.parou) { ultimoDesfazer = mudouParte && mudouParte.sit === sit ? Object.assign({}, r.antes, mudouParte.antes) : r.antes; mudouParte = r.parou ? { sit: sit, antes: ultimoDesfazer } : null; mostrarDesfazer(t(r.parou ? "feito_parte" : r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), m: num(r.pedidos), s: t("st_" + sit) }), null, r.parou); }
+      if (!silencioso || r.parou) {
+        var repete_ = mudouParte && mudouParte.sit === sit && ids.every(function (id) { return mudouParte.faltam[id]; }), faltam_ = {};  // só se for o resto do mesmo pedido
+        ultimoDesfazer = repete_ ? Object.assign({}, r.antes, mudouParte.antes) : r.antes; ids.forEach(function (id) { if (!(id in r.antes)) faltam_[id] = true; });
+        mudouParte = r.parou ? { sit: sit, antes: ultimoDesfazer, faltam: faltam_ } : null; mostrarDesfazer(t(r.parou ? "feito_parte" : r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), m: num(r.pedidos), s: t("st_" + sit) }), null, r.parou); }
       cabecalho(); desenhar(); return r;
     }).catch(function () { mostrarAviso(t("falha")); });
   }
@@ -6666,11 +6672,18 @@ window.LEXSUITE_RADAR = null;
       return fetch("/fichas", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ processos: parte.map(function (i) { return i.id; }) }) }).then(function (r) { return r.json(); }).then(function (r) {
         if (!r.ok) throw new Error("fichas");
         var veio = {}; r.itens.forEach(function (f) { veio[f.id] = f; });
-        parte.forEach(function (i) { prontas[i.id] = linhaCsv(juntarFicha(Object.assign({}, i, { _linha: null, empresa: Object.assign({}, i.empresa), cnj: Object.assign({}, i.cnj) }), veio[i.id] || {})); });
+        parte.forEach(function (i) { prontas[i.id] = veio[i.id] ? linhaCsv(juntarFicha(Object.assign({}, i, { _linha: null, empresa: Object.assign({}, i.empresa), cnj: Object.assign({}, i.cnj) }), veio[i.id])) : null; });
         n += parte.length; andar(); return bloco();
       });
     };
-    bloco().then(function () { baixarLista(itens.map(function (i) { return prontas[i.id] || linhaCsv(i); })); fim(); }).catch(function () { fim(); mostrarAviso(t("exportar_falha")); });
+    bloco().then(function () {
+      var fora = 0, linhas = [];
+      itens.forEach(function (i) {
+        var l = i.id in prontas ? prontas[i.id] : linhaCsv(i); if (!l) { fora++; return; }
+        var v = valorDe(i); l[21] = v.v == null ? "" : v.v; l[22] = v.fonte; l[23] = t("st_" + statusDe(i)); linhas.push(l);  // mudados pela pessoa enquanto as fichas chegavam
+      });
+      baixarLista(linhas); fim(); if (fora) mostrarAviso(t(fora === 1 ? "exportar_fora1" : "exportar_fora", { n: num(fora) }));
+    }).catch(function () { fim(); mostrarAviso(t("exportar_falha")); });
   }
   function linhaCsv(i) {
     var e = i.empresa || {}, v = valorDe(i); return [i.tribunal, i.vara, i.processo, i.classe, i.rito, i.diario_em || i.distribuida_em, (i.ajuizado && i.ajuizado_fonte !== "aproximada" ? i.ajuizado : i.ajuizada_em), e.razao_social || (i.empresas || [])[0], (i.empresas || []).slice(1).join(" | "), cnpjFmt(e.cnpj), cnaeFmt(e.cnae), e.atividade, e.porte_legivel || e.porte, e.capital_social, e.simples == null ? "" : (e.simples ? "sim" : "não"), e.municipio, e.uf, [e.telefone, e.telefone2].filter(Boolean).join(" | "), e.email, (e.socios || []).map(function (s) { return s.nome; }).join(" | "), i.gigante ? "sim" : "", v.v == null ? "" : v.v, v.fonte, t("st_" + statusDe(i)), i.excluida || ""];

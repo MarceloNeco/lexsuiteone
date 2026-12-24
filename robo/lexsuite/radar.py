@@ -447,8 +447,18 @@ def _montador(cfg, banco):
     return montar
 
 
-def _guardar_desde(agora):
-    return (agora.date() - dt.timedelta(days=DIAS_GUARDADOS)).isoformat()
+def _montador_de_nomes(banco):
+    """Só o que o mínimo de ações conta (os nomes): a janela vai até 365 dias, e a linha inteira só serve para o que a tela mostra."""
+    versao = _versao()
+
+    def montar(parte):
+        return [(lead.get("processo"), versao, dia, lead.get("primeira_vez") or "", "", "", 2 if fora else 0, 0, "",
+                 _json(sorted({cl.chave_nome(n) for n in lead.get("empresas") or []})), None, None) for lead, dia, fora in banco.leads_para_linha(parte)]
+    return montar
+
+
+def _guardar_desde(agora, dias=DIAS_GUARDADOS):
+    return (agora.date() - dt.timedelta(days=dias)).isoformat()
 
 
 def _prontas(cfg, banco, agora, linhas, respirar=False, parar=None):
@@ -465,7 +475,7 @@ def _contar_acoes(cfg, banco, agora, dias, respirar=False, parar=None):
     desde = (agora.date() - dt.timedelta(days=dias)).isoformat()
     linhas = banco.linhas_do_periodo(desde=desde, colunas="processo, versao, some, nomes")
     faltam = [p for p, x in linhas if x is None]
-    novas = banco.montar_linhas(faltam, _montador(cfg, banco), _guardar_desde(agora), respirar, parar) if faltam else {}
+    novas = banco.montar_linhas(faltam, _montador_de_nomes(banco), _guardar_desde(agora, max(dias, DIAS_GUARDADOS)), respirar, parar) if faltam else {}
     listas = [x[3] for _p, x in linhas if x and x[2] != 2] + [x[9] for x in novas.values() if x[6] != 2]
     return collections.Counter(itertools.chain.from_iterable(json.loads("[" + ",".join(listas) + "]"))), len(novas)
 
@@ -516,10 +526,11 @@ def montar_lista(cfg, banco, agora=None, situacao=None, dias=None, prefs=None, r
 
 
 def fichas(cfg, banco, processos, agora=None, prefs=None):
-    """{processo: o item completo} destes processos, igual ao que o Arquivo mostra, com `ficha: True`. Quem não existe mais não vem."""
+    """{processo: o item completo} destes processos, igual ao que o Arquivo mostra, com `ficha: True`. Quem não existe mais não vem.
+    Não traz `excluida`: depende do mínimo de ações, que conta o banco inteiro, e a linha da Lista já diz."""
     agora = agora or dt.datetime.now()
     prefs_de = _prefs_por_area(cfg, banco, prefs)
-    teto_de, lista, contatos, grupos, janelas, itens = _tetos(cfg, prefs_de), list(dict.fromkeys(str(p) for p in processos)), {}, {}, {}, []
+    teto_de, lista, contatos, itens = _tetos(cfg, prefs_de), list(dict.fromkeys(str(p) for p in processos)), {}, []
     for c in banco.contatos_dos(lista):
         contatos.setdefault(c["processo"], []).append(c)
     area = banco.area_por_processo(lista)
@@ -528,13 +539,6 @@ def fichas(cfg, banco, processos, agora=None, prefs=None):
         item = _completar_item(item_de_lead(lead, {"teto_capital_gigante": teto_de(frente)}, contatos), lead, prefs_de(frente), area, agora.date())
         item["ficha"] = True
         itens.append(item)
-        grupos.setdefault(frente, []).append(item)
-    for frente, itens_a in grupos.items():
-        p = prefs_de(frente)
-        janela = int(p.get("janela_dias") or 30)
-        if int(p.get("minimo_acoes") or 1) > 1 and janela not in janelas:
-            janelas[janela] = _contar_acoes(cfg, banco, agora, janela)[0]
-        preferencias.aplicar(itens_a, p, janelas.get(janela) if int(p.get("minimo_acoes") or 1) > 1 else None)
     _por_fontes(banco, itens)
     return {i["processo"]: i for i in itens}
 
@@ -553,11 +557,12 @@ def preparar_linhas(cfg, banco, agora=None, parar=None):
     dias = max(30, config.inteiro(r.get("dias_na_pagina", 1), 1, 1, 90))
     n = _prontas(cfg, banco, agora, banco.linhas_do_periodo(desde_diario=inicio_periodo(agora.date(), dias)), True, parar)[1]
     prefs_de = _prefs_por_area(cfg, banco)
-    for janela in {int(p.get("janela_dias") or 30) for p in map(prefs_de, preferencias.AREAS) if int(p.get("minimo_acoes") or 1) > 1}:
+    janelas = {int(p.get("janela_dias") or 30) for p in map(prefs_de, preferencias.AREAS) if int(p.get("minimo_acoes") or 1) > 1}
+    for janela in janelas:
         if not (parar and parar()):
-            n += _contar_acoes(cfg, banco, agora, min(janela, DIAS_GUARDADOS), True, parar)[1]
+            n += _contar_acoes(cfg, banco, agora, janela, True, parar)[1]
     if not (parar and parar()):
-        banco.limpar_linhas(agora.date(), DIAS_GUARDADOS)
+        banco.limpar_linhas(agora.date(), DIAS_GUARDADOS, max(janelas | {DIAS_GUARDADOS}))
     return n
 
 

@@ -1389,21 +1389,23 @@ class Banco:
         `desde_diario`: pela data no Diário (a Lista); `desde`: por quando o programa leu (o mínimo de ações). A linha vem como a
         tupla de `colunas` (as duas primeiras são sempre o processo e a versão); None = não há ou é de outra versão do programa."""
         from . import VERSAO
-        cols = "l.rowid, l.primeira_vez, l.processo, " + ", ".join("n." + c for c in colunas.split(", ")[1:])
+        nomes = colunas.split(", ")
+        i_linha = 2 + nomes.index("linha") if "linha" in nomes else 3  # guardada só com os nomes (mínimo de ações) não serve para a tela
+        cols = "l.rowid, l.primeira_vez, l.processo, " + ", ".join("n." + c for c in nomes[1:])
         junta = " LEFT JOIN linhas n ON n.processo = l.processo WHERE "
         if desde is not None:
             linhas = self.con.execute("SELECT " + cols + " FROM leads l" + junta + "l.primeira_vez >= ?", (desde,)).fetchall()  # nosec B608 - textos fixos
             return [(x[2], x[2:] if x[3] == VERSAO else None) for x in linhas]  # só para contar: a ordem não importa
         elif por_indice and FILTRO_POR_DATA and self.tem_indices:  # as mesmas duas partes de `sql_periodo`
-            linhas = self.con.execute("SELECT " + cols + " FROM leads l INDEXED BY leads_data" + junta + "l.data GLOB ? AND l.data >= ?",  # nosec B608
-                                      (_DATA_OK, str(desde_diario)[:10])).fetchall()
-            linhas += self.con.execute("SELECT " + cols + " FROM leads l INDEXED BY leads_primeira_vez" + junta +  # nosec B608
-                                       "(l.data IS NULL OR NOT (l.data GLOB ?)) AND l.primeira_vez >= ?", (_DATA_OK, str(desde_diario)[:10])).fetchall()
+            linhas = self.con.execute("SELECT " + cols + " FROM leads l INDEXED BY leads_data" + junta + "l.data GLOB ? AND l.data >= ? UNION ALL "  # nosec B608
+                                      "SELECT " + cols + " FROM leads l INDEXED BY leads_primeira_vez" + junta +
+                                      "(l.data IS NULL OR NOT (l.data GLOB ?)) AND l.primeira_vez >= ?",
+                                      (_DATA_OK, str(desde_diario)[:10], _DATA_OK, str(desde_diario)[:10])).fetchall()
         else:
             linhas = self.con.execute("SELECT " + cols + " FROM leads l" + junta + self._DIA_DO_PERIODO + " >= ?", (desde_diario,)).fetchall()  # nosec B608
         linhas.sort(key=lambda x: x[0])
         linhas.sort(key=lambda x: (x[1] is not None, x[1] or ""), reverse=True)
-        return [(x[2], x[2:] if x[3] == VERSAO else None) for x in linhas]
+        return [(x[2], x[2:] if x[3] == VERSAO and x[i_linha] is not None else None) for x in linhas]
 
     _DIA_DO_PERIODO = ("(CASE WHEN data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN substr(data, 1, 10)"
                        " ELSE substr(primeira_vez, 1, 10) END)")
@@ -1455,17 +1457,21 @@ class Banco:
             self.con.execute(f"PRAGMA busy_timeout = {int(espera)}")
         return saida
 
-    def limpar_linhas(self, hoje, dias=100):
-        """A Lista mostra no máximo 90 dias: linha mais velha que isso não fica guardada. Em lotes curtos."""
-        limite, n = (hoje - dt.timedelta(days=dias)).isoformat(), 0
-        while True:
-            t0 = time.monotonic()
-            r = self.con.execute("DELETE FROM linhas WHERE rowid IN (SELECT rowid FROM linhas WHERE dia < ? AND quando < ? LIMIT 2000)", (limite, limite)).rowcount
-            self.con.commit()
-            n += max(0, r)
-            if r < 2000:
-                return n
-            _respirar(t0)
+    def limpar_linhas(self, hoje, dias=100, dias_nomes=100):
+        """A Lista mostra no máximo 90 dias: linha mais velha que isso não fica guardada; até `dias_nomes` (a janela do mínimo de ações)
+        ficam só os nomes. Em lotes curtos."""
+        n = 0
+        for comando, d in (("DELETE FROM linhas WHERE rowid IN (SELECT rowid FROM linhas WHERE dia < ? AND quando < ? LIMIT 2000)", max(dias, dias_nomes)),
+                           ("UPDATE linhas SET linha = NULL, marca = NULL WHERE rowid IN "
+                            "(SELECT rowid FROM linhas WHERE dia < ? AND quando < ? AND linha IS NOT NULL LIMIT 2000)", dias)):
+            limite, r = (hoje - dt.timedelta(days=d)).isoformat(), 2000
+            while r >= 2000:
+                t0 = time.monotonic()
+                r = self.con.execute(comando, (limite, limite)).rowcount
+                self.con.commit()
+                n += max(0, r)
+                _respirar(t0)
+        return n
 
     @staticmethod
     def _lead_da_linha(r):
