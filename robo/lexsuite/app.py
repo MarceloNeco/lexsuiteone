@@ -630,6 +630,18 @@ def esperar_fontes(pasta, limite_s=None):
 
 
 def completar_depois(pasta, cfg, banco, aviso=print, desde=None, situacao=None, consultar=None, historico=None):
+    """A etapa do CNJ e, no fim, as linhas prontas da Lista (0.7.60). Devolve True se cedeu a vez a outra tarefa. Nunca levanta."""
+    inicio = desde or dt.datetime.now().isoformat()
+    cedeu = _completar_com_cnj(pasta, cfg, banco, aviso, inicio, situacao, consultar, historico)
+    if not cedeu:
+        try:
+            radar.preparar_linhas(cfg, banco, parar=lambda: bool(_pedido_de_parar(pasta, inicio)))
+        except Exception as e:  # noqa: BLE001 - só adianta trabalho: sem isto, a primeira abertura monta
+            aviso(f"  Lista: a preparação ficou para a próxima abertura ({e.__class__.__name__}).")
+    return cedeu
+
+
+def _completar_com_cnj(pasta, cfg, banco, aviso=print, desde=None, situacao=None, consultar=None, historico=None):
     """A leitura já terminou e a tela está livre: completa os processos com o CNJ e o histórico do Diário, com o andamento em
     saida/fontes.json, e no fim grava a planilha de novo com o que veio. Para no Interromper e cede a vez a outra tarefa (o que falta
     fica na fila). `desde`: a hora em que a leitura terminou. Devolve True se cedeu a vez. Nunca levanta."""
@@ -1323,7 +1335,12 @@ class Tratador(BaseHTTPRequestHandler):
                 dias = min(dias, config.inteiro(qs.get("max", ["90"])[0], 90, 1, 90))
             banco = bd.Banco(s.caminho_db)
             visao = "arquivo" if qs.get("visao", [""])[0] == "arquivo" else "lista"
-            pagina = radar.montar_radar(cfg, banco, situacao=s.estado.situacao, dias=dias, visao=visao)
+            leve = visao == "lista" and radar.lista_leve(cfg)  # 0.7.60: linhas prontas; a ficha vem quando a pessoa abre o cartão
+            if leve:
+                pagina = radar.montar_lista(cfg, banco, situacao=s.estado.situacao, dias=dias, respirar=s.leitura_ativa() or bool(etapa_fontes(s.pasta).get("rodando")))
+            else:
+                pagina = radar.montar_radar(cfg, banco, situacao=s.estado.situacao, dias=dias, visao=visao)
+            prontos, lidos = pagina.pop("itens_prontos", None), pagina.pop("lidos", set())
             if visao == "arquivo":  # 0.7.16: com dezenas de milhares de ações, a tela recebe as 5 mil mais recentes; a busca vai ao programa
                 q = cl.sem_acento(str(qs.get("q", [""])[0] or "")).lower().strip()[:80]
                 if q:
@@ -1343,7 +1360,7 @@ class Tratador(BaseHTTPRequestHandler):
                 pagina["armazenamento"]["limpeza"] = dict(pagina["armazenamento"].get("limpeza") or {}, rodando=bool(getattr(s, "limpando", False)))
             pagina["historico"] = dict(pagina.get("historico") or {}, rodando=dict(s.hist) if s.hist.get("rodando") else {})
             if visao == "lista":  # 0.7.57 (dono): tribunal escolhido que ainda não foi lido é dito pelo nome (fora da parte guardada: muda na hora)
-                lidos_ = banco.tribunais_lidos() | {i.get("tribunal") for i in pagina["itens"]}
+                lidos_ = banco.tribunais_lidos() | lidos | {i.get("tribunal") for i in pagina["itens"]}
                 pagina["nunca_lidos"] = [x for x in tribunais.validar(r.get("tribunais")) if x not in lidos_]
             pagina["area_logada"] = {"tem_resposta": banco.area_tem_resposta(), "pendente": banco.area_pedido()}  # 0.7.46
             comp = cfg["compartilhar"]
@@ -1383,9 +1400,17 @@ class Tratador(BaseHTTPRequestHandler):
                 "conta": conta.situacao(cfg), "marca": marca(s.pasta),
                 "computador": _computador_para_tela(s),  # 0.7.47: Configuração → Sobre este computador
             }
-            self._responder(pagina)
-            _medir_dados(s, banco, pedido_dias, visao, t_dados, getattr(self, "_tamanho_resposta", 0), len(pagina.get("itens") or []))
+            if leve:  # as linhas já são texto: entram na resposta sem virar objeto e voltar
+                del pagina["itens"]
+                self._responder((json.dumps(pagina, ensure_ascii=False)[:-1] + ', "itens": [' + ",".join(prontos) + "]}").encode("utf-8"))
+            else:
+                self._responder(pagina)
+            _medir_dados(s, banco, pedido_dias, visao, t_dados, getattr(self, "_tamanho_resposta", 0), len(prontos if leve else pagina.get("itens") or []))
             return None
+        if u.path == "/ficha":  # 0.7.60: o processo inteiro, para o cartão aberto
+            p = str(qs.get("processo", [""])[0] or "")[:40]
+            item = radar.fichas(s.config(), bd.Banco(s.caminho_db), [p]).get(p)
+            return self._responder({"ok": True, "item": item} if item else {"ok": False, "motivo": "apagado"})
         if u.path == "/armazenamento":  # 0.7.58: a contagem dos processos, só quando a pessoa abre a seção
             return self._responder(s.contagem(s.config(), bd.Banco(s.caminho_db)))
         if u.path == "/diagnostico/cnj":  # 0.7.58: Sobre este computador → números da fila do CNJ (só contagens)
@@ -2075,6 +2100,13 @@ class Tratador(BaseHTTPRequestHandler):
                 except (ValueError, TypeError) as e:
                     return self._responder({"ok": False, "motivo": str(e)})
             return self._responder(ler_resposta_area(s, texto[:5_000_000], nome_arq))
+        if caminho == "/fichas":  # 0.7.60: "Baixar a lista" pede os processos inteiros em blocos
+            lista = [str(x)[:40] for x in (corpo.get("processos") if isinstance(corpo.get("processos"), list) else []) if isinstance(x, (str, int))]
+            if len(lista) > radar.FICHAS_POR_PEDIDO:
+                return self._responder({"ok": False, "motivo": f"São {len(lista)} processos de uma vez; o máximo é 2.000 por pedido.",
+                                        "motivo_en": f"That is {len(lista)} cases at once; the maximum is 2,000 per request."})
+            achadas = radar.fichas(s.config(), bd.Banco(s.caminho_db), lista)
+            return self._responder({"ok": True, "itens": [achadas[p] for p in dict.fromkeys(lista) if p in achadas]})
         if caminho == "/contatos/preparar":
             from . import contatos as ct
             cfg = s.config()
@@ -2305,7 +2337,7 @@ def _retomar_de(banco):
 
 # 0.7.56 (parte D): pedidos que não mudam o que o /dados guarda por 5 minutos (situação, valor e abrir só mexem nos processos)
 _NAO_MUDA_FIXO = {"/situacao", "/fila/cancelar", "/desfazer", "/valor", "/abrir", "/abrir-em-aba", "/chamado", "/testar-pasta", "/area-logada/estado",
-                  "/limpeza/estado", "/estatisticas/parar", "/interromper", "/troca/estado"}
+                  "/limpeza/estado", "/estatisticas/parar", "/interromper", "/troca/estado", "/fichas"}
 
 
 def _armazenamento(s, cfg, banco, esp):

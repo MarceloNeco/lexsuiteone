@@ -563,6 +563,7 @@ button.col:hover .pe, button.col:focus-visible .pe { background: var(--latao); }
 .selecionar-todos { font-size: .82rem; color: var(--tinta-2); display: flex; align-items: center; gap: 8px; padding: 0 2px 8px; flex-wrap: wrap; scroll-margin-top: 140px; } .selecionar-todos .sel-dir { margin-left: auto; display: flex; gap: 16px; }
 .aviso-desfazer { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--desfazer-b, 18px); z-index: 65; background: var(--folha); color: var(--tinta); border: 1px solid var(--ok-t); border-left: 5px solid var(--ok-t); border-radius: 12px; padding: 10px 14px; display: flex; gap: 14px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: .88rem; max-width: calc(100vw - 24px); }  /* 0.7.50 (dono): outra cor e acima da barra de seleção */
 .aviso-desfazer button { all: unset; cursor: pointer; color: var(--ok-t); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ficha-estado { grid-column: 1 / -1; color: var(--tinta-2); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .aviso-desfazer .fecha { text-decoration: none; color: var(--tinta-2); padding: 0 4px; }
 .aviso-desfazer button:focus-visible { outline: 2px solid var(--ok-t); outline-offset: 2px; border-radius: 4px; }
 .lote button:disabled { opacity: .45; cursor: default; }
@@ -2345,7 +2346,8 @@ window.LEXSUITE_RADAR = null;
       dica: "Cada tribunal publica um diário por dia, de 5 a 150 MB. Dois tribunais levam uns 5 minutos; os 24, de 30 a 60 minutos na primeira vez. O computador precisa estar no Brasil.",
       preparando_banco: "Preparando o banco de dados para esta versão (só na primeira vez)…",
       ultima: "Última atualização em {q}: {s}", nunca: "Ainda não leu neste computador.", erro: "A leitura parou. {e}", ver_detalhes: "Ver detalhes técnicos", ver_mensagens: "Mensagens anteriores", hist_abrir: "Histórico de leituras", hist_fechar: "Fechar o histórico", hist_vazio: "Nenhuma leitura registrada ainda.", hist_quando: "Quando", hist_origem: "Origem", hist_trib: "Tribunal", hist_dias: "Dias pedidos", hist_resp: "Resposta", hist_causa: "Situação", hist_fez: "O que o programa fez", hist_dur: "Duração", c_ok: "Lido", c_ainda_nao_liberado_3h: "Hoje só às 3h", c_nao_publicado: "Ainda não publicado", c_governo_fora: "Site do CNJ fora do ar", c_bloqueio_fora_do_brasil: "Fora do Brasil", c_sem_internet: "Sem internet", c_erro_do_programa: "Erro do programa", aviso_3h: "O Diário de hoje só fica disponível a partir das 3h da manhã. Li até o último dia já publicado ({d}); nada a fazer.", aviso_tribs: "{n} tribunal(is): {m}", carregando: "Carregando...", falha: "Não consegui falar com o programa. Ele pode ter sido encerrado: abra de novo pelo atalho.",
-      f_valor: "Acima de {min}", f_gig: "Sem jurídico próprio provável", trib_todos: "Todos os tribunais", ord_valor: "Maior valor primeiro", ord_hora: "Ordem de chegada", exportar: "Baixar a lista (.csv)",
+      f_valor: "Acima de {min}", f_gig: "Sem jurídico próprio provável", trib_todos: "Todos os tribunais", ord_valor: "Maior valor primeiro", ord_hora: "Ordem de chegada", exportar: "Baixar a lista (.csv)", exportar_n: "Preparando a lista… {n} %", exportar_falha: "Não foi possível preparar a lista agora. Tente de novo.",
+      ficha_vindo: "Carregando a ficha…", ficha_falha: "Não foi possível abrir esta ficha agora.", ficha_velha: "Esta ficha pode estar desatualizada: não foi possível buscar de novo agora.", exportar_fora: "{n} processos não estão mais neste computador e ficaram fora do arquivo.", exportar_fora1: "1 processo não está mais neste computador e ficou fora do arquivo.", ficha_apagada: "Este processo não está mais neste computador (limpeza dos dados antigos) e saiu da Lista.",
       mostrando: "Mostrando {a} de {b}", mais: "Mostrar mais {n}", grupo_hora: "{h}, {t}",
       conferir: "valor a conferir", conferir_sub: "no PJe, atrás do captcha", manual: "digitado",
       empresa: "Empresa", processo: "Processo",
@@ -2443,7 +2445,8 @@ window.LEXSUITE_RADAR = null;
       dica: "Each court publishes one Court Journal a day, 5 to 150 MB. Two courts take about 5 minutes; all 24, 30 to 60 minutes the first time. The computer must be in Brazil.",
       preparando_banco: "Preparing the database for this version (first time only)…",
       ultima: "Last update at {q}: {s}", nunca: "Not read on this computer yet.", erro: "The reading stopped. {e}", ver_detalhes: "Show technical details", ver_mensagens: "Earlier messages", hist_abrir: "Reading history", hist_fechar: "Close the history", hist_vazio: "No reading recorded yet.", hist_quando: "When", hist_origem: "Source", hist_trib: "Court", hist_dias: "Days requested", hist_resp: "Response", hist_causa: "Status", hist_fez: "What the program did", hist_dur: "Duration", c_ok: "Read", c_ainda_nao_liberado_3h: "Today only after 3 a.m.", c_nao_publicado: "Not published yet", c_governo_fora: "CNJ site down", c_bloqueio_fora_do_brasil: "Outside Brazil", c_sem_internet: "No internet", c_erro_do_programa: "Program error", aviso_3h: "Today\u2019s Court Journal is only available from 3 a.m. I read up to the last published day ({d}); nothing to do.", aviso_tribs: "{n} court(s): {m}", carregando: "Loading...", falha: "Could not reach the program. It may have stopped: open it again from the shortcut.",
-      f_valor: "Above {min}", f_gig: "Without likely in-house counsel", trib_todos: "All courts", ord_valor: "Highest value first", ord_hora: "Arrival order", exportar: "Download the list (.csv)",
+      f_valor: "Above {min}", f_gig: "Without likely in-house counsel", trib_todos: "All courts", ord_valor: "Highest value first", ord_hora: "Arrival order", exportar: "Download the list (.csv)", exportar_n: "Preparing the list… {n} %", exportar_falha: "The list could not be prepared right now. Try again.",
+      ficha_vindo: "Loading the case file…", ficha_falha: "This case file could not be opened right now.", ficha_velha: "This case file may be out of date: it could not be fetched again right now.", exportar_fora: "{n} cases are no longer on this computer and were left out of the file.", exportar_fora1: "1 case is no longer on this computer and was left out of the file.", ficha_apagada: "This case is no longer on this computer (old data cleanup) and has left the List.",
       mostrando: "Showing {a} of {b}", mais: "Show {n} more", grupo_hora: "{h}, {t}",
       conferir: "value to check", conferir_sub: "in PJe, behind the captcha", manual: "typed",
       empresa: "Company", processo: "Case",
@@ -4467,7 +4470,7 @@ window.LEXSUITE_RADAR = null;
       if (F.valorSel === "sem" && valorDe(i).v != null) return false;
       if (F.valorSel && F.valorSel !== "sem" && !(valorDe(i).v >= Number(F.valorSel))) return false;
       if (F.idade) { var nv_ = i.novo, di_ = diasDesde(i.ajuizado || diaDe(i)); if (F.idade === "novo" ? nv_ !== true : F.idade === "antigo" ? nv_ !== false : !(di_ <= Number(F.idade))) return false; }  // 0.7.51 (dono)
-      if (F.andamento) { var an_ = (i.cnj && i.cnj.andamento) || ""; if (F.andamento === "sem" ? an_ !== "" : F.andamento === "fim" ? !(an_ === "transito" || an_ === "arquivado") : F.andamento === "sentenca" ? !(an_ === "sentenca" || an_ === "transito" || an_ === "arquivado") : an_ !== F.andamento && !(F.andamento === "acordo" && ((i.cnj && i.cnj.marcos) || []).some(function (m) { return m[1] === 466; }))) return false; }
+      if (F.andamento) { var an_ = (i.cnj && i.cnj.andamento) || ""; if (F.andamento === "sem" ? an_ !== "" : F.andamento === "fim" ? !(an_ === "transito" || an_ === "arquivado") : F.andamento === "sentenca" ? !(an_ === "sentenca" || an_ === "transito" || an_ === "arquivado") : an_ !== F.andamento && !(F.andamento === "acordo" && teveAcordo(i))) return false; }
       if (F.contato === "com" && !(i.contato && i.contato.tem)) return false;
       if (F.contato === "sem" && (i.contato && i.contato.tem)) return false;
       if (F.gig && i.gigante && i.esconder_gig !== false) return false;
@@ -4773,6 +4776,44 @@ window.LEXSUITE_RADAR = null;
     dl.appendChild(dd);
     return dd;
   }
+  /* 0.7.60 (Lista leve): a Lista chega só com o que ela mostra (`ficha: false`); o resto do processo vem quando a pessoa abre o cartão.
+     O que a Lista já tem continua valendo (situação, valor e contato mudados aqui); a ficha só acrescenta o que falta. */
+  var fichasVistas = {}, fichasPedidas = {};
+  function teveAcordo(i) { return i.ficha === undefined ? ((i.cnj && i.cnj.marcos) || []).some(function (m) { return m[1] === 466; }) : !!(i.cnj && i.cnj.acordo); }
+  function juntarFicha(i, f) {
+    i.empresa = i.empresa || {}; i.cnj = i.cnj || {};
+    var b = i._linha || (i._linha = { i: Object.assign({}, i), e: Object.assign({}, i.empresa), c: Object.assign({}, i.cnj) });
+    [[i, f, b.i], [i.empresa, f.empresa || {}, b.e], [i.cnj, f.cnj || {}, b.c]].forEach(function (x) { Object.keys(x[1]).forEach(function (k) { if (!(k in x[2])) x[0][k] = x[1][k]; }); });
+    i.ficha = true; return i;
+  }
+  function pedirFicha(id) {
+    return fichasPedidas[id] || (fichasPedidas[id] = fetch("/ficha?processo=" + encodeURIComponent(id), { headers: cabecalhosApp() }).then(function (r) { return r.json(); })
+      .then(function (r) { delete fichasPedidas[id]; if (!r.ok && r.motivo !== "apagado") throw new Error("ficha"); return r; }, function (e) { delete fichasPedidas[id]; throw e; }));
+  }
+  function trazerFicha(i, alvo, preencher) {  // depois de recarregar a Lista, um cartão aberto mostra a ficha que já tinha enquanto a nova chega
+    var velha = fichasVistas[i.id];
+    if (velha) { juntarFicha(i, velha); i.ficha = false; preencher(); }  // continua "por buscar": um redesenho no meio não pode dar a antiga por atual
+    else { alvo.textContent = ""; var es_ = el("div", "ficha-estado"); es_.setAttribute("role", "status"); es_.appendChild(el("span", "roda-mini")); es_.appendChild(document.createTextNode(" " + t("ficha_vindo"))); alvo.appendChild(es_); }
+    var avisar_ = function (txt, limpar) {
+      if (limpar) alvo.textContent = ""; else { var ja_ = alvo.querySelector(".ficha-estado"); if (ja_) ja_.remove(); }
+      var er_ = el("div", "ficha-estado erro"), b_ = el("button", "btn-txt", t("fs_tentar")); er_.setAttribute("role", "status"); b_.type = "button";
+      b_.addEventListener("click", function () { trazerFicha(i, alvo, preencher); }); er_.appendChild(el("span", null, txt)); er_.appendChild(b_); alvo.insertBefore(er_, alvo.firstChild);
+    };
+    pedirFicha(i.id).then(function (r) {
+      if (!r.ok) { delete fichasVistas[i.id]; if (acharItem(i.id)) { tirarDaMemoria(i.id); avisoRapidoApp(t("ficha_apagada"), "ok"); cabecalho(); desenhar(); } return; }
+      var mudou = !velha || JSON.stringify(velha) !== JSON.stringify(r.item), foco = document.activeElement;
+      var vistas_ = Object.keys(fichasVistas); if (vistas_.length > 300) delete fichasVistas[vistas_[0]];
+      fichasVistas[i.id] = r.item; juntarFicha(i, r.item);
+      if (mudou && alvo.isConnected && !(foco && /^(INPUT|SELECT)$/.test(foco.tagName) && alvo.contains(foco))) preencher();  // não apaga o que a pessoa está digitando
+    }).catch(function () {
+      if (alvo.isConnected) avisar_(t(velha ? "ficha_velha" : "ficha_falha"), !velha);
+    });
+  }
+  function tirarDaMemoria(id) {
+    var fica = function (x) { return x.id !== id; };
+    [D, DA].concat(Object.keys(cacheDados).map(function (k) { return cacheDados[k] && cacheDados[k].d; }), Object.keys(cacheEmp).map(function (k) { return cacheEmp[k]; })).forEach(function (d) { if (d && d.itens) d.itens = d.itens.filter(fica); });
+    delete selecionados[id]; delete aberto[id]; memoF = null; cacheValor = null;
+  }
   function linha(i) {
     var e = i.empresa || {}, temCnpj = !!e.cnpj, box = el("article", "item" + (selecionados[i.id] ? " marcado" : "")), corpo = el("div", "corpo"), cab = el("button", "cab"); cab.type = "button"; cab.setAttribute("aria-expanded", String(!!aberto[i.id]));
     cab.appendChild(el("span", "nome", nomeDe(i)));
@@ -4813,7 +4854,8 @@ window.LEXSUITE_RADAR = null;
     corpo.appendChild(cab); corpo.appendChild(faixaCartao(i));
     var ficha = el("div", "ficha"); ficha.hidden = !aberto[i.id];
     // 0.7.51 (dono, item 4: "expandir está lento"): a ficha só é montada quando o cartão abre (antes, era montada em todo cartão fechado)
-    var fichaFeita = false, montarFicha = function () { if (fichaFeita) return; fichaFeita = true;
+    var fichaFeita = false, montarFicha = function () { if (fichaFeita) return; fichaFeita = true; if (i.ficha === false && MODO === "app") trazerFicha(i, ficha, preencherFicha); else preencherFicha(); };
+    var preencherFicha = function () { ficha.textContent = ""; e = i.empresa || {};
     ficha.appendChild(blocoJornada(i));  // 0.7.51 (dono): jornada do processo e de onde vem cada dado
     if (!temCnpj) ficha.appendChild(el("div", "aviso", i.cnpj_a_conferir ? t("cnpj_conferir", { c: cnpjFmt(i.cnpj_a_conferir) }) : t("sem_cnpj")));
     if (temCnpj && e.situacao === "fonte_sem_suporte") ficha.appendChild(el("div", "aviso", t("cnpj_novo")));
@@ -4960,7 +5002,12 @@ window.LEXSUITE_RADAR = null;
       aplicarLocal(r.antes || {}, sit); if (sit === "arquivado") ids.forEach(function (id) { if (!r.parou || id in r.antes) delete selecionados[id]; });
       // 0.7.60: parou no meio (outro programa gravando): diz quantos de quantos, e o Desfazer cobre os que mudaram
       // e, ao repetir para os que faltam, o Desfazer volta também os que já tinham mudado (o "antes" do primeiro vale)
-      if (!silencioso || r.parou) { ultimoDesfazer = mudouParte && mudouParte.sit === sit ? Object.assign({}, r.antes, mudouParte.antes) : r.antes; mudouParte = r.parou ? { sit: sit, antes: ultimoDesfazer } : null; mostrarDesfazer(t(r.parou ? "feito_parte" : r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), m: num(r.pedidos), s: t("st_" + sit) }), null, r.parou); }
+      if (!silencioso || r.parou) {
+        // só junta se for o mesmo pedido de novo (com a mesma seleção ou só o que faltou), não outro processo mudado depois
+        var p_ = mudouParte && mudouParte.sit === sit ? mudouParte : null, faltam_ = {};
+        var repete_ = p_ && ids.every(function (id) { return id in p_.antes || p_.faltam[id]; }) && ids.some(function (id) { return p_.faltam[id]; });
+        ultimoDesfazer = repete_ ? Object.assign({}, r.antes, p_.antes) : r.antes; (repete_ ? Object.keys(p_.faltam) : ids).forEach(function (id) { if (!(id in r.antes)) faltam_[id] = true; });
+        mudouParte = r.parou ? { sit: sit, antes: ultimoDesfazer, faltam: faltam_ } : null; mostrarDesfazer(t(r.parou ? "feito_parte" : r.quantos === 1 ? "feito_1" : "feito_n", { n: num(r.quantos), m: num(r.pedidos), s: t("st_" + sit) }), null, r.parou); }
       cabecalho(); desenhar(); return r;
     }).catch(function () { mostrarAviso(t("falha")); });
   }
@@ -6608,15 +6655,43 @@ window.LEXSUITE_RADAR = null;
     var sl_ = $("alcance"); sl_.textContent = ""; ["hibrido", "30d", "6m", "12m", "10", "50", "todos"].forEach(function (k) { var op = el("option", null, t("alc_" + k)); op.value = k; sl_.appendChild(op); }); sl_.value = alcance; sl_.hidden = agrupar !== "empresa";
     $("ordem").disabled = $("ordem2").disabled = agrupar === "empresa"; $("ordem").title = $("ordem2").title = agrupar === "empresa" ? t("agr_desliga") : "";
     var oa_ = $("ordem-ajuda"); oa_.textContent = ""; oa_.appendChild(ajuda(function () { return emBlocos(t("ord_ajuda")); }));
-    $("exportar").textContent = t("exportar"); $("exportar").title = t("csv_dica");
+    if (!exportando) $("exportar").textContent = t("exportar"); $("exportar").title = t("csv_dica");
     $("rodape1").textContent = t("rodape1", { q: D.gerado_em ? dataHora(D.gerado_em) : "—" }); $("rodape2").textContent = t("rodape2", { v: D.versao || "?", m: marcaNome() });
     $("rodape3").hidden = true;
     $("b-pt").setAttribute("aria-pressed", String(lang === "pt")); $("b-en").setAttribute("aria-pressed", String(lang === "en"));
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en"; document.title = marcaNome() + " · LexSuiteONE";
   }
+  var exportando = false;
   function exportar() {
+    if (exportando) return;
+    var itens = visiveis(), bt = $("exportar"), faltam = itens.filter(function (i) { return i.ficha === false; }), prontas = {}, n = 0;
+    if (!faltam.length || MODO !== "app") { baixarLista(itens.map(linhaCsv)); return; }
+    // 0.7.60: as fichas vêm em blocos de 2.000; de cada uma fica só a linha do arquivo, e o arquivo só sai inteiro
+    var fim = function () { exportando = false; bt.disabled = false; bt.textContent = t("exportar"); }, andar = function () { bt.textContent = t("exportar_n", { n: Math.floor(100 * n / faltam.length) }); };
+    exportando = true; bt.disabled = true; andar();
+    var bloco = function () {
+      var parte = faltam.slice(n, n + 2000); if (!parte.length) return null;
+      return fetch("/fichas", { method: "POST", headers: { "Content-Type": "application/json", "X-LexSuite": "1" }, body: JSON.stringify({ processos: parte.map(function (i) { return i.id; }) }) }).then(function (r) { return r.json(); }).then(function (r) {
+        if (!r.ok) throw new Error("fichas");
+        var veio = {}; r.itens.forEach(function (f) { veio[f.id] = f; });
+        parte.forEach(function (i) { prontas[i.id] = veio[i.id] ? linhaCsv(juntarFicha(Object.assign({}, i, { _linha: null, empresa: Object.assign({}, i.empresa), cnj: Object.assign({}, i.cnj) }), veio[i.id])) : null; });
+        n += parte.length; andar(); return bloco();
+      });
+    };
+    bloco().then(function () {
+      var fora = 0, linhas = [];
+      itens.forEach(function (i) {
+        var l = i.id in prontas ? prontas[i.id] : linhaCsv(i); if (!l) { fora++; return; }
+        var v = valorDe(i); l[21] = v.v == null ? "" : v.v; l[22] = v.fonte; l[23] = t("st_" + statusDe(i)); linhas.push(l);  // mudados pela pessoa enquanto as fichas chegavam
+      });
+      baixarLista(linhas); fim(); if (fora) mostrarAviso(t(fora === 1 ? "exportar_fora1" : "exportar_fora", { n: num(fora) }));
+    }).catch(function () { fim(); mostrarAviso(t("exportar_falha")); });
+  }
+  function linhaCsv(i) {
+    var e = i.empresa || {}, v = valorDe(i); return [i.tribunal, i.vara, i.processo, i.classe, i.rito, i.diario_em || i.distribuida_em, (i.ajuizado && i.ajuizado_fonte !== "aproximada" ? i.ajuizado : i.ajuizada_em), e.razao_social || (i.empresas || [])[0], (i.empresas || []).slice(1).join(" | "), cnpjFmt(e.cnpj), cnaeFmt(e.cnae), e.atividade, e.porte_legivel || e.porte, e.capital_social, e.simples == null ? "" : (e.simples ? "sim" : "não"), e.municipio, e.uf, [e.telefone, e.telefone2].filter(Boolean).join(" | "), e.email, (e.socios || []).map(function (s) { return s.nome; }).join(" | "), i.gigante ? "sim" : "", v.v == null ? "" : v.v, v.fonte, t("st_" + statusDe(i)), i.excluida || ""];
+  }
+  function baixarLista(linhas) {
     var cab = ["Tribunal", "Vara", "Processo", "Classe", "Rito", "No Diário de", "Ajuizado em", "Empresa", "Outras empresas", "CNPJ", "CNAE", "Atividade", "Porte", "Capital social", "Simples", "Cidade", "UF", "Telefone", "E-mail", "Sócios", "Jurídico próprio provável", "Valor da causa", "Origem do valor", "Status", "Excluída (motivo)"];
-    var linhas = visiveis().map(function (i) { var e = i.empresa || {}, v = valorDe(i); return [i.tribunal, i.vara, i.processo, i.classe, i.rito, i.diario_em || i.distribuida_em, (i.ajuizado && i.ajuizado_fonte !== "aproximada" ? i.ajuizado : i.ajuizada_em), e.razao_social || (i.empresas || [])[0], (i.empresas || []).slice(1).join(" | "), cnpjFmt(e.cnpj), cnaeFmt(e.cnae), e.atividade, e.porte_legivel || e.porte, e.capital_social, e.simples == null ? "" : (e.simples ? "sim" : "não"), e.municipio, e.uf, [e.telefone, e.telefone2].filter(Boolean).join(" | "), e.email, (e.socios || []).map(function (s) { return s.nome; }).join(" | "), i.gigante ? "sim" : "", v.v == null ? "" : v.v, v.fonte, t("st_" + statusDe(i)), i.excluida || ""]; });
     var csv = "﻿" + [cab].concat(linhas).map(function (l) { return l.map(function (c) { c = c == null ? "" : String(c); if (/^[=+\-@\t\r]/.test(c)) c = "'" + c; return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";"); }).join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "radar-" + (D.dia || "dia") + ".csv"; document.body.appendChild(a); a.click(); a.remove();
   }

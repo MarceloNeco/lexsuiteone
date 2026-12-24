@@ -299,7 +299,14 @@ class Banco:
                 PRIMARY KEY (tipo, data, tribunal));
             CREATE TABLE IF NOT EXISTS estatisticas_leves_dia (data TEXT, tribunal TEXT, frente TEXT, dimensao TEXT, valor TEXT,
                 n INTEGER DEFAULT 0, PRIMARY KEY (data, tribunal, frente, dimensao, valor));
-        """)
+            -- 0.7.60 (Lista leve): a linha de cada processo já montada. Qualquer mudança no processo, nos contatos ou na área logada apaga
+            -- a linha dele, e a próxima abertura refaz. NUNCA apagar esta tabela sem apagar antes os gatilhos: gravar em `leads` falharia
+            CREATE TABLE IF NOT EXISTS linhas (processo TEXT PRIMARY KEY, versao TEXT, dia TEXT, quando TEXT, tribunal TEXT, situacao TEXT,
+                some INTEGER, valor REAL, visto TEXT, nomes TEXT, linha TEXT, marca TEXT);
+            CREATE INDEX IF NOT EXISTS linhas_dia ON linhas (dia);
+        """ + "".join(f"""CREATE TRIGGER IF NOT EXISTS linhas_{t}_{g.lower()} AFTER {g} ON {t} BEGIN
+            DELETE FROM linhas WHERE processo = {"old" if g == "DELETE" else "new"}.processo; END;
+        """ for t in ("leads", "contatos", "area_logada") for g in ("INSERT", "UPDATE", "DELETE")))
         colunas = {r[1] for r in self.con.execute("PRAGMA table_info(leads)")}
         for nome, tipo in (("frente", "TEXT DEFAULT ''"), ("motivo", "TEXT DEFAULT ''"), ("status_em", "TEXT DEFAULT ''"),
                            ("bruto_limpo", "INTEGER DEFAULT 0"), ("data", "TEXT DEFAULT ''"), ("porte", "TEXT DEFAULT ''"),
@@ -924,10 +931,18 @@ class Banco:
                                  (json.dumps(rec), estado, json.dumps(resumo or {}, ensure_ascii=False)[:20000], ident))
         self.con.commit()
 
-    def area_por_processo(self):
-        """{processo: {estado, em}}: estado = com_dados | tentar | nada | pedido; "em" = a data da última resposta (ou do pedido)."""
-        saida = {}
-        for proc, res, resp, ped in self.con.execute("SELECT processo, resultado, respondido_em, pedido_em FROM area_logada"):
+    def area_por_processo(self, processos=None):
+        """{processo: {estado, em}}: estado = com_dados | tentar | nada | pedido; "em" = a data da última resposta (ou do pedido).
+        `processos` (0.7.60): só destes."""
+        saida, sql = {}, "SELECT processo, resultado, respondido_em, pedido_em FROM area_logada"
+        if processos is None:
+            linhas = self.con.execute(sql)
+        else:
+            lista, linhas = [str(p) for p in processos], []
+            for i in range(0, len(lista), 500):
+                parte = lista[i:i + 500]
+                linhas += self.con.execute(sql + " WHERE processo IN (" + ",".join("?" * len(parte)) + ")", parte).fetchall()  # nosec B608 - só "?"
+        for proc, res, resp, ped in linhas:
             s_ = saida.setdefault(proc, {"enc": 0, "td": 0, "nc": 0, "pend": 0, "em": ""})
             if res == "encontrado":
                 s_["enc"] += 1
@@ -1347,8 +1362,7 @@ class Banco:
             return self._leads_sql("", (), sql_completo=sql_p, args_completos=args_p(desde_diario))
         if desde_diario:  # 0.7.30 (dono): pela data do processo no Diário (sem data, vale quando o programa o viu)
             # revisão da 0.7.30: data fora do formato AAAA-MM-DD (não deveria haver) vale como "quando foi lido", não some
-            sql, args = sql + (" AND (CASE WHEN data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN substr(data, 1, 10)"
-                               " ELSE substr(primeira_vez, 1, 10) END) >= ?"), args + (desde_diario,)
+            sql, args = sql + " AND " + self._DIA_DO_PERIODO + " >= ?", args + (desde_diario,)
         return self._leads_sql(sql[len(self._SQL_LEADS):], args)
 
     _SQL_LEADS = ("SELECT dados, status, primeira_vez, motivo, frente, bruto_limpo, status_em, status_por, visto_por, visto_em "
@@ -1366,17 +1380,112 @@ class Banco:
                " AND (data IS NULL OR NOT (data GLOB ?)) AND primeira_vez >= ?) ORDER BY primeira_vez DESC, _r")  # empate: ordem de chegada
         return sql, (lambda desde_: (_DATA_OK, str(desde_)[:10], _DATA_OK, str(desde_)[:10]))
 
-    def _leads_sql(self, filtro, args, sql_completo=None, args_completos=None):
-        saida = []
-        consulta = sql_completo or (self._SQL_LEADS + filtro + " ORDER BY primeira_vez DESC, rowid")  # 0.7.56: empate explícito
-        for dados, status, quando, motivo, frente, limpo, status_em, st_por, v_por, v_em in self.con.execute(consulta, args_completos if sql_completo else args):  # nosec B608 - filtro montado só com "?"
-            lead = json.loads(dados)
-            lead["status"], lead["primeira_vez"] = situacao_valida(status) or "novo", quando
-            lead["motivo"], lead["frente"], lead["resumido"], lead["status_em"] = motivo or "", frente or "", bool(limpo), status_em or ""
-            # 0.7.53 (decisão 65); 0.7.54: "visto_por_em" (o "visto_em" do lead é a hora em que o RADAR leu, e não pode ser trocado)
-            lead["status_por"], lead["visto_por"], lead["visto_por_em"] = st_por or "", v_por or "", v_em or ""
-            saida.append(lead)
+    # ---- 0.7.60 (Lista leve): as linhas prontas
+
+    _COLUNAS_LINHA = "processo, versao, dia, quando, tribunal, situacao, some, valor, visto, nomes, linha, marca"
+
+    def linhas_do_periodo(self, desde_diario=None, desde=None, por_indice=True, colunas=_COLUNAS_LINHA):
+        """[(processo, linha pronta ou None)] do período, o mais recente primeiro (como `todos_leads`), sem abrir os dados dos processos.
+        `desde_diario`: pela data no Diário (a Lista); `desde`: por quando o programa leu (o mínimo de ações). A linha vem como a
+        tupla de `colunas` (as duas primeiras são sempre o processo e a versão); None = não há ou é de outra versão do programa."""
+        from . import VERSAO
+        nomes = colunas.split(", ")
+        i_linha = 2 + nomes.index("linha") if "linha" in nomes else 3  # guardada só com os nomes (mínimo de ações) não serve para a tela
+        cols = "l.rowid, l.primeira_vez, l.processo, " + ", ".join("n." + c for c in nomes[1:])
+        junta = " LEFT JOIN linhas n ON n.processo = l.processo WHERE "
+        if desde is not None:
+            linhas = self.con.execute("SELECT " + cols + " FROM leads l" + junta + "l.primeira_vez >= ?", (desde,)).fetchall()  # nosec B608 - textos fixos
+            return [(x[2], x[2:] if x[3] == VERSAO else None) for x in linhas]  # só para contar: a ordem não importa
+        elif por_indice and FILTRO_POR_DATA and self.tem_indices:  # as mesmas duas partes de `sql_periodo`
+            linhas = self.con.execute("SELECT " + cols + " FROM leads l INDEXED BY leads_data" + junta + "l.data GLOB ? AND l.data >= ? UNION ALL "  # nosec B608
+                                      "SELECT " + cols + " FROM leads l INDEXED BY leads_primeira_vez" + junta +
+                                      "(l.data IS NULL OR NOT (l.data GLOB ?)) AND l.primeira_vez >= ?",
+                                      (_DATA_OK, str(desde_diario)[:10], _DATA_OK, str(desde_diario)[:10])).fetchall()
+        else:
+            linhas = self.con.execute("SELECT " + cols + " FROM leads l" + junta + self._DIA_DO_PERIODO + " >= ?", (desde_diario,)).fetchall()  # nosec B608
+        linhas.sort(key=lambda x: x[0])
+        linhas.sort(key=lambda x: (x[1] is not None, x[1] or ""), reverse=True)
+        return [(x[2], x[2:] if x[3] == VERSAO and x[i_linha] is not None else None) for x in linhas]
+
+    _DIA_DO_PERIODO = ("(CASE WHEN data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN substr(data, 1, 10)"
+                       " ELSE substr(primeira_vez, 1, 10) END)")
+
+    def leads_para_linha(self, processos):
+        """[(processo como no `todos_leads`, dia do período, quando foi lido, fora do critério)] destes processos."""
+        saida, marcas = [], ",".join("?" * len(processos))
+        for r in self.con.execute(self._SQL_LEADS[:self._SQL_LEADS.index(" FROM ")] + ", " + self._DIA_DO_PERIODO +  # nosec B608 - só "?"
+                                  f", coalesce(fora_criterio, 0) FROM leads WHERE processo IN ({marcas})", processos):
+            saida.append((self._lead_da_linha(r[:-2]), r[-2] or "", r[-1]))
         return saida
+
+    def montar_linhas(self, processos, montar, guardar_desde="", respirar=False, parar=None):
+        """Monta as linhas destes processos: `montar(parte)` devolve as tuplas de `_COLUNAS_LINHA`. Em lotes de 100. A linha não nasce
+        velha: o lote é montado antes, e a gravação só o aceita se ninguém mudou o banco nesse meio-tempo (`PRAGMA data_version`); se
+        mudou, lê e monta de novo com a gravação aberta. Assim ela fica aberta 2 ou 3 ms, não os 30 ms da montagem, e quem quer
+        gravar (a pessoa, a leitura) quase não espera. Guardar é oportunista: com o banco ocupado, o resto é montado só na memória.
+        Devolve {processo: tupla}."""
+        saida, guardar = {}, bool(guardar_desde) and not self.con.in_transaction
+        espera = self.con.execute("PRAGMA busy_timeout").fetchone()[0]
+        try:
+            if guardar:
+                self.con.execute("PRAGMA busy_timeout = 250")
+            for i in range(0, len(processos), 100):
+                if parar and parar():
+                    break
+                parte, t0 = processos[i:i + 100], time.monotonic()
+                versao = self.con.execute("PRAGMA data_version").fetchone()[0]
+                prontas = montar(parte)
+                if guardar:
+                    try:
+                        self.con.execute("BEGIN IMMEDIATE")
+                        if self.con.execute("PRAGMA data_version").fetchone()[0] != versao:
+                            prontas = montar(parte)
+                        self.con.executemany("INSERT OR REPLACE INTO linhas (" + self._COLUNAS_LINHA + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",  # nosec B608 - colunas fixas
+                                             [x for x in prontas if max(x[2], x[3][:10]) >= guardar_desde])
+                        self.con.commit()
+                    except sqlite3.OperationalError:  # ocupado ou sem disco: a resposta não depende de guardar
+                        self.con.rollback()
+                        guardar = False
+                        self.con.execute(f"PRAGMA busy_timeout = {int(espera)}")
+                    except BaseException:
+                        self.con.rollback()
+                        raise
+                saida.update((x[0], x) for x in prontas)
+                if respirar and i + 100 < len(processos):
+                    _respirar(t0)
+        finally:
+            self.con.execute(f"PRAGMA busy_timeout = {int(espera)}")
+        return saida
+
+    def limpar_linhas(self, hoje, dias=100, dias_nomes=100):
+        """A Lista mostra no máximo 90 dias: linha mais velha que isso não fica guardada; até `dias_nomes` (a janela do mínimo de ações)
+        ficam só os nomes. Em lotes curtos."""
+        n = 0
+        for comando, d in (("DELETE FROM linhas WHERE rowid IN (SELECT rowid FROM linhas WHERE dia < ? AND quando < ? LIMIT 2000)", max(dias, dias_nomes)),
+                           ("UPDATE linhas SET linha = NULL, marca = NULL WHERE rowid IN "
+                            "(SELECT rowid FROM linhas WHERE dia < ? AND quando < ? AND linha IS NOT NULL LIMIT 2000)", dias)):
+            limite, r = (hoje - dt.timedelta(days=d)).isoformat(), 2000
+            while r >= 2000:
+                t0 = time.monotonic()
+                r = self.con.execute(comando, (limite, limite)).rowcount
+                self.con.commit()
+                n += max(0, r)
+                _respirar(t0)
+        return n
+
+    @staticmethod
+    def _lead_da_linha(r):
+        dados, status, quando, motivo, frente, limpo, status_em, st_por, v_por, v_em = r
+        lead = json.loads(dados)
+        lead["status"], lead["primeira_vez"] = situacao_valida(status) or "novo", quando
+        lead["motivo"], lead["frente"], lead["resumido"], lead["status_em"] = motivo or "", frente or "", bool(limpo), status_em or ""
+        # 0.7.53 (decisão 65); 0.7.54: "visto_por_em" (o "visto_em" do lead é a hora em que o RADAR leu, e não pode ser trocado)
+        lead["status_por"], lead["visto_por"], lead["visto_por_em"] = st_por or "", v_por or "", v_em or ""
+        return lead
+
+    def _leads_sql(self, filtro, args, sql_completo=None, args_completos=None):
+        consulta = sql_completo or (self._SQL_LEADS + filtro + " ORDER BY primeira_vez DESC, rowid")  # 0.7.56: empate explícito
+        return [self._lead_da_linha(r) for r in self.con.execute(consulta, args_completos if sql_completo else args)]  # nosec B608 - filtro montado só com "?"
 
     def cnpj_em_cache(self, cnpj, validade_dias):
         r = self.con.execute("SELECT quando, dados FROM cnpj WHERE cnpj = ?", (cnpj,)).fetchone()
