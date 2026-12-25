@@ -218,7 +218,8 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   ferramenta do instalador (`ferramentas/marca.py` grava os mesmos bytes em qualquer sistema; os publicados não mudaram). Os dois que você não sabia se eram
   defeito: a busca das estatísticas volta sim para dentro do programa, o teste é que só esperava 4 s; e a busca ocupada somava a espera de 35
   páginas (cada uma leva 0,6 s). Execução 51789499979: 981 dos 986 testes rodaram no Windows sem falha e o limite de 45 minutos cortou os 5 últimos.
-  Os bancos dos testes mais pesados deixaram de esperar o disco para caber no tempo; se estourar de novo, separar em dois trabalhos ajuda.
+  Os bancos dos testes mais pesados deixaram de esperar o disco para caber no tempo. **Resultado na `main` (`fe4b01f`, execução
+  51795510582): os 986 testes passaram no Windows em 25 minutos (12 pulados), e todos os trabalhos ficaram verdes.** O Windows já pode travar a publicação, se você quiser.
 - **Operação → Produto (24/Dez), o que falta do seu pedido:**
   **Achado do portão de volume (no programa, não no teste; conferir):** com a tela gravando, `preencher_busca` pode terminar com os textos
   incompletos: no primeiro "banco ocupado" (250 ms), `banco.py` `_em_partes` para de guardar o resto do bloco de até 5 mil (monta na memória
