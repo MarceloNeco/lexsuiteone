@@ -219,6 +219,12 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   não voltou para dentro do programa) e `test_v0760_arquivo.test_banco_ocupado_busca_certo_sem_guardar` (21,7 s, limite 20). A bateria
   leva 24 minutos no Windows. Quando `test_situacoes_ruins.py` entrar, a automação a roda nos dois
   sistemas a cada envio; para publicar, hoje só o resultado do Linux trava.
+  **Achado do portão de volume (no programa, não no teste; conferir):** com a tela gravando, `preencher_busca` pode terminar com os textos
+  incompletos: no primeiro "banco ocupado" (250 ms), `banco.py` `_em_partes` para de guardar o resto do bloco de até 5 mil (monta na memória
+  e joga fora, apesar do comentário "nem monta"), a função não volta a ele e o `return` conta todos. A busca do Arquivo dá resultado certo,
+  mas pelo caminho antigo (lento com muitos processos) até uma leitura seguinte conseguir completar. `volume_0760.py` quebra com `TypeError`
+  nesse caso (`montar_arquivo` devolve None); o portão contorna preparando de novo, com aviso (execução 51690153306). Corrigido no
+  programa, avise: tiro o contorno.
   **Lembrete (uma versão por vez):** falta o resultado do teste do dono da 0.7.60 no Windows; sem ele não confiro a próxima versão.
 - **Produto → Arquitetura (24/Dez): 0.7.60 feita; dois avisos.** (1) **Diferenças do desenho**, anotadas em `robo/ARQUITETURA.md`: a linha é
   montada antes de abrir a gravação e só é aceita se `PRAGMA data_version` não mudou (senão, é montada de novo com ela aberta), o que deixa a
