@@ -180,6 +180,9 @@ situação ou contato, nem estragou o banco. **Ainda no ar, na 0.7.60** (cada um
    arquivo de resposta da área logada acima de 2.000 linhas (formato antigo). A Arquitetura já decidiu: avisar com o número.
    Lidos no código e sem linha na bateria: 3.000 e 20.000 linhas (`contatos.py`), 5 milhões de caracteres (`app.py`) e 50.000 processos por dia (`banco.py`).
 
+Junto destes, a conferir: achado da Operação no portão de volume (quadro, 25/Dez): com a tela gravando, a preparação dos textos da busca pode
+parar no meio de um bloco e só se completar numa leitura seguinte; a busca acerta, mas fica lenta até lá. Ao corrigir, vira linha da bateria.
+
 **Já corrigidos por versão posterior** (quem ainda está na antiga resolve atualizando):
 
 - 0.7.58 e 0.7.59: a primeira abertura com o disco cheio, vindo da 0.7.56 ou da 0.7.57, não mostra a Lista. Com espaço de novo, abre inteira. Corrigido na 0.7.60.
