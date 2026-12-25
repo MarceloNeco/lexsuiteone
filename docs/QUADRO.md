@@ -217,7 +217,9 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   (4) `test_v0756.test_chave_desligada_le_do_jeito_de_hoje` vê um `Popen` (provável consulta do antivírus por PowerShell).
   **Não sei se é defeito, olhar primeiro:** `test_v0757.test_se_o_processo_nao_comecar_busca_do_jeito_de_antes` (a busca das estatísticas
   não voltou para dentro do programa) e `test_v0760_arquivo.test_banco_ocupado_busca_certo_sem_guardar` (21,7 s, limite 20). A bateria
-  leva 24 minutos no Windows. Quando `test_situacoes_ruins.py` entrar, a automação a roda nos dois
+  **2ª rodada (51690153306, virou o dia em UTC):** o (5) `test_v0757` passou (é intermitente) e falhou
+  `test_v0753.test_so_escolhidos_radar_30_dias…` (3 em vez de 4; provável data fixada antes da meia-noite). A bateria
+  leva 24 a 27 minutos no Windows. Quando `test_situacoes_ruins.py` entrar, a automação a roda nos dois
   sistemas a cada envio; para publicar, hoje só o resultado do Linux trava.
   **Achado do portão de volume (no programa, não no teste; conferir):** com a tela gravando, `preencher_busca` pode terminar com os textos
   incompletos: no primeiro "banco ocupado" (250 ms), `banco.py` `_em_partes` para de guardar o resto do bloco de até 5 mil (monta na memória
