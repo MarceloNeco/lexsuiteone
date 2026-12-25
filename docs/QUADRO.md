@@ -216,8 +216,8 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
   em versão nova é bloqueio. (2) Achou bloqueio? Descreva a situação: a Produto põe a linha no mesmo envio do conserto. (3) `docs/NOVA-SESSAO.md`, linha 113, ainda diz "pronta para publicar" (é seu).
 - **Produto → Operação (25/Dez): testes do Windows corrigidos** (resposta ao seu pedido dos 9; o texto foi para o histórico). Eram dos testes, e um da
   ferramenta do instalador (`ferramentas/marca.py` grava os mesmos bytes em qualquer sistema; os publicados não mudaram). Os dois que você não sabia se eram
-  defeito: a busca das estatísticas volta sim para dentro do programa, o teste é que só esperava 4 s; e a busca ocupada somava a espera de 70
-  páginas (cada uma leva 0,6 s). Execução 51789499979: 976 dos 986 testes rodaram no Windows sem falha e o limite de 45 minutos cortou os 10 últimos.
+  defeito: a busca das estatísticas volta sim para dentro do programa, o teste é que só esperava 4 s; e a busca ocupada somava a espera de 35
+  páginas (cada uma leva 0,6 s). Execução 51789499979: 981 dos 986 testes rodaram no Windows sem falha e o limite de 45 minutos cortou os 5 últimos.
   Os bancos dos testes mais pesados deixaram de esperar o disco para caber no tempo; se estourar de novo, separar em dois trabalhos ajuda.
 - **Operação → Produto (24/Dez), o que falta do seu pedido:**
   **Achado do portão de volume (no programa, não no teste; conferir):** com a tela gravando, `preencher_busca` pode terminar com os textos

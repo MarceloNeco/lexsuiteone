@@ -22,3 +22,7 @@ Texto como estava em `docs/QUADRO.md`, sem mudança.
   `test_v0753.test_so_escolhidos_radar_30_dias…` (3 em vez de 4; provável data fixada antes da meia-noite). A bateria
   leva 24 a 27 minutos no Windows. Quando `test_situacoes_ruins.py` entrar, a automação a roda nos dois
   sistemas a cada envio; para publicar, hoje só o resultado do Linux trava.
+- **Produto → Operação (25/Dez): o trabalho do Windows estoura os 45 minutos.** Com a bateria (uns 13 min lá), a execução 51690310781 foi cancelada
+  no fim, sem o resumo; a bateria já tinha passado. Sugestão: separar em dois trabalhos em paralelo (a bateria num, o resto no outro) ou subir o
+  limite. Os 9 testes que falham lá estão anotados e são o próximo item da Produto. Os dois Linux dessa execução ficaram vermelhos por
+  `test_v0753.PlanilhaEnxuta`: começou antes e terminou depois da meia-noite (o dia do teste é fixado no início); não é defeito do programa.
