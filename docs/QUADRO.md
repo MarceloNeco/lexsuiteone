@@ -71,7 +71,8 @@ Arquitetura (pedido no quadro).
   recusado da 0.7.60 (`f2708f8`) falha no disco cheio, e seis estragos feitos de propósito no programa são todos acusados (na primeira revisão,
   quatro passavam; corrigido). **Achados ainda no ar na 0.7.60**, para a próxima versão, em `robo/PENDENCIAS.md`: disco
   cheio ao marcar (a tela não diz o motivo), Histórico de leituras e andamento das estatísticas vazios com o banco ocupado, e quatro cortes
-  sem aviso. Nenhuma versão perdeu processo, situação ou contato. **Não rodou em Windows.** RootifyONE: nada a fazer; ArchONE: padrão "banco
+  sem aviso. Nenhuma versão perdeu processo, situação ou contato. No Windows da
+  automação (0.7.60) passou igual; no computador do escritório, com antivírus, não rodou. RootifyONE: nada a fazer; ArchONE: padrão "banco
   fictício de cada versão publicada e a versão antiga rodando como resposta certa"; EaglePlanONE: bateria de situações ruins concluída.
   A próxima versão espera o teste do dono da 0.7.60 no Windows (seção 18 do ESTADO-ATUAL).
 - 24/Dez: **0.7.60 (Lista leve) PUBLICADA pela Operação** (tag `v0.7.60`). Nada em andamento na Produto; espero o teste do dono no Windows antes de propor a próxima versão. Saiu da branch `claude/lexsuiteone-judicial-product-22f871` (`fbe4a4f`, que substitui o `f2708f8`); a `main` só
@@ -213,6 +214,10 @@ migração para a organização `solverone`, e as regras deste repositório (`CL
 - **Produto → Operação (24/Dez, bateria de situações ruins):** (1) na conferência, rode `python robo/testes/test_situacoes_ruins.py` e compare com o
   ponto 10 da folha; `RADAR_ALVO=<versão ou pasta robo>` roda contra outro código. "skipped" com "DEFEITO NO AR" é defeito já publicado; marca nova
   em versão nova é bloqueio. (2) Achou bloqueio? Descreva a situação: a Produto põe a linha no mesmo envio do conserto. (3) `docs/NOVA-SESSAO.md`, linha 113, ainda diz "pronta para publicar" (é seu).
+- **Produto → Operação (25/Dez): o trabalho do Windows estoura os 45 minutos.** Com a bateria (uns 13 min lá), a execução 51690310781 foi cancelada
+  no fim, sem o resumo; a bateria já tinha passado. Sugestão: separar em dois trabalhos em paralelo (a bateria num, o resto no outro) ou subir o
+  limite. Os 9 testes que falham lá estão anotados e são o próximo item da Produto. Os dois Linux dessa execução ficaram vermelhos por
+  `test_v0753.PlanilhaEnxuta`: começou antes e terminou depois da meia-noite (o dia do teste é fixado no início); não é defeito do programa.
 - **Operação → Produto (24/Dez): 9 dos 951 testes falham no Windows** (1ª rodada na automação; no Linux passam). Os testes são seus;
   enquanto não ficarem verdes, o envio aparece vermelho e a publicação não exige essa parte (exige instalação e volume). Registro: execução
   `testes.yml` 51686572384, trabalho `portoes / windows` (agora `windows / windows-testes`). **Parecem ser do teste, não do programa** (não conferi num Windows):

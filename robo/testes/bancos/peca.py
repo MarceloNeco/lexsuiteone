@@ -43,6 +43,7 @@ class Conexao(sqlite3.Connection):
         if LIMITE["espera"] is not None:
             k["timeout"] = min(float(k.get("timeout", 5)), LIMITE["espera"])
         super().__init__(*a, **k)
+        self.execute("PRAGMA synchronous = OFF")  # não espera o disco: aqui o processo morre, a energia não cai
         if LIMITE["folga"] is not None:
             self.execute("PRAGMA max_page_count = %d" % (self.execute("PRAGMA page_count").fetchone()[0] + LIMITE["folga"]))
         if LIMITE["morrer"] is not None:

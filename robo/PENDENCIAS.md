@@ -169,7 +169,7 @@ O nome é uma configuração, não texto fixo: o dono decide (com maiúsculas e 
 
 ## Próxima versão: o que a bateria de situações ruins achou (24/Dez/2026; só começa depois do teste do dono da 0.7.60 no Windows)
 
-A bateria (`robo/testes/test_situacoes_ruins.py`) rodou contra a 0.7.56, 0.7.57, 0.7.58, 0.7.59 e 0.7.60, em Linux. Nenhuma perdeu processo,
+A bateria (`robo/testes/test_situacoes_ruins.py`) rodou contra a 0.7.56, 0.7.57, 0.7.58, 0.7.59 e 0.7.60, em Linux, e contra a 0.7.60 no Windows. Nenhuma perdeu processo,
 situação ou contato, nem estragou o banco. **Ainda no ar, na 0.7.60** (cada um com a marca `@defeito_no_ar`, que sai com a correção):
 
 1. Disco cheio: marcar situação ou valor derruba a conexão, e a tela diz "Não consegui falar com o programa. Ele pode ter sido encerrado".
@@ -191,7 +191,8 @@ Os números do manual, da ajuda e das Novidades da 0.7.60 batem com o programa (
 **Limite conhecido, não é defeito novo:** quem troca o arquivo do banco por uma cópia com a tela aberta vê a Lista certa na hora, mas os totais do
 Painel podem levar até 5 minutos (ficam guardados na memória por esse tempo).
 
-**Não rodou em Windows**: a bateria só rodou em Linux; o Windows na automação é pedido à Operação. Também não cobre antivírus, CNJ de verdade e
+**Windows:** a bateria passou no Windows da automação do GitHub (execução 51690310781, 25/Dez, com o programa da 0.7.60: 29 testes, os mesmos 7 marcados),
+em uns 13 minutos. As versões antigas não rodaram lá como alvo, e nada disso foi visto no computador do escritório. Não cobre antivírus, CNJ de verdade e
 queda de energia no meio de uma gravação do disco. Junto destes entram os dois baixos da Operação listados na 0.7.60, abaixo.
 
 ## 0.7.60 (24/Dez; Lista leve, "Pode começar a 0.7.60, as três fatias") — publicada em 24/Dez
