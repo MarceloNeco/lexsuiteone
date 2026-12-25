@@ -183,8 +183,8 @@ situação ou contato, nem estragou o banco. **Ainda no ar, na 0.7.60** (cada um
 **Já corrigidos por versão posterior** (quem ainda está na antiga resolve atualizando):
 
 - 0.7.58 e 0.7.59: a primeira abertura com o disco cheio, vindo da 0.7.56 ou da 0.7.57, não mostra a Lista. Com espaço de novo, abre inteira. Corrigido na 0.7.60.
-- 0.7.56 à 0.7.59: se o disco enche no meio de "marcar muitos", a gravação fica aberta e o programa passa a dizer "A leitura está gravando" mesmo
-  com espaço de novo (visto com o erro simulado no meio do lote; não medido por quanto tempo). Corrigido na 0.7.60.
+- Não conta como defeito: `test_marcar_muitos_…` acusa a 0.7.56 à 0.7.59 só com o erro simulado no meio do lote. Com o disco cheio do próprio SQLite não
+  se repetiu (conferido na 0.7.59), e a 0.7.60 passa nos dois.
 - 0.7.56 e 0.7.57: limpeza interrompida bem no fim e repetida diminui os totais por dia dos dias limpos. Corrigido na 0.7.58.
 
 Os números do manual, da ajuda e das Novidades da 0.7.60 batem com o programa (`robo/testes/test_numeros_do_texto.py`): nenhum errado.
