@@ -38,7 +38,9 @@ class ServidorTeste(test_v0756.ServidorTeste):
 
 
 def _novo(pasta=None):
-    return bd.Banco(os.path.join(pasta or tempfile.mkdtemp(), "lexsuite.db"))
+    b = bd.Banco(os.path.join(pasta or tempfile.mkdtemp(), "lexsuite.db"))
+    b.con.execute("PRAGMA synchronous = OFF")  # banco descartável: não espera o disco (no Windows, 13 mil gravações levavam 8 minutos)
+    return b
 
 
 def _lead(k, dia="2026-12-21", trib="TRT2", **mais):

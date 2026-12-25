@@ -195,7 +195,7 @@ Os números do manual, da ajuda e das Novidades da 0.7.60 batem com o programa (
 Painel podem levar até 5 minutos (ficam guardados na memória por esse tempo).
 
 **Windows:** a bateria passou no Windows da automação do GitHub (execução 51690310781, 25/Dez, com o programa da 0.7.60: 29 testes, os mesmos 7 marcados),
-em uns 13 minutos. As versões antigas não rodaram lá como alvo, e nada disso foi visto no computador do escritório. Não cobre antivírus, CNJ de verdade e
+em uns 2 minutos na execução 51789499979 (antes, uns 13). As versões antigas não rodaram lá como alvo, e nada disso foi visto no computador do escritório. Não cobre antivírus, CNJ de verdade e
 queda de energia no meio de uma gravação do disco. Junto destes entram os dois baixos da Operação listados na 0.7.60, abaixo.
 
 ## 0.7.60 (24/Dez; Lista leve, "Pode começar a 0.7.60, as três fatias") — publicada em 24/Dez
