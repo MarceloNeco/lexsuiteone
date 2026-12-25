@@ -298,7 +298,7 @@ class EstatisticasEmProcesso(ServidorTeste):
                 mock.patch.object(historico, "processar_tudo", return_value={"lidos": 1, "sem_diario": 0, "erros": 0, "novas": 2}) as aqui:
             self.assertTrue(self.srv.buscar_estatisticas())
             andamento = []
-            for _ in range(80):
+            for _ in range(1200):  # até 60 s: abrir o banco num Windows lento passa dos 4 s de antes
                 andamento.append(self.srv.hist.get("k"))
                 if not self.srv.hist.get("rodando"):
                     break

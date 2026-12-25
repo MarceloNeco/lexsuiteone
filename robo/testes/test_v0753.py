@@ -22,6 +22,12 @@ from lexsuite import amostras, armazenamento, banco as bd, compartilhar, planilh
 HOJE = dt.date.today()
 
 
+def setUpModule():
+    """A bateria pode começar antes da meia-noite e chegar aqui depois."""
+    global HOJE
+    HOJE = dt.date.today()
+
+
 def _cfg(pasta, inst, nome, tribunais=("TRT9",)):
     return {"compartilhar": {"pasta": pasta}, "radar": {"tribunais": list(tribunais), "dias_na_pagina": 30},
             "conta": {"instalacao": inst, "codigo": "LEX-AAAA-BBBB"}, "usuario": {"nome": nome, "email": nome.lower() + "@exemplo.invalid"}}

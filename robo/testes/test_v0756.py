@@ -265,7 +265,9 @@ class LeituraEmProcesso(ServidorTeste):
                 if self.srv.estado.situacao:
                     break
                 time.sleep(0.1)
-        self.assertFalse(po.called)
+        self.assertEqual(self.srv.estado.situacao["pt"], "Lida pela tela.")
+        # só o processo da leitura não pode abrir: no Windows, o nome do antivírus é perguntado ao PowerShell, que também passa por aqui
+        self.assertEqual([c for c in po.call_args_list if "radar" in c.args[0]], [])
 
     def test_com_a_leitura_do_processo_nada_que_mexe_nos_arquivos_passa(self):
         # revisão (bloqueio 1): Atualizar, Trazer do escritório e conferir a licença esperam a leitura do processo à parte,

@@ -1085,7 +1085,8 @@ class V0729(unittest.TestCase):
         from lexsuite import agendar
         pasta = tempfile.mkdtemp(); os.makedirs(os.path.join(pasta, "python"))
         bat = os.path.join(pasta, "RODAR.bat")
-        self.assertIsNone(agendar.acao_oculta(pasta))
+        with mock.patch.object(sys, "executable", os.path.join(pasta, "sem", "python.exe")):  # no Windows há um pythonw ao lado do Python em uso
+            self.assertIsNone(agendar.acao_oculta(pasta))
         self.assertIn(f"<Command>{bat}</Command><Arguments>--agendado</Arguments>", agendar.xml_tarefa(bat, ["20:00"]))
         open(os.path.join(pasta, "python", "pythonw.exe"), "wb").close()
         oc = agendar.acao_oculta(pasta)

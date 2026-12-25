@@ -180,12 +180,20 @@ class NovoBuscaNoArquivo(Arquivo):
         self.b.mudar_situacao([_num(k) for k in range(1, 200)], "visto")
         outro = sqlite3.connect(self.b.con.execute("PRAGMA database_list").fetchone()[2])
         outro.execute("BEGIN IMMEDIATE")
-        t0 = time.monotonic()
+        por_pagina, montar = [], radar.montar_arquivo
+
+        def medir(*a, **k):
+            t0 = time.monotonic()
+            pag = montar(*a, **k)
+            por_pagina.append(time.monotonic() - t0)
+            return pag
         try:
-            self.igual("ocupado", BUSCAS[:3])
+            with mock.patch.object(radar, "montar_arquivo", medir):
+                self.igual("ocupado", BUSCAS[:3])
         finally:
             outro.rollback()
-        self.assertLess(time.monotonic() - t0, 20)
+        self.assertGreater(len(por_pagina), 10)
+        self.assertLess(max(por_pagina), 5)  # cada página espera no máximo duas vezes 250 ms; sem esse limite, esperaria 30 s
         self.assertGreater(self.b.con.execute("SELECT count(*) FROM busca WHERE texto IS NULL").fetchone()[0], 100)
         self.igual("livre", BUSCAS[:3])
 

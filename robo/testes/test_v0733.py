@@ -1,5 +1,6 @@
 """0.7.33: CNPJ alfanumérico, critérios por pessoa e por área, chamados pelo AssistONE (dados fictícios)."""
 
+import contextlib
 import os
 import sys
 import tempfile
@@ -9,11 +10,22 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _ROBO_ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-from lexsuite import classificar as cl, cnpj, conta, documento, preferencias, rede  # noqa: E402
+from lexsuite import banco, classificar as cl, cnpj, conta, documento, preferencias, rede  # noqa: E402
 
 # Números fictícios: exemplo do Serpro (12ABC34501DE → DV 35) e um numérico de teste conhecido.
 ALFA = "12ABC34501DE35"
 NUM = "11222333000181"
+
+
+@contextlib.contextmanager
+def _banco_temporario():
+    """Banco numa pasta temporária, fechado antes de apagar a pasta (o Windows não apaga arquivo aberto)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        b = banco.Banco(os.path.join(tmp, "t.db"))
+        try:
+            yield b
+        finally:
+            b.con.close()
 
 
 class CnpjAlfanumerico(unittest.TestCase):
@@ -68,10 +80,8 @@ class CnpjAlfanumerico(unittest.TestCase):
         self.assertIn(ALFA, urls[0]); self.assertEqual(d["razao_social"], "EMPRESA EXEMPLO LTDA")
 
     def test_cache_sem_suporte_vale_7_dias(self):
-        from lexsuite import banco as bd
         import datetime as dt
-        with tempfile.TemporaryDirectory() as tmp:
-            b = bd.Banco(os.path.join(tmp, "t.db"))
+        with _banco_temporario() as b:
             b.guardar_cnpj(ALFA, {"cnpj": ALFA, "situacao": "fonte_sem_suporte"})
             b.con.execute("UPDATE cnpj SET quando = ?", ((dt.date.today() - dt.timedelta(days=8)).isoformat(),)); b.con.commit()
             with mock.patch.object(rede, "pedir_json", return_value={"razao_social": "EMPRESA EXEMPLO LTDA"}) as m:
@@ -156,9 +166,8 @@ class SazonalidadeTudo(unittest.TestCase):
 
     def test_le_a_fila_inteira_em_lotes_e_para_a_pedido(self):
         import datetime as dt
-        from lexsuite import banco as bd, djen, historico as h
-        with tempfile.TemporaryDirectory() as tmp:
-            b = bd.Banco(os.path.join(tmp, "t.db"))
+        from lexsuite import djen, historico as h
+        with _banco_temporario() as b:
             n = h.pedir(b, 3, ["TRT2"], hoje=dt.date(2026, 11, 12))
             self.assertGreater(n, 40)
             passos = []
@@ -172,9 +181,8 @@ class SazonalidadeTudo(unittest.TestCase):
 
     def test_erro_sempre_nao_vira_laco_e_pausar_guarda_o_resto(self):
         import datetime as dt
-        from lexsuite import banco as bd, djen, historico as h
-        with tempfile.TemporaryDirectory() as tmp:
-            b = bd.Banco(os.path.join(tmp, "t.db"))
+        from lexsuite import djen, historico as h
+        with _banco_temporario() as b:
             n = h.pedir(b, 1, ["TRT2"], hoje=dt.date(2026, 11, 12))
             def falha(*a, **k):
                 raise ValueError("Diário com defeito")

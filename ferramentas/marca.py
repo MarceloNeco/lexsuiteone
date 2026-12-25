@@ -130,7 +130,7 @@ def instalador_zip():
     """Um .zip com um arquivo só, sempre com os mesmos bytes para o mesmo INSTALAR.bat (data fixa)."""
     info = zipfile.ZipInfo("INSTALAR.bat", date_time=(2026, 1, 1, 0, 0, 0))
     info.compress_type = zipfile.ZIP_DEFLATED
-    info.external_attr = 0o644 << 16
+    info.external_attr, info.create_system = 0o644 << 16, 3  # 3 = o mesmo valor em qualquer sistema (no Windows, o Python poria 0)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr(info, INSTALADOR.read_bytes())
@@ -153,7 +153,8 @@ def completo_zip(texto_instalar=None):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         for nome, dados, modo in itens:
-            info = zipfile.ZipInfo(nome, date_time=(2026, 1, 1, 0, 0, 0)); info.compress_type = modo; info.external_attr = 0o644 << 16
+            info = zipfile.ZipInfo(nome, date_time=(2026, 1, 1, 0, 0, 0)); info.compress_type = modo
+            info.external_attr, info.create_system = 0o644 << 16, 3
             z.writestr(info, dados)
     return buf.getvalue()
 

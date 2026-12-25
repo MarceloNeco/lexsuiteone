@@ -20,6 +20,12 @@ sys.path.insert(0, _ROBO_)
 from lexsuite import armazenamento, banco as bd, preferencias as pf, radar  # noqa: E402
 
 HOJE = dt.date.today()
+
+
+def setUpModule():
+    """A bateria pode começar antes da meia-noite e chegar aqui depois."""
+    global HOJE
+    HOJE = dt.date.today()
 N_GRANDE = 50000  # como um escritório com dezenas de milhares de processos guardados
 TEXTO = "Intimação FICTÍCIA. Fica a parte intimada da audiência inicial designada para o dia 10 de dezembro. " * 25
 
